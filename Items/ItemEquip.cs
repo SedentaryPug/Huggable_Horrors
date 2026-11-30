@@ -107,6 +107,21 @@ namespace HorrorFPS
         public Vector3 heldEuler = Vector3.zero;
         public float heldScale = 1f;
 
+        // ---- braços de primeira pessoa (FirstPersonArms) e corpo visto pelos outros
+        [Tooltip("Braços de primeira pessoa: onde fica o meio da palma da mão que SEGURA o item, em metros, a partir do ponto do item na mão. " +
+                 "Eixos da câmera (X direita, Y cima, Z frente) e girados junto com o estilo de uso. Escrito para a mão DIREITA (a esquerda é o espelho). Ajuste no Play.")]
+        public Vector3 handGripPosition = Vector3.zero;
+        [Tooltip("Giro da mão que segura (graus). Zero = 'aperto de mão': dedos para a frente, polegar para cima, palma para o meio da tela.")]
+        public Vector3 handGripEuler = Vector3.zero;
+        [Tooltip("Duas mãos (G) ou item carregado com as duas mãos: onde fica a palma da OUTRA mão, que apoia (escrito para a mão esquerda apoiando o item da direita).")]
+        public Vector3 supportGripPosition = new Vector3(-0.02f, -0.05f, 0.14f);
+        [Tooltip("Giro da mão que apoia (graus). O padrão (0, 0, 70) deixa a palma virada para cima, por baixo do item.")]
+        public Vector3 supportGripEuler = new Vector3(0f, 0f, 70f);
+        [Tooltip("Corpo visto pelos OUTROS jogadores: posição do modelo do item em relação ao osso da mão do corpo (metros).")]
+        public Vector3 bodyHeldPosition = Vector3.zero;
+        [Tooltip("Corpo visto pelos outros: rotação do modelo do item em relação ao osso da mão do corpo.")]
+        public Vector3 bodyHeldEuler = Vector3.zero;
+
         // ---- geral
         [Tooltip("Dano por golpe, ou por projétil (arma de fogo). Vai para IDamageable (StatsComponent) e para HitTarget.")]
         public float damage = 25f;

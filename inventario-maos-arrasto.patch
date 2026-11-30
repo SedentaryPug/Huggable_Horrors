@@ -1,0 +1,354 @@
+diff --git a/UI/Inventory/InventoryScreen.DragZones.cs b/UI/Inventory/InventoryScreen.DragZones.cs
+index 5e6b840..dbf9dff 100644
+--- a/UI/Inventory/InventoryScreen.DragZones.cs
++++ b/UI/Inventory/InventoryScreen.DragZones.cs
+@@ -5,14 +5,17 @@ namespace HorrorFPS
+ {
+     // Zonas de soltar do inventário:
+     //  - embaixo, no canto esquerdo: a lixeira (jogar fora) — só aparece ENQUANTO um item é arrastado;
+-    //  - embaixo, no meio: mão esquerda • as duas mãos • mão direita (equipar o item arrastado) — idem;
++    //  - embaixo, no meio: mão esquerda • as duas mãos • mão direita — SEMPRE visíveis, mostrando o item que está em cada mão
++    //    (com as duas mãos, o item aparece no quadro do meio). Enquanto um item é arrastado, soltar num quadro equipa o item ali;
++    //    com o cursor parado sobre um quadro, o painel de informações mostra o item daquela mão;
+     //  - na borda esquerda da tela: os slots de atalho (teclas 1-9, 0, -, =), SEMPRE visíveis com os itens que estão neles.
+     //    Arrastar um item para um slot define o atalho; clicar num slot ocupado tira o atalho. Os ícones são desenhados com retângulos (sem arquivos de imagem).
+     public partial class InventoryScreen
+     {
+         const int ZoneLeftHand = 0, ZoneBothHands = 1, ZoneRightHand = 2;
+         const float BarY = 56f, BarH = 48f;
+-        const float HandTileW = 84f, HandTileGap = 8f;
++        const float HandTileW = 104f, HandTileGap = 8f;
++        static readonly string[] HandNames = { "MÃO ESQ.", "AS DUAS", "MÃO DIR." };
+ 
+         static readonly Color ZoneBack = new Color(0.12f, 0.13f, 0.135f, 0.92f);
+         static readonly Color ZoneHover = new Color(0.24f, 0.25f, 0.24f, 0.98f);
+@@ -20,12 +23,27 @@ namespace HorrorFPS
+         static readonly Color TrashBack = new Color(0.3f, 0.08f, 0.07f, 0.85f);
+         static readonly Color TrashHover = new Color(0.55f, 0.12f, 0.1f, 0.95f);
+         static readonly Color TrashIcon = new Color(0.95f, 0.6f, 0.55f, 1f);
++        static readonly Color HandFull = new Color(0.17f, 0.19f, 0.17f, 0.96f);         // quadro de mão com item
++        static readonly Color HandTwo = new Color(0.36f, 0.29f, 0.13f, 0.98f);          // item segurado com as duas mãos (quadro do meio)
++        static readonly Color CarriedTag = new Color(0.85f, 0.7f, 0.37f, 1f);
+ 
+         RectTransform zoneBar, slotColumn;
+         CanvasGroup zoneBarGroup, slotColumnGroup;
+         readonly RectTransform[] handRects = new RectTransform[3];
+         readonly Image[] handBacks = new Image[3];
+         Image trashBack;
++        CanvasGroup trashGroup;
++
++        // o que cada quadro de mão mostra
++        readonly RectTransform[] handDrawings = new RectTransform[3];       // desenho da mão (quadro vazio)
++        readonly Image[] handSwatches = new Image[3];                       // item sem ícone: a cor dele
++        readonly Image[] handItemIcons = new Image[3];
++        readonly Text[] handLabels = new Text[3];
++        readonly Text[] handTags = new Text[3];                             // "carregado" / "x3"
++        readonly ItemInstance[] handShown = new ItemInstance[3];
++        readonly bool[] handShownFaded = new bool[3];
++        readonly int[] handShownStack = new int[3];
++        bool handsDirty = true;
+ 
+         // ------------------------------------------------------------------ montagem
+         void BuildDragZones()
+@@ -40,6 +58,7 @@ namespace HorrorFPS
+             // lixeira, no canto inferior esquerdo
+             dropZone = InvUI.Rect(zoneBar, "trash");
+             InvUI.TopLeft(dropZone, 16f, 0f, 96f, BarH);
++            trashGroup = dropZone.gameObject.AddComponent<CanvasGroup>();
+             trashBack = InvUI.Img(dropZone, "back", TrashBack);
+             InvUI.Stretch(trashBack.rectTransform);
+             RectTransform tIcon = InvUI.Rect(dropZone, "icon");
+@@ -51,7 +70,6 @@ namespace HorrorFPS
+             // mão esquerda • duas mãos • mão direita, no meio
+             float total = 3f * HandTileW + 2f * HandTileGap;
+             float x0 = (winW - total) * 0.5f;
+-            string[] names = { "MÃO ESQ.", "AS DUAS", "MÃO DIR." };
+             for (int i = 0; i < 3; i++)
+             {
+                 RectTransform rt = InvUI.Rect(zoneBar, "hand" + i);
+@@ -61,6 +79,7 @@ namespace HorrorFPS
+                 InvUI.Stretch(handBacks[i].rectTransform);
+ 
+                 RectTransform ic = InvUI.Rect(rt, "icon");
++                handDrawings[i] = ic;
+                 if (i == ZoneBothHands)
+                 {
+                     InvUI.TopLeft(ic, (HandTileW - 44f) * 0.5f, 3f, 44f, 30f);
+@@ -72,13 +91,31 @@ namespace HorrorFPS
+                     InvUI.TopLeft(ic, (HandTileW - 30f) * 0.5f, 3f, 30f, 30f);
+                     DrawHand(ic, 0f, 30f, i == ZoneLeftHand, ZoneIcon);
+                 }
+-                Text l = InvUI.Label(rt, "t", names[i], 10, TextAnchor.LowerCenter, InvUI.TextDim);
+-                InvUI.TopLeft(l.rectTransform, 0f, BarH - 15f, HandTileW, 14f);
++
++                // o item que está na mão (fica no lugar do desenho)
++                handSwatches[i] = InvUI.Img(rt, "sw", Color.white);
++                InvUI.TopLeft(handSwatches[i].rectTransform, (HandTileW - 26f) * 0.5f, 5f, 26f, 26f);
++                handItemIcons[i] = InvUI.Img(rt, "ic", Color.white);
++                handItemIcons[i].preserveAspect = true;
++                InvUI.TopLeft(handItemIcons[i].rectTransform, 8f, 3f, HandTileW - 16f, 30f);
++                handSwatches[i].gameObject.SetActive(false);
++                handItemIcons[i].gameObject.SetActive(false);
++                handTags[i] = InvUI.Label(rt, "tag", "", 9, TextAnchor.UpperRight, CarriedTag);
++                InvUI.TopLeft(handTags[i].rectTransform, 2f, 1f, HandTileW - 5f, 12f);
++                handTags[i].gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.9f);
++
++                handLabels[i] = InvUI.Label(rt, "t", HandNames[i], 10, TextAnchor.LowerCenter, InvUI.TextDim);
++                handLabels[i].horizontalOverflow = HorizontalWrapMode.Overflow;
++                InvUI.TopLeft(handLabels[i].rectTransform, 2f, BarH - 15f, HandTileW - 4f, 14f);
++                handShown[i] = null; handShownFaded[i] = false; handShownStack[i] = 0;
+             }
++            handsDirty = true;
+ 
+             BuildSlotColumn();
+-            zoneBarGroup.alpha = 0f;
+-            zoneBar.gameObject.SetActive(false);
++            zoneBarGroup.alpha = 1f;                        // a faixa (com as mãos) fica sempre visível; só a lixeira aparece e some
++            trashGroup.alpha = 0f;
++            dropZone.gameObject.SetActive(false);
++            RefreshHands();
+         }
+ 
+         // coluna de atalhos na borda esquerda da tela (fora da janela, que pode ser menor que a tela)
+@@ -120,25 +157,126 @@ namespace HorrorFPS
+         {
+             if (slotColumn != null) Destroy(slotColumn.gameObject);
+             slotColumn = null; slotColumnGroup = null;
+-            zoneBar = null; zoneBarGroup = null; trashBack = null;
+-            for (int i = 0; i < handRects.Length; i++) { handRects[i] = null; handBacks[i] = null; }
++            zoneBar = null; zoneBarGroup = null; trashBack = null; trashGroup = null;
++            for (int i = 0; i < handRects.Length; i++)
++            {
++                handRects[i] = null; handBacks[i] = null; handDrawings[i] = null; handSwatches[i] = null;
++                handItemIcons[i] = null; handLabels[i] = null; handTags[i] = null; handShown[i] = null;
++            }
+         }
+ 
+         // ------------------------------------------------------------------ mostrar / esconder
+         void UpdateDragZones(float dt)
+         {
+             if (zoneBarGroup == null) return;
+-            bool want = held != null;
+-            float a = Mathf.MoveTowards(zoneBarGroup.alpha, want ? 1f : 0f, dt * 9f);
+-            zoneBarGroup.alpha = a;
+-            // ativo = existe na tela (InvUI.Hit exige o objeto ativo); some de vez quando o fade termina
+-            bool active = want || a > 0.001f;
+-            if (zoneBar.gameObject.activeSelf != active) zoneBar.gameObject.SetActive(active);
++            if (!zoneBar.gameObject.activeSelf) zoneBar.gameObject.SetActive(true);
++            zoneBarGroup.alpha = 1f;
++
++            // a lixeira só aparece com um item sendo arrastado
++            if (trashGroup != null)
++            {
++                bool want = held != null;
++                float a = Mathf.MoveTowards(trashGroup.alpha, want ? 1f : 0f, dt * 9f);
++                trashGroup.alpha = a;
++                // ativo = existe na tela (InvUI.Hit exige o objeto ativo); some de vez quando o fade termina
++                bool active = want || a > 0.001f;
++                if (dropZone.gameObject.activeSelf != active) dropZone.gameObject.SetActive(active);
++            }
++            RefreshHands();
+         }
+ 
+-        /// <summary>As zonas só valem (e só podem ser apontadas) com um item na mão.</summary>
++        /// <summary>Soltar nas zonas (mãos, lixeira) só vale com um item sendo arrastado.</summary>
+         bool ZonesActive { get { return held != null && zoneBar != null && zoneBar.gameObject.activeInHierarchy; } }
+ 
++        // ------------------------------------------------------------------ o que está em cada mão
++        /// <summary>
++        /// Item que cada quadro mostra: com as duas mãos, o item vai para o quadro do meio e os outros dois o mostram apagado
++        /// ("ocupada"); senão cada lado mostra a sua mão e o do meio fica vazio. 'faded' = mostrado apagado.
++        /// </summary>
++        ItemInstance HandTileItem(int tile, out bool faded)
++        {
++            faded = false;
++            if (owner == null) return null;
++            HandSide two = owner.TwoHandSide;
++            if (two != HandSide.None)
++            {
++                ItemInstance both = owner.GetHandItem(two);
++                if (both != null)
++                {
++                    faded = tile != ZoneBothHands;
++                    return both;
++                }
++            }
++            if (tile == ZoneLeftHand) return owner.GetHandItem(HandSide.Left);
++            if (tile == ZoneRightHand) return owner.GetHandItem(HandSide.Right);
++            return null;
++        }
++
++        /// <summary>Atualiza os quadros das mãos quando o que está nelas muda (checado a cada quadro, é barato).</summary>
++        void RefreshHands()
++        {
++            for (int i = 0; i < 3; i++)
++            {
++                if (handRects[i] == null) continue;
++                bool faded;
++                ItemInstance it = HandTileItem(i, out faded);
++                int stack = it != null ? it.stack : 0;
++                if (!handsDirty && it == handShown[i] && faded == handShownFaded[i] && stack == handShownStack[i]) continue;
++                handShown[i] = it; handShownFaded[i] = faded; handShownStack[i] = stack;
++
++                bool has = it != null && it.data != null;
++                bool icon = has && it.data.icon != null;
++                float alpha = faded ? 0.3f : 1f;
++                handDrawings[i].gameObject.SetActive(!has);
++                handSwatches[i].gameObject.SetActive(has && !icon);
++                handItemIcons[i].gameObject.SetActive(icon);
++                if (has)
++                {
++                    Color c = it.data.color;
++                    if (c.a < 0.2f) c = new Color(0.55f, 0.6f, 0.55f, 1f);
++                    handSwatches[i].color = new Color(c.r, c.g, c.b, alpha);
++                    if (icon) { handItemIcons[i].sprite = it.data.icon; handItemIcons[i].color = new Color(1f, 1f, 1f, alpha); }
++                }
++
++                if (!has) { handLabels[i].text = HandNames[i]; handLabels[i].color = InvUI.TextDim; }
++                else if (faded) { handLabels[i].text = "ocupada"; handLabels[i].color = InvUI.TextDim; }
++                else { handLabels[i].text = ShortName(it.GetName(this), 16); handLabels[i].color = InvUI.TextColor; }
++
++                string tag = "";
++                if (has && !faded)
++                {
++                    if (owner.IsCarried(it)) tag = "carregado";
++                    else if (it.stack > 1) tag = "x" + it.stack;
++                }
++                handTags[i].text = tag;
++                handTags[i].color = owner.IsCarried(it) ? CarriedTag : Color.white;
++            }
++            handsDirty = false;
++        }
++
++        static string ShortName(string name, int max)
++        {
++            if (string.IsNullOrEmpty(name) || name.Length <= max) return name;
++            return name.Substring(0, max - 2).TrimEnd() + "...";
++        }
++
++        /// <summary>Quadro de mão sob o cursor, com ou sem item sendo arrastado (-1 = nenhum).</summary>
++        int HandTileAt(Vector2 screenPoint)
++        {
++            if (zoneBar == null || !zoneBar.gameObject.activeInHierarchy) return -1;
++            for (int i = 0; i < handRects.Length; i++) if (InvUI.Hit(handRects[i], screenPoint)) return i;
++            return -1;
++        }
++
++        /// <summary>Item da mão sob o cursor (para o painel de informações). Quadro apagado ("ocupada") também mostra o item.</summary>
++        ItemInstance HandItemAt(Vector2 screenPoint)
++        {
++            int t = HandTileAt(screenPoint);
++            if (t < 0) return null;
++            bool faded;
++            return HandTileItem(t, out faded);
++        }
++
+         // ------------------------------------------------------------------ onde o cursor está
+         int HandZoneAt(Vector2 screenPoint)
+         {
+@@ -172,7 +310,21 @@ namespace HorrorFPS
+                 else if (i == slot) c = hotbar != null && hotbar.GetItem(i) != null ? new Color(0.45f, 0.16f, 0.14f, 0.95f) : new Color(0.24f, 0.25f, 0.24f, 0.95f);   // clicar tira o atalho
+                 slotBacks[i].color = c;
+             }
+-            if (!ZonesActive) return;
++            if (!ZonesActive)
++            {
++                // sem arrasto: os quadros só mostram o que está nas mãos (o do cursor fica mais claro)
++                int over = HandTileAt(cursor);
++                for (int i = 0; i < handBacks.Length; i++)
++                {
++                    if (handBacks[i] == null) continue;
++                    bool faded;
++                    ItemInstance it = HandTileItem(i, out faded);
++                    Color c = it == null || faded ? ZoneBack : (i == ZoneBothHands ? HandTwo : HandFull);
++                    if (i == over) c = Color.Lerp(c, ZoneHover, 0.6f);
++                    handBacks[i].color = c;
++                }
++                return;
++            }
+             int hz = HandZoneAt(cursor);
+             bool usable = CanUseInHands(held);
+             for (int i = 0; i < handBacks.Length; i++)
+diff --git a/UI/Inventory/InventoryScreen.Window.cs b/UI/Inventory/InventoryScreen.Window.cs
+index 50cc246..abe3d65 100644
+--- a/UI/Inventory/InventoryScreen.Window.cs
++++ b/UI/Inventory/InventoryScreen.Window.cs
+@@ -86,7 +86,7 @@ namespace HorrorFPS
+             InvUI.Stretch(content);
+             BuildContent();
+ 
+-            BuildDragZones();           // lixeira, mãos e atalhos: só aparecem enquanto um item é arrastado
++            BuildDragZones();           // mãos (sempre visíveis, com o item de cada uma), lixeira (só arrastando) e atalhos
+ 
+             BuildFx();          // camada dos efeitos: acima da janela, abaixo do menu e do cursor
+ 
+@@ -186,6 +186,7 @@ namespace HorrorFPS
+             RefreshBrowse();
+             for (int i = 0; i < views.Count; i++) views[i].Rebuild();
+             RefreshSlots();
++            handsDirty = true;          // nome / pilha do item na mão podem ter mudado
+             UpdateTabBar();
+         }
+ 
+diff --git a/UI/Inventory/InventoryScreen.cs b/UI/Inventory/InventoryScreen.cs
+index 9facdfd..aef4f9c 100644
+--- a/UI/Inventory/InventoryScreen.cs
++++ b/UI/Inventory/InventoryScreen.cs
+@@ -65,7 +65,8 @@ namespace HorrorFPS
+         ContainerView pressView;
+         float pressTime;
+         bool mouseDragging;                     // o item está sendo arrastado com o botão apertado (ainda não soltou depois de pegar)
+-        bool stickyDrag;                        // pegou segurando (sem arrastar com o mouse): ao soltar o botão o item continua na mão até o próximo clique
++        bool stickyDrag;                        // pegou com E / Enter / A / teclado / controle: ao soltar o botão o item continua na mão até o próximo clique
++        bool pressByMouse;                      // o aperto em andamento começou com o botão esquerdo do mouse (o arrasto acaba quando ele é solto)
+         float popT = 1f;                        // animação de "levantar" do item quando o arrasto começa
+ 
+         /// <summary>True se o cursor é o ponteiro real do mouse (e não o cursor virtual do analógico/teclado).</summary>
+@@ -381,7 +382,7 @@ namespace HorrorFPS
+                 UpdateCursorVisual();
+             }
+ 
+-            UpdateDragZones(dt);        // lixeira, mãos e atalhos aparecem só com um item na mão
++            UpdateDragZones(dt);        // a lixeira aparece só com um item na mão; os quadros das mãos mostram o que está em cada uma
+ 
+             // o que está sob o cursor
+             ContainerView hv = null;
+@@ -393,7 +394,7 @@ namespace HorrorFPS
+                 if (views[i] == hv) views[i].UpdateHover(cursor, held, heldRot);
+                 else views[i].ClearHover();
+             }
+-            UpdateInfo(held != null ? held : hoverItem);
++            UpdateInfo(held != null ? held : (hoverItem != null ? hoverItem : HandItemAt(cursor)));     // sobre um quadro de mão: o item daquela mão
+             UpdateGhost();
+             UpdateSlotHover(slot);
+             if (tray != null) tray.Tick(dt);
+@@ -581,6 +582,7 @@ namespace HorrorFPS
+             if ((ItemInput.Pressed(input.Select) || ItemInput.Pressed(input.MenuPick)) && held == null && hoverItem != null && hv != null)
+             {
+                 pressItem = hoverItem; pressView = hv; pressTime = 0f; pressCursor = cursor;
++                pressByMouse = RealPointer && Mouse.current.leftButton.wasPressedThisFrame;
+                 return true;
+             }
+ 
+@@ -606,9 +608,9 @@ namespace HorrorFPS
+                     ItemInstance it = pressItem;
+                     ContainerView from = pressView;
+                     Vector2 at = pressCursor;
+-                    // arrastar com o botão esquerdo do mouse apertado e soltar = larga ali (como sempre); nos outros casos (segurou parado,
+-                    // E, Enter, A, teclado, controle) um toque já basta: o item continua na mão até o próximo clique
+-                    bool mouseDrag = moved && RealPointer && !keyCursor && Mouse.current.leftButton.isPressed;
++                    // começou com o botão esquerdo do mouse (arrastou ou segurou parado): é arrasto de verdade, soltar o botão larga o item
++                    // onde o cursor estiver. Nos outros casos (E, Enter, A, teclado, controle) o item continua na mão até o próximo clique
++                    bool mouseDrag = pressByMouse && RealPointer && Mouse.current.leftButton.isPressed;
+                     CancelPress();
+                     BeginHold(it, from, at);                                           // pega pela célula onde o botão foi apertado
+                     stickyDrag = !mouseDrag;
+@@ -663,7 +665,7 @@ namespace HorrorFPS
+         void CancelPress()
+         {
+             if (pressItem == null) return;
+-            pressItem = null; pressView = null; pressTime = 0f;
++            pressItem = null; pressView = null; pressTime = 0f; pressByMouse = false;
+             ShowCharge(-1f);
+         }
+ 

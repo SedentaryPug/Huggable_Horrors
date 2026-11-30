@@ -86,6 +86,8 @@ Consequências práticas:
 
 ## 4. Quem vê o quê
 
+> **Atualização (braços em primeira pessoa):** o padrão agora é **Owner View = Arms Only**: o dono vê só os braços de primeira pessoa (`FirstPersonArms`, presos à câmera) e o corpo inteiro vira só sombra; os outros veem o corpo inteiro com o item na mão do corpo. Sem braços instalados, vale o comportamento descrito abaixo (corpo sem a cabeça). Ver `HorrorFPS-BracosPrimeiraPessoa.md`.
+
 O `BodyVisibility` (na raiz do jogador) decide por **região** (`BodyRegion`, marcada em cada renderer com o componente `BodyPart`). Antes de cada câmera desenhar, o `BodyViewHook` aplica a visão certa e, depois, restaura.
 
 | Câmera | O que enxerga do corpo |
@@ -223,7 +225,7 @@ O `PlayerAnimItemAdapter` (raiz do jogador) escuta `ItemEvents.Equipped/Unequipp
 - Ao iniciar, sincroniza com o que já estiver equipado (`GetEquipped` por reflexão).
 - **Reload não tem evento no framework:** chame `driver.Raise(PlayerAnimEvent.Reload)` de onde a recarga começa.
 
-**Modelo do item visto pelos outros jogadores (ainda não ligado):** hoje o `EquipmentController` prende o modelo do item na **câmera** — o dono vê certo, mas os outros jogadores o veem "flutuando" na frente da câmera dele. A base para resolver já existe: `body.AttachHeld(prefab, leftHand, posLocal, eulerLocal)` cria uma cópia **só visual** (sem colisor/script/rigidbody) presa à mão do corpo, marcada como região `Held`. **Falta chamar isso do `EquipmentController`** — me mande o `EquipmentController.cs` que eu ligo (e escondo o modelo preso à câmera para os outros). Para testar já: `GetComponentInChildren<PlayerBodyPresenter>().AttachHeld(prefab, false, Vector3.zero, Vector3.zero)`; `ClearHeld(false)` remove. Num corpo de teste o socket é o filho `Hand` do braço; num corpo Humanoid é o osso da mão.
+**Modelo do item visto pelos outros jogadores (ligado no pacote dos braços em primeira pessoa, ver `HorrorFPS-BracosPrimeiraPessoa.md`; o texto abaixo é o histórico):** hoje o `EquipmentController` prende o modelo do item na **câmera** — o dono vê certo, mas os outros jogadores o veem "flutuando" na frente da câmera dele. A base para resolver já existe: `body.AttachHeld(prefab, leftHand, posLocal, eulerLocal)` cria uma cópia **só visual** (sem colisor/script/rigidbody) presa à mão do corpo, marcada como região `Held`. **Falta chamar isso do `EquipmentController`** — me mande o `EquipmentController.cs` que eu ligo (e escondo o modelo preso à câmera para os outros). Para testar já: `GetComponentInChildren<PlayerBodyPresenter>().AttachHeld(prefab, false, Vector3.zero, Vector3.zero)`; `ClearHeld(false)` remove. Num corpo de teste o socket é o filho `Hand` do braço; num corpo Humanoid é o osso da mão.
 
 ## 10. API de código
 

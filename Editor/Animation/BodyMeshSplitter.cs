@@ -224,6 +224,84 @@ namespace HorrorFPS
             return true;
         }
 
+        // ------------------------------------------------------------- só os braços (FirstPersonArmsSetup)
+        /// <summary>Sufixo dos meshes cortados por <see cref="KeepOnlySubtrees"/> (rodar de novo pula os que já têm).</summary>
+        public const string ArmsOnlySuffix = "_ArmsOnly";
+
+        /// <summary>
+        /// Deixa em cada SkinnedMeshRenderer de <paramref name="model"/> só os triângulos cujos vértices pertencem (na média, pelo menos
+        /// <paramref name="threshold"/> do peso do skin) a <paramref name="roots"/> ou a ossos abaixo deles. Usado nos braços de primeira pessoa:
+        /// um modelo "só de braços" tirado de um corpo inteiro costuma manter as juntas do tronco e das pernas (ex.: Alpha_Joints do Y Bot),
+        /// que apareceriam flutuando embaixo da câmera. Mesh sem nenhum triângulo dos braços: o renderer é desligado.
+        /// Os meshes novos vão para Generated/Animation/Meshes; o FBX não muda (só precisa de Read/Write). Devolve quantos renderers mudaram.
+        /// </summary>
+        public static int KeepOnlySubtrees(GameObject model, Transform[] roots, float threshold = 0.5f)
+        {
+            if (model == null || roots == null || roots.Length == 0) return 0;
+            SkinnedMeshRenderer[] smrs = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            int changed = 0;
+            for (int i = 0; i < smrs.Length; i++)
+            {
+                SkinnedMeshRenderer smr = smrs[i];
+                Mesh src = smr.sharedMesh;
+                if (src == null || src.name.EndsWith(ArmsOnlySuffix)) continue;
+                if (!src.isReadable) { Debug.LogWarning("[Anim] O mesh '" + src.name + "' não é legível: ligue Read/Write no Import Settings do FBX e rode de novo.", smr); continue; }
+                bool tris = true;
+                for (int s = 0; s < src.subMeshCount; s++) if (src.GetTopology(s) != MeshTopology.Triangles) tris = false;
+                if (!tris) continue;
+
+                Transform[] bones = smr.bones;
+                bool[] keepBone = new bool[bones.Length];
+                for (int bi = 0; bi < bones.Length; bi++)
+                    for (int r = 0; r < roots.Length; r++)
+                        if (bones[bi] != null && roots[r] != null && (bones[bi] == roots[r] || bones[bi].IsChildOf(roots[r]))) { keepBone[bi] = true; break; }
+
+                BoneWeight[] bw = src.boneWeights;
+                int vc = src.vertexCount;
+                if (bw.Length != vc) continue;
+                float[] w = new float[vc];
+                for (int v = 0; v < vc; v++) w[v] = HeadWeight(bw[v], keepBone);
+
+                int subs = src.subMeshCount;
+                List<int>[] keep = new List<int>[subs];
+                int kept = 0, dropped = 0;
+                for (int s = 0; s < subs; s++)
+                {
+                    keep[s] = new List<int>();
+                    int[] t3 = src.GetTriangles(s);
+                    for (int t = 0; t + 2 < t3.Length; t += 3)
+                    {
+                        if ((w[t3[t]] + w[t3[t + 1]] + w[t3[t + 2]]) / 3f >= threshold)
+                        {
+                            keep[s].Add(t3[t]); keep[s].Add(t3[t + 1]); keep[s].Add(t3[t + 2]);
+                            kept++;
+                        }
+                        else dropped++;
+                    }
+                }
+                if (dropped == 0) continue;                    // já é só braço
+                if (kept == 0)
+                {
+                    Undo.RecordObject(smr, "Só os braços");
+                    smr.enabled = false;
+                    Debug.Log("[Anim] '" + smr.name + "' não tem nada dos braços: renderer desligado.", smr);
+                    changed++;
+                    continue;
+                }
+
+                string dir = AnimationEditorUtil.Dir + "/Meshes";
+                AnimationEditorUtil.EnsureFolder(dir);
+                Mesh m = Extract(src, keep, src.name + ArmsOnlySuffix);
+                AssetDatabase.CreateAsset(m, AssetDatabase.GenerateUniqueAssetPath(dir + "/" + Clean(model.name + "_" + smr.name) + ArmsOnlySuffix + ".asset"));
+                Undo.RecordObject(smr, "Só os braços");
+                smr.sharedMesh = m;
+                changed++;
+                Debug.Log("[Anim] '" + smr.name + "': ficaram " + kept + " triângulos dos braços; " + dropped + " do tronco/pernas/cabeça foram cortados.", smr);
+            }
+            if (changed > 0) AssetDatabase.SaveAssets();
+            return changed;
+        }
+
         static BodyPart AddPart(GameObject go, BodyRegion region)
         {
             BodyPart bp = go.GetComponent<BodyPart>();
@@ -243,7 +321,7 @@ namespace HorrorFPS
         }
 
         /// <summary>Monta um mesh só com os triângulos dados (por submesh), reaproveitando só os vértices usados e os mesmos bindposes.</summary>
-        static Mesh Extract(Mesh src, List<int>[] tris, string meshName)
+        internal static Mesh Extract(Mesh src, List<int>[] tris, string meshName)
         {
             int vc = src.vertexCount;
             int[] map = new int[vc];
@@ -329,7 +407,7 @@ namespace HorrorFPS
             return m;
         }
 
-        static string Clean(string s)
+        internal static string Clean(string s)
         {
             char[] bad = Path.GetInvalidFileNameChars();
             for (int i = 0; i < bad.Length; i++) s = s.Replace(bad[i], '_');

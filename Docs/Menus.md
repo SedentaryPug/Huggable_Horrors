@@ -41,6 +41,7 @@ As duas de zona e piso (furtividade): [`HorrorFPS-Visibilidade.md`](HorrorFPS-Vi
 | `Tools > Horror FPS > Animation > Setup Selected Model As Player Body` | `Editor/Animation/ModelBodySetup.cs` |
 | `Tools > Horror FPS > Animation > Mixamo: Humanoid + Locomotion Controller` | `Editor/Animation/MixamoSetupWindow.cs` |
 | `Tools > Horror FPS > Animation > Split Head From Selected Player Body` | `Editor/Animation/BodyMeshSplitter.cs` |
+| `Tools > Horror FPS > Animation > Setup Selected Model As First Person Arms` | `Editor/Animation/FirstPersonArmsSetup.cs` |
 
 ### Stalker — perseguidor, árvore de comportamento e rotas
 

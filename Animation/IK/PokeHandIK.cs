@@ -4,7 +4,8 @@ namespace HorrorFPS
 {
     /// <summary>
     /// IK de "tocar com o dedo": leva a mão do corpo até um ponto do mundo (a tecla do teclado numérico, um botão) com o dedo indicador à
-    /// frente e os outros dedos fechados. Roda dentro do OnAnimatorIK do PlayerBodyRig (IBodyIK) e SOMA ao que já existe: se a mão estava
+    /// frente e os outros dedos fechados. Roda dentro do OnAnimatorIK do PlayerBodyRig (IBodyIK) e SOMA ao que já existe (os braços de
+    /// primeira pessoa, FirstPersonArms, leem o mesmo toque por TryGetPoke): se a mão estava
     /// ocupada com um item, o IK dela é misturado pelo peso e volta sozinho quando o toque termina.
     ///
     /// Uso (o teclado numérico faz isso sozinho): PokeHandIK hand = PokeHandIK.For(player);
@@ -13,7 +14,7 @@ namespace HorrorFPS
     ///
     /// Ajuste no Play se a mão ficar torcida ou os dedos dobrarem para o lado errado: 'Hand Euler' (giro extra da mão), 'Curl Axis'
     /// e 'Curl Angle' (eixo local em que os ossos dos dedos dobram: o padrão (0,0,1) vale para a maioria dos rigs Humanoid / Mixamo;
-    /// se dobrarem para trás, use um ângulo negativo). Em primeira pessoa o dono só vê a mão se o braço do corpo aparece na câmera.
+    /// se dobrarem para trás, use um ângulo negativo). Com braços de primeira pessoa (FirstPersonArms) o dono vê o toque neles; os outros jogadores, no corpo.
     /// </summary>
     [AddComponentMenu("HorrorFPS/Animation/Poke Hand IK")]
     public class PokeHandIK : MonoBehaviour, IBodyIK
@@ -60,11 +61,27 @@ namespace HorrorFPS
         {
             if (player == null) return null;
             PlayerBodyRig rig = player.GetComponentInChildren<PlayerBodyRig>(true);
-            if (rig == null) return null;
-            PokeHandIK ik = rig.GetComponent<PokeHandIK>();
-            if (ik == null) ik = rig.gameObject.AddComponent<PokeHandIK>();
-            rig.AddIK(ik);          // sem efeito se já estiver registrado
+            FirstPersonArms arms = player.GetComponentInChildren<FirstPersonArms>(true);
+            if (rig == null && arms == null) return null;
+            PokeHandIK ik = player.GetComponentInChildren<PokeHandIK>(true);
+            if (ik == null) ik = (rig != null ? rig.gameObject : arms.gameObject).AddComponent<PokeHandIK>();
+            if (rig != null) rig.AddIK(ik);          // sem efeito se já estiver registrado
+            if (arms != null) arms.SetPoke(ik);      // os braços de primeira pessoa (o que o dono vê) também apontam o dedo
             return ik;
+        }
+
+        /// <summary>Inclinação da ponta do dedo para baixo (lida pelos braços de primeira pessoa).</summary>
+        public float Tilt { get { return tilt; } }
+
+        /// <summary>
+        /// O toque desta mão agora: ponta do dedo, direção do toque e peso (0..1). Usado pelos braços de primeira pessoa
+        /// (FirstPersonArms), que não passam pelo OnAnimatorIK do corpo. False se a mão não está tocando nada.
+        /// </summary>
+        public bool TryGetPoke(bool rightHand, out Vector3 tip, out Vector3 into, out float weight)
+        {
+            Side s = rightHand ? rightSide : leftSide;
+            tip = s.tip; into = s.into; weight = s.weight;
+            return s.hasTip && s.weight > 0.001f;
         }
 
         /// <summary>Mira a ponta do dedo em 'tipWorld'; 'into' = direção do toque (para dentro da superfície). Chame todo quadro enquanto durar.</summary>

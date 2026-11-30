@@ -6,9 +6,10 @@ namespace HorrorFPS
 {
     /// <summary>
     /// Gancho de renderização POR CÂMERA para os corpos dos jogadores. Antes de cada câmera desenhar, cada corpo escolhe
-    /// "visão do dono" (esconde a cabeça...) ou "visão normal" (tudo visível); depois do desenho volta ao normal.
+    /// "visão do dono" (só os braços de primeira pessoa, ou o corpo sem a cabeça) ou "visão dos outros" (o corpo inteiro, sem os braços
+    /// de primeira pessoa); depois do desenho volta ao normal.
     /// Cobre pipeline Built-in (Camera.onPreCull/onPostRender) e SRP/URP/HDRP (RenderPipelineManager).
-    /// Câmeras que não pertencem a nenhum jogador (cutscene, Scene View) veem todos os corpos inteiros.
+    /// Câmeras que não pertencem a nenhum jogador (cutscene, câmera de morte) veem os corpos inteiros; a Scene View vê tudo.
     /// </summary>
     public static class BodyViewHook
     {
@@ -31,7 +32,7 @@ namespace HorrorFPS
         public static void Unregister(BodyVisibility b)
         {
             bodies.Remove(b);
-            if (b != null) b.ApplyView(false);
+            if (b != null) b.ApplyView(BodyVisibility.View.Rest);
         }
 
         static void Hook()
@@ -60,11 +61,15 @@ namespace HorrorFPS
 
         static void Apply(Camera cam, bool begin)
         {
+            // Scene View / preview do editor: tudo visível (dá para ajustar os braços de primeira pessoa com o jogo rodando)
+            bool editorCam = cam != null && (cam.cameraType == CameraType.SceneView || cam.cameraType == CameraType.Preview);
             for (int i = bodies.Count - 1; i >= 0; i--)
             {
                 BodyVisibility b = bodies[i];
                 if (b == null) { bodies.RemoveAt(i); continue; }
-                b.ApplyView(begin && b.IsOwnerCamera(cam));
+                BodyVisibility.View v = !begin || editorCam ? BodyVisibility.View.Rest
+                                      : b.IsOwnerCamera(cam) ? BodyVisibility.View.Owner : BodyVisibility.View.Others;
+                b.ApplyView(v);
             }
         }
     }

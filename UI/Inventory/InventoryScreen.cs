@@ -65,7 +65,8 @@ namespace HorrorFPS
         ContainerView pressView;
         float pressTime;
         bool mouseDragging;                     // o item está sendo arrastado com o botão apertado (ainda não soltou depois de pegar)
-        bool stickyDrag;                        // pegou segurando (sem arrastar com o mouse): ao soltar o botão o item continua na mão até o próximo clique
+        bool stickyDrag;                        // pegou com E / Enter / A / teclado / controle: ao soltar o botão o item continua na mão até o próximo clique
+        bool pressByMouse;                      // o aperto em andamento começou com o botão esquerdo do mouse (o arrasto acaba quando ele é solto)
         float popT = 1f;                        // animação de "levantar" do item quando o arrasto começa
 
         /// <summary>True se o cursor é o ponteiro real do mouse (e não o cursor virtual do analógico/teclado).</summary>
@@ -381,7 +382,7 @@ namespace HorrorFPS
                 UpdateCursorVisual();
             }
 
-            UpdateDragZones(dt);        // lixeira, mãos e atalhos aparecem só com um item na mão
+            UpdateDragZones(dt);        // a lixeira aparece só com um item na mão; os quadros das mãos mostram o que está em cada uma
 
             // o que está sob o cursor
             ContainerView hv = null;
@@ -393,7 +394,7 @@ namespace HorrorFPS
                 if (views[i] == hv) views[i].UpdateHover(cursor, held, heldRot);
                 else views[i].ClearHover();
             }
-            UpdateInfo(held != null ? held : hoverItem);
+            UpdateInfo(held != null ? held : (hoverItem != null ? hoverItem : HandItemAt(cursor)));     // sobre um quadro de mão: o item daquela mão
             UpdateGhost();
             UpdateSlotHover(slot);
             if (tray != null) tray.Tick(dt);
@@ -581,6 +582,7 @@ namespace HorrorFPS
             if ((ItemInput.Pressed(input.Select) || ItemInput.Pressed(input.MenuPick)) && held == null && hoverItem != null && hv != null)
             {
                 pressItem = hoverItem; pressView = hv; pressTime = 0f; pressCursor = cursor;
+                pressByMouse = RealPointer && Mouse.current.leftButton.wasPressedThisFrame;
                 return true;
             }
 
@@ -606,9 +608,9 @@ namespace HorrorFPS
                     ItemInstance it = pressItem;
                     ContainerView from = pressView;
                     Vector2 at = pressCursor;
-                    // arrastar com o botão esquerdo do mouse apertado e soltar = larga ali (como sempre); nos outros casos (segurou parado,
-                    // E, Enter, A, teclado, controle) um toque já basta: o item continua na mão até o próximo clique
-                    bool mouseDrag = moved && RealPointer && !keyCursor && Mouse.current.leftButton.isPressed;
+                    // começou com o botão esquerdo do mouse (arrastou ou segurou parado): é arrasto de verdade, soltar o botão larga o item
+                    // onde o cursor estiver. Nos outros casos (E, Enter, A, teclado, controle) o item continua na mão até o próximo clique
+                    bool mouseDrag = pressByMouse && RealPointer && Mouse.current.leftButton.isPressed;
                     CancelPress();
                     BeginHold(it, from, at);                                           // pega pela célula onde o botão foi apertado
                     stickyDrag = !mouseDrag;
@@ -663,7 +665,7 @@ namespace HorrorFPS
         void CancelPress()
         {
             if (pressItem == null) return;
-            pressItem = null; pressView = null; pressTime = 0f;
+            pressItem = null; pressView = null; pressTime = 0f; pressByMouse = false;
             ShowCharge(-1f);
         }
 

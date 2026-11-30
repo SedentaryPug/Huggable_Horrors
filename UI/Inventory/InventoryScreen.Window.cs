@@ -86,7 +86,7 @@ namespace HorrorFPS
             InvUI.Stretch(content);
             BuildContent();
 
-            BuildDragZones();           // lixeira, mãos e atalhos: só aparecem enquanto um item é arrastado
+            BuildDragZones();           // mãos (sempre visíveis, com o item de cada uma), lixeira (só arrastando) e atalhos
 
             BuildFx();          // camada dos efeitos: acima da janela, abaixo do menu e do cursor
 
@@ -186,6 +186,7 @@ namespace HorrorFPS
             RefreshBrowse();
             for (int i = 0; i < views.Count; i++) views[i].Rebuild();
             RefreshSlots();
+            handsDirty = true;          // nome / pilha do item na mão podem ter mudado
             UpdateTabBar();
         }
 

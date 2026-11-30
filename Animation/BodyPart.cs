@@ -19,6 +19,12 @@ namespace HorrorFPS
         Held = 64,
         /// <summary>Roupa, mochila, capacete...</summary>
         Accessory = 128,
+        /// <summary>
+        /// Só da visão em primeira pessoa: os braços presos à câmera (FirstPersonArms) e o modelo do item na frente da câmera.
+        /// Só o dono enxerga; as outras câmeras nunca (elas veem o corpo inteiro, com o item na mão do corpo).
+        /// </summary>
+        FirstPerson = 256,
+        /// <summary>O corpo inteiro (tudo menos <see cref="FirstPerson"/>).</summary>
         All = 255
     }
 
@@ -27,7 +33,7 @@ namespace HorrorFPS
 
     /// <summary>
     /// Marca um Renderer (MeshRenderer ou SkinnedMeshRenderer, no mesmo objeto) com a região do corpo.
-    /// Cada região vira um renderer separado no modelo: o dono esconde a cabeça, os outros veem tudo.
+    /// Cada região vira um renderer separado no modelo: quem vê cada região é decidido pelo BodyVisibility (dono x outros jogadores).
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("HorrorFPS/Animation/Body Part")]

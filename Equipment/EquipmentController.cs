@@ -81,6 +81,7 @@ namespace HorrorFPS
             public float batteryAcc;       // lanterna: fração de segundo ainda não descontada da bateria
             public float seed;             // lanterna: semente da falha da luz com a bateria no fim
             public Transform model;        // o modelo dentro de 'root' (a rotação dele muda com o estilo de uso)
+            public GameObject bodyModel;   // cópia só visual do item presa à mão do CORPO (o que os outros jogadores veem)
             public float styleT = -1f;     // 0..1: animação de troca de estilo (-1 = parada)
         }
 
@@ -289,6 +290,7 @@ namespace HorrorFPS
             if (h.root == null) return;
             bool show = Usable(h);
             if (h.root.gameObject.activeSelf != show) h.root.gameObject.SetActive(show);
+            if (h.bodyModel != null && h.bodyModel.activeSelf != show) h.bodyModel.SetActive(show);
             if (!show) StopAction(h);
         }
 
@@ -627,12 +629,16 @@ namespace HorrorFPS
             Rigidbody[] rbs = go.GetComponentsInChildren<Rigidbody>(true);
             for (int i = 0; i < rbs.Length; i++) Destroy(rbs[i]);
             MonoBehaviour[] mbs = go.GetComponentsInChildren<MonoBehaviour>(true);
-            for (int i = 0; i < mbs.Length; i++) Destroy(mbs[i]);
+            for (int i = 0; i < mbs.Length; i++) if (!(mbs[i] is BodyPart)) Destroy(mbs[i]);        // BodyPart fica: vira a região FirstPerson abaixo
             Renderer[] rs = go.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < rs.Length; i++)
             {
                 rs[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 rs[i].receiveShadows = false;
+                // o modelo na frente da câmera é só do dono: os outros jogadores veem a cópia na mão do corpo (AttachBodyModel)
+                BodyPart bp = rs[i].GetComponent<BodyPart>();
+                if (bp == null) bp = rs[i].gameObject.AddComponent<BodyPart>();
+                bp.region = BodyRegion.FirstPerson;
             }
 
             Transform t = go.transform;
@@ -653,6 +659,97 @@ namespace HorrorFPS
             return go.transform;
         }
 
+        // ------------------------------------------------------------------ o item visto pelos outros jogadores (na mão do corpo)
+        PlayerBodyPresenter BodyPresenter()
+        {
+            PlayerBodyPresenter[] bodies = player != null ? player.GetComponentsInChildren<PlayerBodyPresenter>(false) : null;
+            if (bodies == null) return null;
+            for (int i = 0; i < bodies.Length; i++) if (bodies[i].isActiveAndEnabled) return bodies[i];
+            return null;
+        }
+
+        /// <summary>
+        /// Cópia só visual do modelo da mão presa ao osso da mão do CORPO (região Held): é o que os outros jogadores veem (o modelo da câmera
+        /// é só do dono). Sem corpo animado, não faz nada.
+        /// </summary>
+        void AttachBodyModel(HandState h)
+        {
+            DetachBodyModel(h);
+            if (h.model == null) return;
+            PlayerBodyPresenter body = BodyPresenter();
+            if (body == null) return;
+            ItemEquip eq = Eq(h);
+            if (eq == null) return;
+            bool leftHand = h.side == HandSide.Left;
+            if (body.HandSocket(!leftHand) == null) return;             // corpo sem osso da mão (boneco de teste sem 'Hand'): fica só o da câmera
+            GameObject go = body.AttachHeld(h.model.gameObject, leftHand, eq.bodyHeldPosition, Vector3.zero);
+            if (go == null) return;
+            go.name = "BodyHeld_" + h.item.data.name;
+            go.hideFlags = HideFlags.DontSave;
+            go.transform.localRotation = BodyModelRotation(h, eq);
+            // a cópia na mão do corpo projeta sombra como o resto do corpo
+            Renderer[] rs = go.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rs.Length; i++) { rs[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; rs[i].receiveShadows = true; }
+            h.bodyModel = go;
+            if (!Usable(h)) go.SetActive(false);
+        }
+
+        void DetachBodyModel(HandState h)
+        {
+            if (h.bodyModel == null) return;
+            PlayerBodyPresenter body = BodyPresenter();
+            if (body != null) body.ClearHeld(h.side == HandSide.Left);          // destrói a cópia e atualiza a visibilidade
+            else Destroy(h.bodyModel);
+            h.bodyModel = null;
+        }
+
+        /// <summary>Rotação do item na mão do corpo: a do ItemEquip, mais o giro do estilo de uso (a coronhada vira a arma também no corpo).</summary>
+        static Quaternion BodyModelRotation(HandState h, ItemEquip eq)
+        {
+            return Quaternion.Euler(eq.bodyHeldEuler) * StyleRotation(h);
+        }
+
+        /// <summary>Quanto o modelo está girado além da rotação normal do item (o estilo de uso). Identidade sem estilo.</summary>
+        static Quaternion StyleRotation(HandState h)
+        {
+            if (h.model == null || h.item == null || h.item.data == null || h.item.data.equip == null) return Quaternion.identity;
+            return h.model.localRotation * Quaternion.Inverse(Quaternion.Euler(h.item.data.equip.heldEuler));
+        }
+
+        // ------------------------------------------------------------------ braços de primeira pessoa (FirstPersonArms)
+        /// <summary>
+        /// Onde a mão <paramref name="side"/> dos braços de primeira pessoa deve estar agora: a palma no ponto de empunhadura do item da
+        /// mão (ItemEquip.handGrip*), ou no ponto de apoio do item que a OUTRA mão segura com as duas (ItemEquip.supportGrip*).
+        /// A rotação devolvida segue a convenção do FirstPersonArms: dedos = forward; costas da mão = right (mão direita) ou -right (esquerda).
+        /// False = a mão está livre (sem item, item guardado, jogador morto).
+        /// </summary>
+        public bool TryGetHandGrip(HandSide side, out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            if (!ready || side == HandSide.None) return false;
+            if (player != null && player.IsDead) return false;
+
+            HandSide two = TwoSide;
+            HandState holder;
+            bool support;
+            if (two != HandSide.None) { holder = two == HandSide.Left ? left : right; support = two != side; }
+            else { holder = side == HandSide.Left ? left : right; support = false; }
+            if (holder.item == null || holder.root == null || !holder.root.gameObject.activeInHierarchy) return false;
+            ItemEquip eq = Eq(holder);
+            if (eq == null) return false;
+            if (support && IsFlashlight(holder)) return false;          // lanterna não vai nas duas mãos (por garantia)
+
+            Vector3 gp = support ? eq.supportGripPosition : eq.handGripPosition;
+            Vector3 ge = support ? eq.supportGripEuler : eq.handGripEuler;
+            // os valores são escritos para o item na mão DIREITA; com o item na esquerda, tudo é espelhado no eixo X
+            if (holder.side == HandSide.Left) { gp.x = -gp.x; ge.y = -ge.y; ge.z = -ge.z; }
+            Quaternion frame = holder.root.rotation * StyleRotation(holder);
+            position = holder.root.position + frame * gp;
+            rotation = frame * Quaternion.Euler(ge);
+            return true;
+        }
+
         // ------------------------------------------------------------------ mãos (arma branca / arma de fogo)
         void AttachHand(HandState h, ItemInstance it)
         {
@@ -663,6 +760,9 @@ namespace HorrorFPS
             ItemEquip eq = Eq(h);
             h.root = NewRoot(h.side == HandSide.Left ? "HeldHandLeft" : "HeldHandRight", eq != null ? eq.heldPosition : Vector3.zero);
             h.model = SpawnModel(it, h.root);
+            AttachBodyModel(h);
+            BodyVisibility vis = PlayerRef.Find<BodyVisibility>(this);
+            if (vis != null) vis.Refresh();         // o modelo da câmera é região FirstPerson: só o dono o vê
 
             if (it.data.equip != null && it.data.equip.kind == EquipKind.Firearm)       // o clarão existe em qualquer estilo: a coronhada pode disparar
             {
@@ -689,6 +789,7 @@ namespace HorrorFPS
             if (h.item != null && IsFlashlight(h) && h.item.HasFlag(EquipState.Lit) && h.item.container != null && (owner == null || owner.DroppingItem != h.item))
                 h.item.SetFlag(EquipState.Lit, false);
             if (h.root != null) Destroy(h.root.gameObject);
+            DetachBodyModel(h);
             h.root = null; h.muzzle = null; h.beam = null; h.item = null; h.model = null;
             h.swingT = -1f; h.reloadT = -1f; h.kick = 0f; h.bloom = 0f; h.batteryAcc = 0f;
         }
@@ -1499,6 +1600,7 @@ namespace HorrorFPS
             ItemEquip eq = Eq(h);
             if (eq == null) return;
             if (h.model != null) h.model.localRotation = Quaternion.Euler(eq.heldEuler);
+            if (h.bodyModel != null) h.bodyModel.transform.localRotation = BodyModelRotation(h, eq);
             h.bloom = 0f;
             CancelCharge(h);
         }
