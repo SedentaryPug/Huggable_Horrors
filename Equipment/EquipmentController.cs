@@ -52,6 +52,12 @@ namespace HorrorFPS
         [Tooltip("Aviso 'segure com as duas mãos' ao atirar com arma pesada numa mão só: no máximo de tantos em tantos segundos (0 = nunca avisa).")]
         [SerializeField] float oneHandHintSeconds = 25f;
 
+        [Header("Estilos de uso (V) e itens carregados")]
+        [Tooltip("Segundos segurando Recarregar (R / D-pad baixo) para trocar o estilo de uso do item, quando ele tem outro estilo. O toque continua recarregando. (A tecla V troca direto.)")]
+        [SerializeField] float styleHoldSeconds = 0.45f;
+        [Tooltip("Sanidade perdida quando a arma dispara sozinha no meio de um golpe (0 = nada).")]
+        [SerializeField] float misfireSanityLoss = 4f;
+
         /// <summary>Uma mão: o item que ela segura, o modelo e o estado das animações (golpe, recarga, coice).</summary>
         class HandState
         {
@@ -74,6 +80,8 @@ namespace HorrorFPS
             public Light beam;             // lanterna: a luz do feixe (filha de 'root')
             public float batteryAcc;       // lanterna: fração de segundo ainda não descontada da bateria
             public float seed;             // lanterna: semente da falha da luz com a bateria no fim
+            public Transform model;        // o modelo dentro de 'root' (a rotação dele muda com o estilo de uso)
+            public float styleT = -1f;     // 0..1: animação de troca de estilo (-1 = parada)
         }
 
         PlayerContext player;
@@ -100,6 +108,10 @@ namespace HorrorFPS
         float dropPickUntil = -1f;  // enquanto no futuro: com itens nas duas mãos, esperando o jogador escolher qual largar
         int dropPickFrame = -1;     // quadro em que a escolha foi resolvida (esse clique não é ataque)
         readonly List<ItemInstance> buffer = new List<ItemInstance>();
+        float reloadDown = -1f;     // instante em que Recarregar foi apertado, quando segurar troca o estilo (-1 = solto)
+        bool reloadHoldDone;
+        float carrySpeed = 1f;      // multiplicador de velocidade aplicado agora por itens carregados (1 = nenhum)
+        static readonly object CarrySpeedKey = new object();
 
         /// <summary>O item principal: o que está nas duas mãos, senão o da mão direita, senão o da esquerda.</summary>
         public ItemInstance Hand { get { HandState m = Main(); return m != null ? m.item : null; } }
@@ -143,7 +155,7 @@ namespace HorrorFPS
             if (!ready) return false;
             HandState h = FirearmHand();
             if (h == null) return false;
-            ItemEquip eq = h.item.data.equip;
+            ItemEquip eq = Eq(h);
             info.aim = AimFor(h);
             info.spreadDegrees = CurrentSpread(h, eq);
             if (tremor != null)
@@ -214,6 +226,8 @@ namespace HorrorFPS
         {
             StopAction(right);
             StopAction(left);
+            SetCarrySpeed(1f);
+            reloadDown = -1f;
         }
 
         void OnEquipped(ItemInstance it)
@@ -254,7 +268,10 @@ namespace HorrorFPS
         void SyncHand(HandState h)
         {
             ItemInstance want = owner.GetHandItem(h.side);
-            if (want != null && (want.container == null || !IsHandKind(want))) want = null;
+            // item da mochila: precisa estar num contêiner e ter comportamento de mão. Item CARREGADO (sem mochila): vale sempre,
+            // mesmo sem comportamento próprio (uma caixa, um corpo...): aparece na mão e o botão usa a ação principal dele, se tiver
+            bool carried = want != null && owner.IsCarried(want);
+            if (want != null && !carried && (want.container == null || !IsHandKind(want))) want = null;
             if (h.item == want) return;
             if (h.item != null) DetachHand(h);
             if (want != null) AttachHand(h, want);
@@ -298,8 +315,9 @@ namespace HorrorFPS
             TickViewModel(left, dt);
             TickMuzzle(right);
             TickMuzzle(left);
+            TickCarrySpeed();
 
-            if (dead || !Allowed()) { twoDown = -1f; dropPickUntil = -1f; CancelCharge(right); CancelCharge(left); return; }
+            if (dead || !Allowed()) { twoDown = -1f; dropPickUntil = -1f; reloadDown = -1f; CancelCharge(right); CancelCharge(left); return; }
 
             TickTwoHandKey();
             bool dropBusy = TickDropKey();          // escolhendo qual item largar: o clique é a escolha, não um ataque
@@ -309,7 +327,7 @@ namespace HorrorFPS
                 UpdateHand(right);
                 UpdateHand(left);
             }
-            if (ItemInput.Pressed(input.Reload)) TryReloadAny();
+            TickReloadAndStyleKeys();
         }
 
         void TickMuzzle(HandState h)
@@ -320,7 +338,8 @@ namespace HorrorFPS
         void UpdateHand(HandState h)
         {
             if (!Usable(h)) return;
-            ItemEquip eq = h.item.data.equip;
+            ItemEquip eq = Eq(h);
+            if (eq == null || h.styleT >= 0f) return;           // trocando de estilo: a mão está ocupada
             if (eq.kind == EquipKind.Melee) UpdateMelee(h, eq);
             else if (eq.kind == EquipKind.Throwable) UpdateThrowable(h, eq);
             else if (eq.kind == EquipKind.Flashlight) { if (UsePressed(h)) ToggleLamp(h); }
@@ -329,6 +348,7 @@ namespace HorrorFPS
                 bool fire = eq.automatic ? UseHeld(h) : UsePressed(h);
                 if (fire) TryFire(h);
             }
+            else if (eq.kind == EquipKind.None && UsePressed(h)) UseCarried(h);
         }
 
         /// <summary>Botão da mão: esquerdo do mouse / LT = mão esquerda, direito / RT = mão direita. Com as duas mãos, qualquer um dos dois.</summary>
@@ -418,7 +438,7 @@ namespace HorrorFPS
             HandState h = side == HandSide.Left ? left : right;
             ItemInstance it = h.item;
             if (it == null) { Say(side == HandSide.Left ? "Mão esquerda vazia." : "Mão direita vazia."); return; }
-            if (!it.data.canDrop) { Say("Não dá para largar isto."); return; }
+            if (!it.data.canDrop && !owner.IsCarried(it)) { Say("Não dá para largar isto."); return; }      // item carregado sempre pode ser largado (não tem mochila para voltar)
 
             string itemName = it.GetName(this);
             WorldItem w = owner.Drop(it);
@@ -457,9 +477,23 @@ namespace HorrorFPS
             return null;
         }
 
+        /// <summary>A mão usa o item como arma de fogo AGORA (no estilo atual: na coronhada a espingarda não mira nem mostra a mira).</summary>
         static bool IsFirearm(HandState h)
         {
+            ItemEquip e = Eq(h);
+            return e != null && e.kind == EquipKind.Firearm;
+        }
+
+        /// <summary>O item da mão É uma arma de fogo (carregador, munição, recarga), em qualquer estilo.</summary>
+        static bool IsBaseFirearm(HandState h)
+        {
             return h.item != null && h.item.data != null && h.item.data.equip != null && h.item.data.equip.kind == EquipKind.Firearm;
+        }
+
+        /// <summary>O equipamento da mão como ele se comporta agora (estilo atual). Nulo sem item.</summary>
+        static ItemEquip Eq(HandState h)
+        {
+            return h != null ? EquipState.Effective(h.item) : null;
         }
 
         float AimFor(HandState h) { return h == AimHand() ? aimT : 0f; }
@@ -472,7 +506,7 @@ namespace HorrorFPS
             HandState a = AimHand();
             if (a != null)
             {
-                seconds = Mathf.Max(0.01f, a.item.data.equip.aimSeconds);
+                seconds = Mathf.Max(0.01f, Eq(a).aimSeconds);
                 if (!a.reloading && Allowed() && Usable(a)) target = 1f;
             }
             aimT = Mathf.MoveTowards(aimT, target, dt / seconds);
@@ -497,7 +531,7 @@ namespace HorrorFPS
             if (h.bloom <= 0f) return;
             if (h.item == null || !IsFirearm(h)) { h.bloom = 0f; return; }
             if (Time.time < h.nextAttack) return;                  // ainda dentro do intervalo do tiro: a automática continua abrindo
-            float speed = Mathf.Max(0f, h.item.data.equip.bloomRecover);
+            float speed = Mathf.Max(0f, Eq(h).bloomRecover);
             if (tremor != null) speed = tremor.KickRecoverSpeed(speed);      // mão tremendo firma mais devagar
             h.bloom = Mathf.MoveTowards(h.bloom, 0f, speed * dt);
         }
@@ -528,7 +562,7 @@ namespace HorrorFPS
         {
             HandState a = AimHand();
             if (c == null || c != cam || aimT <= 0f || a == null) return;
-            float fov = a.item.data.equip.aimFov;
+            float fov = Eq(a).aimFov;
             if (fov > 1f) delta.fov += (fov - c.fieldOfView) * aimT;
         }
 
@@ -567,7 +601,8 @@ namespace HorrorFPS
         Transform SpawnModel(ItemInstance it, Transform root)
         {
             ItemData d = it.data;
-            ItemEquip eq = d.equip;
+            ItemEquip eq = EquipState.Effective(it);
+            if (eq == null) eq = new ItemEquip();
             GameObject prefab = eq.heldPrefab != null ? eq.heldPrefab : (d.inspectPrefab != null ? d.inspectPrefab : d.worldPrefab);
             GameObject go;
             if (prefab != null) go = Instantiate(prefab);
@@ -578,6 +613,7 @@ namespace HorrorFPS
                 Vector3 size = eq.kind == EquipKind.Melee ? new Vector3(0.05f, 0.5f, 0.05f)
                              : eq.kind == EquipKind.Flashlight ? new Vector3(0.18f, 0.045f, 0.045f)
                              : eq.kind == EquipKind.Throwable ? new Vector3(0.07f, 0.16f, 0.07f)
+                             : eq.kind == EquipKind.None ? (d.carry == CarryMode.TwoHands ? new Vector3(0.4f, 0.3f, 0.3f) : new Vector3(0.14f, 0.14f, 0.14f))
                              : new Vector3(0.22f, 0.07f, 0.04f);
                 go.transform.localScale = size;
                 Renderer r = go.GetComponent<Renderer>();
@@ -624,10 +660,11 @@ namespace HorrorFPS
             if (!EnsureCamera()) return;
             EquipState.Ensure(it);
             h.item = it;
-            h.root = NewRoot(h.side == HandSide.Left ? "HeldHandLeft" : "HeldHandRight", it.data.equip.heldPosition);
-            SpawnModel(it, h.root);
+            ItemEquip eq = Eq(h);
+            h.root = NewRoot(h.side == HandSide.Left ? "HeldHandLeft" : "HeldHandRight", eq != null ? eq.heldPosition : Vector3.zero);
+            h.model = SpawnModel(it, h.root);
 
-            if (it.data.equip.kind == EquipKind.Firearm)
+            if (it.data.equip != null && it.data.equip.kind == EquipKind.Firearm)       // o clarão existe em qualquer estilo: a coronhada pode disparar
             {
                 GameObject mz = new GameObject("MuzzleFlash");
                 mz.transform.SetParent(h.root, false);
@@ -640,7 +677,7 @@ namespace HorrorFPS
                 h.muzzle.shadows = LightShadows.None;
                 h.muzzle.enabled = false;
             }
-            else if (it.data.equip.kind == EquipKind.Flashlight) AttachBeam(h, it);
+            else if (it.data.equip != null && it.data.equip.kind == EquipKind.Flashlight) AttachBeam(h, it);
             h.nextAttack = Time.time + 0.25f;      // pequena pausa ao sacar
             h.kick = 0f; h.swingT = -1f; h.reloadT = -1f;
         }
@@ -652,7 +689,7 @@ namespace HorrorFPS
             if (h.item != null && IsFlashlight(h) && h.item.HasFlag(EquipState.Lit) && h.item.container != null && (owner == null || owner.DroppingItem != h.item))
                 h.item.SetFlag(EquipState.Lit, false);
             if (h.root != null) Destroy(h.root.gameObject);
-            h.root = null; h.muzzle = null; h.beam = null; h.item = null;
+            h.root = null; h.muzzle = null; h.beam = null; h.item = null; h.model = null;
             h.swingT = -1f; h.reloadT = -1f; h.kick = 0f; h.bloom = 0f; h.batteryAcc = 0f;
         }
 
@@ -663,6 +700,7 @@ namespace HorrorFPS
             h.swingT = -1f; h.reloadT = -1f;
             h.charging = false; h.heavyReady = false; h.chargeT = 0f; h.amp = 1f;
             h.windT = 0f; h.releaseT = -1f;
+            h.styleT = -1f;
         }
 
         // ------------------------------------------------------------------ lanterna (item de mão)
@@ -827,7 +865,8 @@ namespace HorrorFPS
             h.kick = Mathf.MoveTowards(h.kick, 0f, dt * (tremor != null ? tremor.KickRecoverSpeed(7f) : 7f));      // com a mão tremendo, o coice assenta mais devagar
 
             if (h.root == null || h.item == null || !h.root.gameObject.activeSelf) return;
-            ItemEquip eq = h.item.data.equip;
+            ItemEquip eq = Eq(h);
+            if (eq == null) return;
             float aim = AimFor(h);
             float mirror = h.side == HandSide.Left ? -1f : 1f;      // a mão esquerda é o espelho da direita
             bool two = TwoHanded(h);
@@ -875,6 +914,13 @@ namespace HorrorFPS
                 float d = Mathf.Sin(Mathf.Clamp01(h.reloadT) * Mathf.PI);
                 pos += new Vector3(0f, -0.22f * d, -0.04f * d);
                 rot = rot * Quaternion.Euler(38f * d, 0f, 12f * d * mirror);
+            }
+            if (h.styleT >= 0f)
+            {
+                // troca de estilo: a arma desce, gira de lado (é aí, no meio, que a pegada muda) e volta na pegada nova
+                float d = Mathf.Sin(Mathf.Clamp01(h.styleT) * Mathf.PI);
+                pos += new Vector3(-0.04f * d * mirror, -0.26f * d, -0.08f * d);
+                rot = rot * Quaternion.Euler(50f * d, -35f * d * mirror, 65f * d * mirror);
             }
             pos += new Vector3(0f, 0.012f * h.kick, -0.07f * h.kick);
             rot = rot * Quaternion.Euler(-9f * h.kick, 0f, 0f);
@@ -1057,6 +1103,7 @@ namespace HorrorFPS
                     struck = true;
                     hit = DoMeleeHit(weapon, eq, heavy);
                     if (h.item != weapon) break;       // o item quebrou ou saiu da mão
+                    TryMisfire(h, weapon, heavy, hit); // coronhada com arma carregada: às vezes ela dispara
                 }
                 yield return null;
             }
@@ -1096,9 +1143,7 @@ namespace HorrorFPS
                 if (remaining <= 0)
                 {
                     Say(weapon.GetName(this) + " quebrou!");
-                    ItemContainer c = weapon.container;
-                    owner.ToggleEquip(weapon);          // tira da mão (o evento desliga o modelo)
-                    if (c != null) c.Remove(weapon);
+                    owner.ConsumeHeld(weapon);          // tira da mão (o evento desliga o modelo) e some da mochila; item carregado só some
                 }
                 else if (remaining <= Mathf.Max(1, eq.durability / 5)) Say(weapon.GetName(this) + " está quase quebrando.");
             }
@@ -1178,9 +1223,7 @@ namespace HorrorFPS
                 it.NotifyModified();
                 return;
             }
-            ItemContainer c = it.container;
-            owner.Unequip(it);              // o evento tira o modelo da mão
-            if (c != null) c.Remove(it);
+            owner.ConsumeHeld(it);          // o evento tira o modelo da mão; sai da mochila (ou, se era carregado, só some)
             Say(itemName + ": acabou.");
         }
 
@@ -1188,7 +1231,7 @@ namespace HorrorFPS
         void TryFire(HandState h)
         {
             if (h.busy || Time.time < h.nextAttack || !EnsureCamera()) return;
-            ItemEquip eq = h.item.data.equip;
+            ItemEquip eq = Eq(h);
             EquipState.Ensure(h.item);
 
             int ammo = h.item.GetCounter(EquipState.Ammo);
@@ -1299,7 +1342,7 @@ namespace HorrorFPS
             for (int i = 0; i < order.Length; i++)
             {
                 HandState h = order[i];
-                if (!Usable(h) || !IsFirearm(h)) continue;
+                if (!Usable(h) || !IsBaseFirearm(h)) continue;       // recarrega em qualquer estilo (dá para municiar a espingarda no modo coronhada)
                 string why = ReloadBlockedReason(h);
                 if (why == null)
                 {
@@ -1348,6 +1391,211 @@ namespace HorrorFPS
             }
             h.reloadT = -1f; h.reloading = false; h.busy = false; h.action = null;
             h.nextAttack = Time.time + 0.15f;
+        }
+
+        // ------------------------------------------------------------------ estilos de uso (V): espingarda <-> coronhada
+        /// <summary>
+        /// R / D-pad baixo e V. Sem item com estilos na mão, R recarrega na hora (como sempre). Com estilos: o toque recarrega ao soltar e
+        /// SEGURAR troca o estilo (é o único jeito no controle, que não tem botão livre). V troca direto.
+        /// </summary>
+        void TickReloadAndStyleKeys()
+        {
+            if (ItemInput.Pressed(input.SwitchStyle)) BeginStyleSwitch();
+
+            if (ItemInput.Pressed(input.Reload))
+            {
+                if (StyledHand() == null) { TryReloadAny(); reloadDown = -1f; }
+                else { reloadDown = Time.unscaledTime; reloadHoldDone = false; }
+            }
+            if (reloadDown < 0f) return;
+            if (!ItemInput.Held(input.Reload))
+            {
+                if (!reloadHoldDone) TryReloadAny();
+                reloadDown = -1f;
+                return;
+            }
+            if (!reloadHoldDone && Time.unscaledTime - reloadDown >= Mathf.Max(0.15f, styleHoldSeconds))
+            {
+                reloadHoldDone = true;
+                BeginStyleSwitch();
+            }
+        }
+
+        /// <summary>A primeira mão utilizável cujo item tem outro estilo de uso (nas duas mãos, a que segura). Null se nenhuma.</summary>
+        HandState StyledHand()
+        {
+            if (Usable(right) && HasStyles(right)) return right;
+            if (Usable(left) && HasStyles(left)) return left;
+            return null;
+        }
+
+        static bool HasStyles(HandState h)
+        {
+            return h.item != null && h.item.data != null && h.item.data.equip != null && h.item.data.equip.HasStyles;
+        }
+
+        /// <summary>
+        /// Troca o estilo de uso. O jogador NÃO escolhe o item: trocam juntos todos os itens com estilos que estão nas mãos e podem agir
+        /// (com um item nas duas mãos, só ele). Cada um passa para o próximo estilo da lista (depois do último, volta ao normal).
+        /// </summary>
+        public void BeginStyleSwitch()
+        {
+            if (!ready) return;
+            bool any = false, blocked = false;
+            HandState[] hands = { right, left };
+            for (int i = 0; i < hands.Length; i++)
+            {
+                HandState h = hands[i];
+                if (!Usable(h) || !HasStyles(h)) continue;
+                if (h.busy || h.styleT >= 0f) { blocked = true; continue; }       // golpeando, recarregando ou já trocando
+                CancelCharge(h);
+                h.releaseT = -1f; h.windT = 0f;
+                h.action = StartCoroutine(StyleRoutine(h, h.item));
+                any = true;
+            }
+            if (any) return;
+            if (blocked) return;            // terminou o que fazia: o jogador aperta de novo
+            if (right.item != null || left.item != null) Say("Não há outro jeito de usar isto.");
+        }
+
+        IEnumerator StyleRoutine(HandState h, ItemInstance weapon)
+        {
+            ItemEquip b = weapon.data.equip;
+            int to = (EquipState.StyleOf(weapon) + 1) % Mathf.Max(1, b.StyleCount);
+            float dur = Mathf.Max(0.2f, b.styleSwitchSeconds) * (tremor != null ? tremor.ReloadMultiplier : 1f);      // mãos trêmulas demoram mais
+            h.busy = true;
+            h.styleT = 0f;
+            Play(ProceduralAudio.DryClick(), 0.45f);
+            CameraImpulse.Recoil(this, 0.06f, 0.08f);
+            bool applied = false;
+            float t = 0f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                h.styleT = Mathf.Clamp01(t / dur);
+                // o item saiu da mão, ficou guardado (a outra mão pegou com as duas) ou o jogador morreu: para (o estilo só muda se já passou do meio)
+                if (h.item != weapon || !Usable(h)) { if (h.item == weapon) StopAction(h); yield break; }
+                if (!applied && h.styleT >= 0.5f)
+                {
+                    applied = true;
+                    weapon.SetCounter(EquipState.Style, to);
+                    weapon.NotifyModified();
+                    ApplyStyleModel(h);
+                    Play(ProceduralAudio.ReloadClack(), 0.55f);
+                    Emit(3f, NoiseKind.Item);
+                }
+                yield return null;
+            }
+            h.styleT = -1f;
+            h.busy = false;
+            h.action = null;
+            h.nextAttack = Time.time + 0.1f;
+            Say(weapon.GetName(this) + ": " + EquipState.StyleLabel(weapon));
+        }
+
+        /// <summary>Gira o modelo da mão para a pegada do estilo atual (a posição já vem de Eq(h) a cada quadro). Zera a abertura da mira.</summary>
+        void ApplyStyleModel(HandState h)
+        {
+            ItemEquip eq = Eq(h);
+            if (eq == null) return;
+            if (h.model != null) h.model.localRotation = Quaternion.Euler(eq.heldEuler);
+            h.bloom = 0f;
+            CancelCharge(h);
+        }
+
+        /// <summary>Depois de um golpe no estilo arma branca de uma arma de FOGO carregada: chance de ela disparar sozinha (EquipStyle.misfireChance).</summary>
+        void TryMisfire(HandState h, ItemInstance weapon, bool heavy, bool hit)
+        {
+            if (weapon == null || weapon.data == null || weapon.data.equip == null || weapon.data.equip.kind != EquipKind.Firearm) return;
+            EquipStyle s = weapon.data.equip.GetStyle(EquipState.StyleOf(weapon));
+            if (s == null || s.misfireChance <= 0f) return;
+            if (s.misfireOnlyOnHit && !hit) return;
+            if (EquipState.AmmoOf(weapon) <= 0) return;                     // descarregada: nunca dispara
+            float chance = s.misfireChance * (heavy ? Mathf.Max(1f, s.heavyMisfireMultiplier) : 1f);
+            if (tremor != null) chance *= 1f + 0.5f * tremor.Tremor01;     // mão tremendo aperta o gatilho sem querer com mais facilidade
+            if (Random.value < Mathf.Clamp01(chance)) Misfire(h, weapon, s);
+        }
+
+        /// <summary>
+        /// O tiro acidental: gasta uma bala do carregador e sai com o dano e os projéteis da arma, para TRÁS (o cano aponta para trás na coronhada)
+        /// ou para a frente, num cone bem aberto. Acerta o que estiver no caminho, inclusive outros jogadores. Barulho e coice de um tiro de verdade.
+        /// </summary>
+        void Misfire(HandState h, ItemInstance weapon, EquipStyle s)
+        {
+            if (!EnsureCamera()) return;
+            ItemEquip b = weapon.data.equip;
+            EquipState.Ensure(weapon);
+            int ammo = weapon.GetCounter(EquipState.Ammo);
+            if (ammo <= 0) return;
+            weapon.SetCounter(EquipState.Ammo, ammo - 1);
+            weapon.NotifyModified();
+
+            Transform ct = cam.transform;
+            Vector3 flat = Vector3.ProjectOnPlane(ct.forward, Vector3.up);
+            flat = flat.sqrMagnitude > 0.001f ? flat.normalized : Vector3.forward;
+            Vector3 aim = s.misfireBackward ? -flat : ct.forward;
+            // para onde o cano apontava no meio do golpe: um cone bem aberto em volta da direção escolhida
+            aim = Quaternion.AngleAxis(Random.Range(-45f, 45f), Vector3.up) * aim;
+            aim = Quaternion.AngleAxis(Random.Range(-25f, 15f), Vector3.Cross(Vector3.up, aim).normalized) * aim;
+            Vector3 up = Vector3.Cross(aim, Vector3.Cross(Vector3.up, aim)).normalized;
+            if (up.sqrMagnitude < 0.001f) up = Vector3.up;
+
+            int pellets = Mathf.Max(1, b.pellets);
+            float spread = Mathf.Max(1f, b.spread * 1.5f);
+            Vector3 from = ct.position - ct.up * 0.15f;
+            for (int i = 0; i < pellets; i++)
+            {
+                Quaternion cone = Quaternion.AngleAxis(Random.Range(0f, 360f), aim) * Quaternion.AngleAxis(Random.Range(0f, spread), up);
+                Vector3 dir = cone * aim;
+                RaycastHit[] hits = Physics.RaycastAll(from, dir, Mathf.Max(1f, b.range), hitMask, QueryTriggerInteraction.Ignore);
+                RaycastHit best;
+                if (FirstHit(hits, out best)) ApplyHit(best, dir, b.damage, weapon, true);
+            }
+
+            Play(b.useSound != null ? b.useSound : (pellets > 1 ? ProceduralAudio.ShotgunShot() : ProceduralAudio.Gunshot()), 1f);
+            if (h.muzzle != null) { h.muzzle.enabled = true; h.muzzleOffAt = Time.time + muzzleFlashSeconds; }
+            h.kick = 1.6f;
+            CameraImpulse.Recoil(this, Mathf.Clamp(b.recoil * 1.5f, 0.3f, 2f), 0.8f);
+            DynamicHeadBob bob = PlayerRef.Find<DynamicHeadBob>(this);
+            if (bob != null) bob.AddTrauma(0.4f);
+            HeartbeatComponent heart = PlayerRef.Find<HeartbeatComponent>(this);
+            if (heart != null) heart.Boost(14f, 6f);
+            if (misfireSanityLoss > 0f)
+            {
+                SanityComponent san = SanityComponent.Of(this);
+                if (san != null) san.Add(-misfireSanityLoss, "misfire");
+            }
+            Emit(b.noise, NoiseKind.Gunshot);
+            Say(weapon.GetName(this) + " disparou sozinha!");
+        }
+
+        // ------------------------------------------------------------------ itens carregados (sem mochila)
+        /// <summary>Botão da mão com um item carregado sem comportamento próprio: usa a ação principal dele (se tiver).</summary>
+        void UseCarried(HandState h)
+        {
+            if (h.busy || Time.time < h.nextAttack) return;
+            ItemInstance it = h.item;
+            if (it == null || it.data == null || it.data.PrimaryAction == null) return;
+            h.nextAttack = Time.time + 0.3f;
+            InventoryOwner.UseResult r = owner.UseItem(it, it.data.PrimaryAction);
+            if (!string.IsNullOrEmpty(r.message)) Say(r.message);
+        }
+
+        /// <summary>Itens carregados pesados deixam o jogador mais lento (ItemData.carrySpeed): vale o mais lento das duas mãos.</summary>
+        void TickCarrySpeed()
+        {
+            float want = 1f;
+            if (right.item != null && owner.IsCarried(right.item)) want = Mathf.Min(want, Mathf.Clamp(right.item.data.carrySpeed, 0.1f, 1f));
+            if (left.item != null && owner.IsCarried(left.item)) want = Mathf.Min(want, Mathf.Clamp(left.item.data.carrySpeed, 0.1f, 1f));
+            if (player != null && player.IsDead) want = 1f;
+            SetCarrySpeed(want);
+        }
+
+        void SetCarrySpeed(float mul)
+        {
+            if (Mathf.Approximately(mul, carrySpeed)) return;
+            carrySpeed = mul;
+            if (player != null && player.Controller != null) player.Controller.SetSpeedModifier(CarrySpeedKey, mul);
         }
 
         // ------------------------------------------------------------------ pilhas (IItemUseHandler)

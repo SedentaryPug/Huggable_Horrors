@@ -26,7 +26,36 @@ namespace HorrorFPS
         [Tooltip("Categoria \"Como jogar\" (as dicas de comandos).")]
         [SerializeField] Sprite howToImage;
 
+        [Header("Leitura (páginas)")]
+        [Tooltip("Transição entre páginas de Diários, Notas e Documentos.")]
+        [SerializeField] JournalPageTurn paperTurn = JournalPageTurn.PageTurn;
+        [Tooltip("Transição entre páginas de Gravações (fita não vira página).")]
+        [SerializeField] JournalPageTurn recordingTurn = JournalPageTurn.Fade;
+        [Tooltip("Duração da troca de página, em segundos.")]
+        [Range(0.1f, 1.5f)]
+        [SerializeField] float turnDuration = 0.45f;
+        [Tooltip("Som ao virar a página (opcional).")]
+        [SerializeField] AudioClip pageTurnSound;
+        [Range(0f, 1f)]
+        [SerializeField] float pageTurnVolume = 0.6f;
+        [Tooltip("Fundo das páginas (uma textura de papel, opcional). Vazio = o painel escuro da interface.")]
+        [SerializeField] Sprite paperSprite;
+        [Tooltip("Cor do texto sobre o 'Paper Sprite' (tinta). Só vale quando há um 'Paper Sprite'.")]
+        [SerializeField] Color inkColor = new Color(0.16f, 0.12f, 0.09f, 1f);
+
         public bool AutoCollectRecords { get { return autoCollectRecords; } }
+        public float TurnDuration { get { return turnDuration; } }
+        public AudioClip PageTurnSound { get { return pageTurnSound; } }
+        public float PageTurnVolume { get { return pageTurnVolume; } }
+        public Sprite PaperSprite { get { return paperSprite; } }
+        public Color InkColor { get { return inkColor; } }
+
+        /// <summary>Transição padrão para um tipo de registro (nunca Auto).</summary>
+        public JournalPageTurn TurnFor(JournalKind kind)
+        {
+            JournalPageTurn t = kind == JournalKind.Recording ? recordingTurn : paperTurn;
+            return t == JournalPageTurn.Auto ? JournalPageTurn.PageTurn : t;
+        }
         public IList<JournalEntry> Entries { get { return entries; } }
 
         /// <summary>Imagem da categoria (null = sem imagem; a aba Registros desenha um ícone simples no lugar).</summary>

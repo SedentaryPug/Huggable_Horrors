@@ -236,6 +236,8 @@ namespace HorrorFPS
                     }
                 }
             }
+            string style = EquipState.StyleLabel(w);
+            if (!string.IsNullOrEmpty(style)) body += "  <color=#d9b25f>[" + style + "]</color>";      // estilo de uso atual (V troca)
             string grip = two == side ? "  <color=#80ff8c>[2 mãos]</color>" : "";
             return "<color=#9fa49b>" + tag + "</color>  " + body + grip;
         }

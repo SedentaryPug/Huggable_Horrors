@@ -301,7 +301,13 @@ namespace HorrorFPS
             if (mapViewer != null)
                 mapViewer.Tick(cursor, ItemInput.Pressed(input.Select), ItemInput.Held(input.Select), scrollStep);
             else if (records != null)
-                records.Tick(cursor, ItemInput.Pressed(input.Select), scrollStep);
+            {
+                // leitor: E / X alterna imagem e texto; Q / R (LB / RB) passam as páginas
+                bool pad = player != null && player.Input != null && player.Input.IsGamepad;
+                records.UpdateKeys(input, pad);
+                int pageStep = ItemInput.Pressed(input.RotateBack) ? -1 : (ItemInput.Pressed(input.Rotate) ? 1 : 0);
+                records.Tick(cursor, ItemInput.Pressed(input.Select), scrollStep, ItemInput.Pressed(input.MenuPick), pageStep);
+            }
             UpdateTabBar();
         }
     }

@@ -29,6 +29,59 @@ namespace HorrorFPS
     }
 
     /// <summary>
+    /// Outro jeito de usar o mesmo item (ItemEquip.styles): a espingarda vira arma de golpe (coronhada), a arma automática passa a
+    /// atirar um tiro por vez... O jogador troca com V (ou segurando R / D-pad baixo). O estilo atual fica na instância do item
+    /// (contador EquipState.Style), então vai para o save e acompanha o item se ele for largado e pego de novo.
+    /// </summary>
+    [Serializable]
+    public class EquipStyle
+    {
+        [Tooltip("Nome do estilo, mostrado na tela ao trocar (ex.: 'Coronhada').")]
+        public string label = "Coronhada";
+        [Tooltip("Como o item é usado neste estilo. Arma branca: golpe (toque = fraco, segurar = forte). Arma de fogo: muda o modo de tiro. Outros tipos não valem como estilo (fica o normal).")]
+        public EquipKind kind = EquipKind.Melee;
+
+        [Header("Na mão")]
+        [Tooltip("Soma à posição normal do modelo na mão neste estilo (X direita, Y cima, Z frente).")]
+        public Vector3 heldPositionOffset = Vector3.zero;
+        [Tooltip("Soma à rotação normal do modelo neste estilo. Ex.: (0, 180, 0) vira a arma de costas, com a coronha para a frente.")]
+        public Vector3 heldEulerOffset = Vector3.zero;
+
+        [Header("Golpe (estilo arma branca)")]
+        public float damage = 20f;
+        [Tooltip("Alcance do golpe em metros.")]
+        public float range = 1.8f;
+        [Tooltip("Largura do golpe (raio da esfera lançada para a frente).")]
+        public float hitRadius = 0.35f;
+        [Tooltip("Duração do golpe fraco (o forte dura mais, como na arma branca).")]
+        public float swingSeconds = 0.65f;
+        [Tooltip("Raio do barulho do golpe (metros).")]
+        public float noise = 8f;
+        [Tooltip("Liga o golpe forte (segurar o botão e soltar).")]
+        public bool heavyAttack = true;
+        [Tooltip("Som do golpe que acerta. Vazio = som gerado por código.")]
+        public AudioClip hitSound;
+
+        [Header("Disparo acidental (só se o item for arma de fogo)")]
+        [Tooltip("Chance (0..1) de a arma disparar sozinha a cada golpe, SE houver bala no carregador. Gasta a bala, faz o barulho do tiro e o tiro pode acertar qualquer um, até outro jogador. 0 = nunca.")]
+        [Range(0f, 1f)] public float misfireChance = 0.15f;
+        [Tooltip("O golpe forte multiplica a chance por este valor.")]
+        public float heavyMisfireMultiplier = 1.5f;
+        [Tooltip("Marcado: só pode disparar quando o golpe ACERTA alguma coisa. Desmarcado: qualquer golpe (até no ar).")]
+        public bool misfireOnlyOnHit = false;
+        [Tooltip("Marcado: o tiro acidental sai para TRÁS (o cano aponta para trás na coronhada). Desmarcado: sai para a frente.")]
+        public bool misfireBackward = true;
+
+        [Header("Tiro (estilo arma de fogo)")]
+        [Tooltip("Neste estilo, segurar o botão continua atirando.")]
+        public bool automatic = false;
+        [Tooltip("Tiros por segundo neste estilo (0 = o mesmo do normal).")]
+        public float shotsPerSecond = 0f;
+        [Tooltip("Multiplica a dispersão neste estilo (1 = igual).")]
+        public float spreadMultiplier = 1f;
+    }
+
+    /// <summary>
     /// Comportamento de um item quando EQUIPADO (campo 'equip' do ItemData). O estado (munição no carregador, bateria,
     /// durabilidade, lanterna ligada) fica na instância do item e vai para o save.
     /// Controles: botão esquerdo / LT usa o item da mão esquerda e botão direito / RT o da mão direita (com duas mãos, qualquer um);
@@ -171,6 +224,79 @@ namespace HorrorFPS
         public float flareRange = 15f;
         public float flareIntensity = 3.2f;
 
+        // ---- estilos de uso (tecla V)
+        [Tooltip("Nome do jeito normal de usar o item, mostrado ao voltar para ele (ex.: 'Tiro').")]
+        public string baseStyleLabel = "Normal";
+        [Tooltip("Outros jeitos de usar este item. V (ou segurar R / D-pad baixo) passa para o próximo; depois do último, volta ao normal. Vazio = o item só tem o jeito normal.")]
+        public EquipStyle[] styles;
+        [Tooltip("Duração da animação de troca de estilo, em segundos (a mão fica ocupada; mãos trêmulas demoram mais).")]
+        public float styleSwitchSeconds = 0.7f;
+
+        [NonSerialized] ItemEquip[] resolvedStyles;
+
+        /// <summary>True se o item tem outro jeito de usar além do normal.</summary>
+        public bool HasStyles { get { return styles != null && styles.Length > 0; } }
+
+        /// <summary>Quantos jeitos de usar existem, contando o normal.</summary>
+        public int StyleCount { get { return 1 + (styles != null ? styles.Length : 0); } }
+
+        /// <summary>Nome do estilo 'index' (0 = normal).</summary>
+        public string StyleLabel(int index)
+        {
+            if (index <= 0 || styles == null || index > styles.Length || styles[index - 1] == null) return baseStyleLabel;
+            return styles[index - 1].label;
+        }
+
+        /// <summary>Dados do estilo 'index' (0 ou inválido = nulo, o jeito normal).</summary>
+        public EquipStyle GetStyle(int index)
+        {
+            if (index <= 0 || styles == null || index > styles.Length) return null;
+            return styles[index - 1];
+        }
+
+        /// <summary>
+        /// O equipamento como ele se comporta no estilo 'index': 0 = este mesmo objeto; os outros são cópias deste com os valores do
+        /// estilo por cima (tipo, pose na mão, golpe ou modo de tiro). As cópias são guardadas para não criar lixo a cada quadro.
+        /// </summary>
+        public ItemEquip ForStyle(int index)
+        {
+            EquipStyle s = GetStyle(index);
+            if (s == null) return this;
+            if (resolvedStyles == null || resolvedStyles.Length != styles.Length) resolvedStyles = new ItemEquip[styles.Length];
+            ItemEquip c = resolvedStyles[index - 1];
+            if (c != null) return c;
+
+            c = (ItemEquip)MemberwiseClone();
+            c.styles = null;
+            c.resolvedStyles = null;
+            c.heldPosition = heldPosition + s.heldPositionOffset;
+            c.heldEuler = heldEuler + s.heldEulerOffset;
+            if (s.kind == EquipKind.Melee)
+            {
+                c.kind = EquipKind.Melee;
+                c.grip = HandGrip.Light;            // golpear com a arma não tem a penalidade de arma pesada numa mão só
+                c.damage = s.damage;
+                c.range = s.range;
+                c.hitRadius = s.hitRadius;
+                c.swingSeconds = s.swingSeconds;
+                c.noise = s.noise;
+                c.heavyAttack = s.heavyAttack;
+                c.durability = 0;                   // a coronhada não gasta a arma
+                c.useSound = s.hitSound;
+            }
+            else if (s.kind == EquipKind.Firearm && kind == EquipKind.Firearm)
+            {
+                c.automatic = s.automatic;
+                if (s.shotsPerSecond > 0f) c.shotsPerSecond = s.shotsPerSecond;
+                c.spread = spread * Mathf.Max(0f, s.spreadMultiplier);
+            }
+            resolvedStyles[index - 1] = c;
+            return c;
+        }
+
+        /// <summary>Esquece as cópias dos estilos (chame se mudar os estilos por código com o jogo rodando).</summary>
+        public void ClearStyleCache() { resolvedStyles = null; }
+
         /// <summary>True se o item é pesado (ver HandGrip): com uma mão só não recarrega.</summary>
         public bool IsHeavy
         {
@@ -191,8 +317,31 @@ namespace HorrorFPS
         public const string Battery = "battery";
         public const string Ammo = "ammo";
         public const string Durability = "dur";
+        public const string Style = "style";        // estilo de uso atual (0 = normal; ver ItemEquip.styles)
 
         public static bool Has(ItemData d, EquipKind k) { return d != null && d.equip != null && d.equip.kind == k; }
+
+        /// <summary>Índice do estilo de uso atual do item (0 = o normal). Sempre válido para os estilos do item.</summary>
+        public static int StyleOf(ItemInstance it)
+        {
+            if (it == null || it.data == null || it.data.equip == null || !it.data.equip.HasStyles) return 0;
+            int s = it.GetCounter(Style);
+            return s < 0 || s >= it.data.equip.StyleCount ? 0 : s;
+        }
+
+        /// <summary>O equipamento como o item se comporta agora (no estilo atual). Nulo se o item não tem equipamento.</summary>
+        public static ItemEquip Effective(ItemInstance it)
+        {
+            if (it == null || it.data == null || it.data.equip == null) return null;
+            return it.data.equip.ForStyle(StyleOf(it));
+        }
+
+        /// <summary>Nome do estilo atual ("" se o item só tem o jeito normal).</summary>
+        public static string StyleLabel(ItemInstance it)
+        {
+            if (it == null || it.data == null || it.data.equip == null || !it.data.equip.HasStyles) return "";
+            return it.data.equip.StyleLabel(StyleOf(it));
+        }
 
         /// <summary>Dá o estado inicial (carregador cheio, bateria cheia...) na primeira vez que o item é usado.</summary>
         public static void Ensure(ItemInstance it)
@@ -231,15 +380,17 @@ namespace HorrorFPS
         {
             if (it == null || it.data == null || it.data.equip == null) return "";
             ItemEquip e = it.data.equip;
+            string style = e.HasStyles ? "  •  " + StyleLabel(it) : "";
             switch (e.kind)
             {
                 case EquipKind.Firearm:
-                    return "Carregador " + AmmoOf(it) + "/" + e.magazineSize;
+                    return "Carregador " + AmmoOf(it) + "/" + e.magazineSize + style;
                 case EquipKind.Flashlight:
                     if (e.batterySeconds <= 0) return it.HasFlag(Lit) ? "ligada" : "desligada";
                     return "Bateria " + Mathf.RoundToInt(100f * BatteryOf(it) / Mathf.Max(1, e.batterySeconds)) + "%" + (it.HasFlag(Lit) ? "  •  ligada" : "");
                 case EquipKind.Melee:
-                    return e.durability > 0 ? "Durabilidade " + DurabilityOf(it) + "/" + e.durability : "";
+                    if (e.durability > 0) return "Durabilidade " + DurabilityOf(it) + "/" + e.durability + style;
+                    return e.HasStyles ? StyleLabel(it) : "";
                 case EquipKind.Throwable:
                     return "Quantidade " + Mathf.Max(1, it.stack);
             }

@@ -44,6 +44,7 @@ namespace HorrorFPS
         public InputAction UseRight { get; private set; }     // mão direita: botão direito do mouse / RT
         public InputAction TwoHand { get; private set; }      // G: toque = item da mão direita nas duas mãos; segurar = item da mão esquerda
         public InputAction DropEquipped { get; private set; } // Q / D-pad cima: larga o item equipado no chão (com itens nas duas mãos, pergunta qual: clique esquerdo/direito)
+        public InputAction SwitchStyle { get; private set; }  // V: troca o jeito de usar o item da mão (espingarda <-> coronhada). No controle: segurar D-pad baixo (Reload)
         public InputAction Scroll { get; private set; }       // roda do mouse
         public InputAction HotbarPrev { get; private set; }
         public InputAction HotbarNext { get; private set; }
@@ -152,6 +153,8 @@ namespace HorrorFPS
 
             // equipamentos em jogo (lidos pelo EquipmentController com o inventário fechado)
             Reload = Button("Reload", "<Keyboard>/r", "<Gamepad>/dpad/down");
+            // estilo de uso do item (espingarda <-> coronhada): V. No controle não sobrou botão: segurar o D-pad baixo (Reload) troca e o toque recarrega (EquipmentController)
+            SwitchStyle = Button("SwitchStyle", "<Keyboard>/v");
             // a lanterna é item de mão: liga e desliga com o botão da mão em que está (UseLeft / UseRight)
 
             // abas do inventário (só lidas com a tela aberta)

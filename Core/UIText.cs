@@ -209,8 +209,14 @@ namespace HorrorFPS
         public const string RecordsDescRecording = "Gravações para ouvir de novo.";
         public const string RecordsDescDocument = "Documentos e papéis que você guardou.";
         public const string RecordsDescHowTo = "As dicas de comandos do jogo.";
-        public const string JournalReaderHint = "{0} fecha  •  Setas ou roda do mouse rolam o texto";
+        public const string JournalReaderHint = "{0} fecha  •  W / S ou roda do mouse rolam o texto";
         public const string JournalReaderHintPad = "{0} fecha  •  Analógico direito rola o texto";
+        // leitor de registros com páginas (imagem e texto)
+        public const string ReaderRead = "{0}: ler";
+        public const string ReaderShowImage = "{0}: ver a imagem";
+        public const string ReaderPages = "{0}: páginas";
+        public const string ReaderClick = "Clique";
+        public const string ReaderPageKeysKeyboard = "A / D";
 
         // Ruído e visibilidade (agachar silencioso)
         public const string NoiseIndicator = "Indicadores de furtividade";

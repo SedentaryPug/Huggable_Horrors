@@ -34,6 +34,7 @@ namespace HorrorFPS
         static readonly List<string> idScratch = new List<string>();
         static bool catalogLoaded;
         static bool evaluating;
+        static JournalCatalog catalogAsset;
 
         /// <summary>Um registro entrou no diário agora (carregar um save não dispara).</summary>
         public static event Action<JournalEntry> Unlocked;
@@ -48,6 +49,7 @@ namespace HorrorFPS
             itemEntries.Clear();
             idScratch.Clear();
             catalogLoaded = false;
+            catalogAsset = null;
             evaluating = false;
             AutoCollectRecords = true;
             Unlocked = null;
@@ -74,6 +76,12 @@ namespace HorrorFPS
             return null;
         }
 
+        /// <summary>O JournalCatalog do projeto (nulo se não existe). Tem as opções de leitura: transição, som de virar página, papel.</summary>
+        public static JournalCatalog Catalog
+        {
+            get { EnsureCatalog(); return catalogAsset; }
+        }
+
         /// <summary>Cadastra (ou substitui) um registro por código. Vale até fechar o jogo; o que o jogador achou entra no save normalmente.</summary>
         public static void Register(JournalEntry entry)
         {
@@ -86,6 +94,7 @@ namespace HorrorFPS
             if (catalogLoaded) return;
             catalogLoaded = true;
             JournalCatalog catalog = JournalCatalog.Load();
+            catalogAsset = catalog;
             if (catalog == null) return;
             AutoCollectRecords = catalog.AutoCollectRecords;
             for (int i = 0; i < catalog.Entries.Count; i++) Add(catalog.Entries[i]);
@@ -139,10 +148,51 @@ namespace HorrorFPS
         {
             if (e == null) return string.Empty;
             if (!string.IsNullOrEmpty(e.text)) return e.text;
+            if (e.pages != null && e.pages.Count > 0)
+            {
+                // registro só com páginas: o texto delas, uma depois da outra
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                for (int i = 0; i < e.pages.Count; i++)
+                {
+                    if (e.pages[i] == null || string.IsNullOrEmpty(e.pages[i].text)) continue;
+                    if (sb.Length > 0) sb.Append("\n\n");
+                    sb.Append(e.pages[i].text);
+                }
+                if (sb.Length > 0) return sb.ToString();
+            }
             ItemData data = ItemOf(e);
             if (data == null) return string.Empty;
             if (data.readText != null && !string.IsNullOrEmpty(data.readText.text)) return data.readText.text;
             return data.description != null ? data.description.text : string.Empty;
+        }
+
+        /// <summary>
+        /// As páginas do registro, prontas para o leitor: as da lista 'Pages' (as vazias são puladas) ou, sem elas, o texto do registro
+        /// (ou do item) dividido nas linhas que têm só "---". Sempre devolve pelo menos uma página.
+        /// </summary>
+        public static void PagesOf(JournalEntry e, List<RecordPage> into)
+        {
+            if (into == null) return;
+            into.Clear();
+            if (e == null) { into.Add(new RecordPage(null, string.Empty)); return; }
+            if (e.pages != null)
+                for (int i = 0; i < e.pages.Count; i++)
+                {
+                    JournalPage p = e.pages[i];
+                    if (p == null || (p.image == null && string.IsNullOrEmpty(p.text))) continue;
+                    into.Add(new RecordPage(p.image, p.text));
+                }
+            if (into.Count == 0) RecordPage.Split(TextOf(e), into);
+        }
+
+        /// <summary>Transição de página deste registro (a dele ou, em Auto, a padrão do catálogo para o tipo). Nunca devolve Auto.</summary>
+        public static JournalPageTurn PageTurnOf(JournalEntry e)
+        {
+            if (e != null && e.pageTurn != JournalPageTurn.Auto) return e.pageTurn;
+            JournalKind kind = e != null ? e.kind : JournalKind.Note;
+            JournalCatalog c = Catalog;
+            if (c != null) return c.TurnFor(kind);
+            return kind == JournalKind.Recording ? JournalPageTurn.Fade : JournalPageTurn.PageTurn;
         }
 
         /// <summary>Linha de informação (tipo, autor e data): "Diário  •  Dr. Meyer  •  12 de março".</summary>

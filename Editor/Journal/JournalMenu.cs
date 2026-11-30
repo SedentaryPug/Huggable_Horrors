@@ -78,7 +78,7 @@ namespace HorrorFPS
         static void CreateSamples()
         {
             if (!EditorUtility.DisplayDialog("Registros de exemplo",
-                    "Vai acrescentar 3 registros de exemplo ao JournalCatalog (se ainda não existirem). Apague-os do catálogo quando terminar de testar.\n\n" +
+                    "Vai acrescentar 4 registros de exemplo ao JournalCatalog (se ainda não existirem). Apague-os do catálogo quando terminar de testar.\n\n" +
                     "Para testar sem cena: aperte Play e, num script, chame Journal.Unlock(\"sample_diario\"). Eles também aparecem em Inventário > Registros.",
                     "Criar", "Cancelar"))
                 return;
@@ -95,6 +95,14 @@ namespace HorrorFPS
             added += Add(c, Make("sample_gravacao", "Fita 07", JournalKind.Recording, "Dra. Lenz", "14 de outubro",
                 "[chiado]\n\nÉ a fita sete. Ele continua repetindo a mesma frase, mas hoje a voz não era a dele.\n\n" +
                 "Vou parar a gravação. Se alguém ouvir isto: saia pela escada de serviço, não pelo elevador."));
+
+            // várias páginas: uma linha só com --- quebra a página (para pôr imagens, use a lista 'Pages' do registro)
+            added += Add(c, Make("sample_relatorio", "Relatório da ala leste", JournalKind.Document, "Enf. Okafor", "21 de outubro",
+                "Paciente do quarto 12 recusou a medicação de novo. Diz que \"a moça do corredor\" não deixa.\n" +
+                "---\n" +
+                "Não há moça nenhuma no corredor. Conferi as câmeras: só eu, fazendo a ronda.\n" +
+                "---\n" +
+                "<i>(letra tremida)</i> Nas câmeras, eu estava parada. Por quarenta minutos. Olhando para a porta do 12."));
 
             EditorUtility.SetDirty(c);
             AssetDatabase.SaveAssets();

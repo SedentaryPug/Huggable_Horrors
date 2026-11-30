@@ -48,12 +48,14 @@ namespace HorrorFPS.ItemsEditor
                 case EquipPreset.Pistol:
                     Gun(e, 35f, 60f, 55f, 3f, false, 1, 0.6f, 9, 1.6f, 0.7f);
                     Precision(e, 0.7f, 2.5f, 4f, 1.4f, 1f, 1f, 0f);            // leve: uma mão só sem penalidade
+                    ButtStroke(e, "Coronhada", 18f, 1.6f, 0.5f, 0.1f, new Vector3(0f, 0f, 35f));     // revólver/pistola: golpe com o cabo, 10% de disparar
                     d.equipSlot = "mao";
                     break;
 
                 case EquipPreset.Shotgun:
                     Gun(e, 12f, 25f, 80f, 0.9f, false, 8, 5f, 6, 2.8f, 1f);
                     Precision(e, 1f, 2f, 3f, 1.5f, 1.8f, 2f, 0.25f);            // pesada: uma mão só = dispersão x1,8, coice x2 e 25% de a arma escapar
+                    ButtStroke(e, "Coronhada", 30f, 2f, 0.7f, 0.2f, new Vector3(0f, 180f, 0f));      // vira a arma: coronha para a frente, 20% de disparar
                     d.equipSlot = "mao";
                     break;
 
@@ -105,6 +107,24 @@ namespace HorrorFPS.ItemsEditor
         {
             e.bloomPerShot = bloomPerShot; e.bloomMax = bloomMax; e.bloomRecover = bloomRecover; e.moveSpread = moveSpread;
             e.oneHandSpreadMultiplier = oneHandSpread; e.oneHandRecoilMultiplier = oneHandRecoil; e.oneHandDropChance = oneHandDropChance;
+        }
+
+        /// <summary>Estilo "coronhada": a arma de fogo vira arma de golpe e, carregada, pode disparar sozinha (tiro para trás).</summary>
+        static void ButtStroke(ItemEquip e, string label, float damage, float range, float swing, float misfire, Vector3 eulerOffset)
+        {
+            EquipStyle s = new EquipStyle();
+            s.label = label;
+            s.kind = EquipKind.Melee;
+            s.damage = damage;
+            s.range = range;
+            s.swingSeconds = swing;
+            s.noise = 9f;
+            s.heldEulerOffset = eulerOffset;
+            s.heldPositionOffset = new Vector3(0f, -0.04f, 0.02f);
+            s.misfireChance = misfire;
+            s.misfireBackward = true;
+            e.baseStyleLabel = "Tiro";
+            e.styles = new EquipStyle[] { s };
         }
 
         static void Gun(ItemEquip e, float damage, float range, float noise, float sps, bool auto, int pellets, float spread, int mag, float reload, float recoil)

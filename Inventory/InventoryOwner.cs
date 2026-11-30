@@ -12,6 +12,8 @@ namespace HorrorFPS
         public string[] equipSlots;
         public string[] equipUids;
         public int twoHand;          // 0 = uma mão, 1 = direita nas duas mãos, 2 = esquerda nas duas mãos (HandSide)
+        public ItemSave[] carriedItems;   // itens carregados (sem mochila): o item inteiro vai aqui, com estado
+        public string[] carriedSlots;     // a mão de cada um ("mao" / "mao_esq")
     }
 
     [Serializable]
@@ -21,6 +23,8 @@ namespace HorrorFPS
         public string[] equipSlots;
         public string[] equipUids;
         public int twoHand;
+        public ItemSave[] carriedItems;
+        public string[] carriedSlots;
     }
 
     /// <summary>
@@ -173,8 +177,11 @@ namespace HorrorFPS
             // equipamento some se o item saiu do inventário
             List<string> gone = null;
             foreach (KeyValuePair<string, ItemInstance> kv in equipped)
+            {
+                if (kv.Value != null && carried.Contains(kv.Value)) continue;     // item carregado não mora em contêiner nenhum
                 if (kv.Value == null || kv.Value.container == null || !containers.Contains(kv.Value.container))
                 { if (gone == null) gone = new List<string>(); gone.Add(kv.Key); }
+            }
             if (gone != null) for (int i = 0; i < gone.Count; i++) ForceUnequip(gone[i]);
         }
 
@@ -245,6 +252,7 @@ namespace HorrorFPS
         public bool CanFitAny(ItemData data)
         {
             if (data == null) return false;
+            if (data.IsCarryOnly) return false;                 // item carregado nunca cabe na mochila: vai para a mão (BeginCarry)
             if (BlocksDuplicate(data)) return false;
             if (data.IsSpecialTab && FindTabContainer(data.ResolvedTab) == null && CanCreateTab()) return true;   // a lista da aba nasce ao guardar
             ItemInstance probe = new ItemInstance(data, 1);
@@ -404,6 +412,12 @@ namespace HorrorFPS
         public int AddInstance(ItemInstance inst, string preferContainerId = null)
         {
             if (inst == null || inst.data == null || inst.stack <= 0) return 0;
+            if (inst.data.IsCarryOnly)
+            {
+                // item carregado não entra em contêiner: quem chamou (diálogo, código) decide o que fazer com ele (ex.: WorldItem.Spawn no chão)
+                Debug.LogWarning("[HorrorFPS] '" + inst.data.name + "' é um item carregado (ItemData.carry): não entra no inventário. Use InventoryOwner.CarryToHand ou deixe-o no chão.");
+                return 0;
+            }
             if (BlocksDuplicate(inst.data)) return 0;               // já tem e não pode repetir: nada entra, a instância fica como está
 
             // sem repetição, só 1 unidade entra; o excedente volta para a instância no fim
@@ -499,6 +513,12 @@ namespace HorrorFPS
                 if (item.stack <= action.consume) item.container.Remove(item);
                 else { item.stack -= action.consume; item.NotifyModified(); }
             }
+            else if (action.consume > 0 && carried.Contains(item))
+            {
+                // item carregado: gasta a pilha na mão; acabou, ele some (não há mochila para voltar)
+                if (item.stack <= action.consume) ConsumeHeld(item);
+                else { item.stack -= action.consume; item.NotifyModified(); }
+            }
 
             Action<ItemUseContext> h = Used; if (h != null) h(ctx);
             ItemEvents.RaiseUsed(ctx);
@@ -577,6 +597,7 @@ namespace HorrorFPS
         {
             if (item == null || item.data == null) return false;
             if (item.data.equipSlot == RightHandSlot) return true;
+            if (item.data.IsCarryOnly) return true;             // item carregado só existe na mão
             return item.data.IsEquippable && IsFlashlight(item);
         }
 
@@ -615,10 +636,12 @@ namespace HorrorFPS
             handPickItem = null; handPickFrame = Time.frameCount;
             HandSide current = HandOf(item);
             if (current == side) return true;
+            if (carried.Contains(item) && item.data.carry == CarryMode.TwoHands) return false;     // carregado com as duas mãos não troca de mão
 
+            DropTwoHandCarry();                 // segurando algo carregado com as duas mãos: ele vai para o chão para a mão ficar livre
             twoHandSide = HandSide.None;
-            if (current != HandSide.None) ForceUnequip(SlotOf(current));
-            ForceUnequip(SlotOf(side));
+            if (current != HandSide.None) { ForceUnequip(SlotOf(current), false); }        // trocando de mão: o item não é largado
+            ForceUnequip(SlotOf(side));         // o que estava nessa mão volta para a mochila (ou, se era carregado, para o chão)
             equipped[SlotOf(side)] = item;
             Action<ItemInstance> h = Equipped; if (h != null) h(item);
             ItemEvents.RaiseEquipped(this, item);
@@ -645,6 +668,10 @@ namespace HorrorFPS
             ItemInstance it = GetHandItem(side);
             if (it == null) return side == HandSide.Left ? "Mão esquerda vazia." : "Mão direita vazia.";
             if (IsFlashlight(it)) return "A lanterna se segura com uma mão só.";
+            if (NeedsBothHands(it)) return it.GetName(this) + " precisa das duas mãos.";
+            ItemInstance other = GetHandItem(side == HandSide.Left ? HandSide.Right : HandSide.Left);
+            if (twoHandSide != side && other != null && carried.Contains(other))
+                return "Solte " + other.GetName(this) + " primeiro (Q).";      // item carregado não dá para guardar: a outra mão está ocupada
             if (twoHandSide == side)
             {
                 twoHandSide = HandSide.None;
@@ -662,7 +689,10 @@ namespace HorrorFPS
         {
             get
             {
-                if (handPickItem != null && Time.unscaledTime > handPickUntil) handPickItem = null;
+                if (handPickItem != null && Time.unscaledTime > handPickUntil) { handPickItem = null; carryPickWorld = null; }
+                // escolhendo a mão de um item carregado e o objeto sumiu do chão (outro jogador pegou): a escolha acaba
+                if (handPickItem != null && handPickItem.data != null && handPickItem.data.IsCarryOnly && !carried.Contains(handPickItem) && carryPickWorld == null)
+                    handPickItem = null;
                 return handPickItem;
             }
         }
@@ -674,6 +704,7 @@ namespace HorrorFPS
         {
             if (!IsHandItem(item)) return;
             handPickItem = item;
+            carryPickWorld = null;
             handPickUntil = Time.unscaledTime + Mathf.Max(0.5f, seconds);
         }
 
@@ -681,6 +712,7 @@ namespace HorrorFPS
         {
             if (handPickItem == null) return;
             handPickItem = null;
+            carryPickWorld = null;
             handPickFrame = Time.frameCount;
         }
 
@@ -689,6 +721,11 @@ namespace HorrorFPS
         {
             ItemInstance it = HandPickItem;
             if (it == null) return false;
+            if (it.data.IsCarryOnly && !carried.Contains(it))
+            {
+                WorldItem w = carryPickWorld;
+                return CarryToHand(it, side, w);
+            }
             return EquipToHand(it, side);
         }
 
@@ -719,19 +756,158 @@ namespace HorrorFPS
             Action<InventoryOwner> c = Changed; if (c != null) c(this);
         }
 
-        void ForceUnequip(string slot)
+        /// <summary>
+        /// Tira o item do slot. Item CARREGADO que sai da mão não tem mochila para onde ir: com 'dropCarried' ele cai no chão na frente
+        /// do jogador (é o que acontece ao trocar a mão por outro item ou pegar outro item carregado).
+        /// </summary>
+        void ForceUnequip(string slot, bool dropCarried = true)
         {
             ItemInstance old;
             if (!equipped.TryGetValue(slot, out old)) return;
             equipped.Remove(slot);
             bool resetTwo = twoHandSide != HandSide.None && slot == SlotOf(twoHandSide);
             if (resetTwo) twoHandSide = HandSide.None;
+            bool loose = old != null && dropCarried && carried.Remove(old);
             if (old != null)
             {
-                Action<ItemInstance> h = Unequipped; if (h != null) h(old);
-                ItemEvents.RaiseUnequipped(this, old);
+                if (loose) DroppingItem = old;          // quem ouve Unequipped (EquipmentController) sabe que ele vai para o chão, não para a mochila
+                try
+                {
+                    Action<ItemInstance> h = Unequipped; if (h != null) h(old);
+                    ItemEvents.RaiseUnequipped(this, old);
+                }
+                finally { if (loose) DroppingItem = null; }
             }
             if (resetTwo) { Action hc = HandsChanged; if (hc != null) hc(); }
+            if (loose) DropLoose(old);
+        }
+
+        // ------------------------------------------------------------------ itens carregados (temporários: sem mochila, direto na mão)
+        readonly HashSet<ItemInstance> carried = new HashSet<ItemInstance>();
+        WorldItem carryPickWorld;           // o objeto no chão cujo item espera o jogador escolher a mão
+
+        /// <summary>True se o item está sendo carregado na mão sem estar no inventário (ItemData.carry).</summary>
+        public bool IsCarried(ItemInstance item) { return item != null && carried.Contains(item); }
+
+        /// <summary>True se o item é carregado e ocupa as duas mãos.</summary>
+        public bool NeedsBothHands(ItemInstance item)
+        {
+            return item != null && item.data != null && item.data.carry == CarryMode.TwoHands && carried.Contains(item);
+        }
+
+        /// <summary>Itens carregados agora (nas mãos).</summary>
+        public void GetCarried(List<ItemInstance> buffer)
+        {
+            buffer.Clear();
+            foreach (ItemInstance it in carried) buffer.Add(it);
+        }
+
+        /// <summary>O jogador pode pegar um item carregado agora? (vivo; o resto se resolve largando o que estiver na mão)</summary>
+        public bool CanCarry(ItemData data)
+        {
+            if (data == null || !data.IsCarryOnly) return false;
+            PlayerContext p = PlayerRef.ContextOf(this);
+            return p == null || !p.IsDead;
+        }
+
+        /// <summary>
+        /// Começa a pegar um item carregado do chão ('world' é o objeto dele). Duas mãos: vai direto para as mãos. Uma mão: o jogador
+        /// escolhe a mão com o clique (esquerdo = mão esquerda, direito = mão direita; LT / RT), como no atalho de equipar; o objeto só sai
+        /// do chão depois da escolha. Devolve true se já foi para as mãos; false se está esperando a escolha (ou não deu).
+        /// </summary>
+        public bool BeginCarry(ItemInstance item, WorldItem world, float seconds = 5f)
+        {
+            if (item == null || item.data == null || !item.data.IsCarryOnly || !CanCarry(item.data)) return false;
+            if (item.data.carry == CarryMode.TwoHands) return CarryToHand(item, HandSide.Right, world);
+            handPickItem = item;
+            carryPickWorld = world;
+            handPickUntil = Time.unscaledTime + Mathf.Max(0.5f, seconds);
+            return false;
+        }
+
+        /// <summary>
+        /// Põe o item carregado na mão 'side' (com as duas mãos, se o item pede). O que estava nessa mão volta para a mochila (item normal)
+        /// ou cai no chão (outro item carregado). 'world' (opcional) é o objeto do chão, removido quando o item chega à mão.
+        /// </summary>
+        public bool CarryToHand(ItemInstance item, HandSide side, WorldItem world = null)
+        {
+            if (item == null || item.data == null || !item.data.IsCarryOnly || side == HandSide.None) return false;
+            if (world != null && world.Instance != item) return false;
+            handPickItem = null; carryPickWorld = null; handPickFrame = Time.frameCount;
+            bool two = item.data.carry == CarryMode.TwoHands;
+            HandSide otherSide = side == HandSide.Left ? HandSide.Right : HandSide.Left;
+
+            DropTwoHandCarry();                                 // um carregado de duas mãos sai antes de qualquer outro
+            ForceUnequip(SlotOf(side));                         // a mão escolhida fica livre
+            if (two)
+            {
+                ItemInstance other = GetHandItem(otherSide);
+                if (other != null && carried.Contains(other)) ForceUnequip(SlotOf(otherSide));     // outro carregado não pode ficar "guardado": vai para o chão
+            }
+            twoHandSide = HandSide.None;
+
+            EquipState.Ensure(item);
+            item.hotkey = -1;
+            carried.Add(item);
+            equipped[SlotOf(side)] = item;
+            if (two) twoHandSide = side;
+            if (world != null) world.CompleteCarry();          // sai do chão (e do save do nível)
+
+            Action<ItemInstance> h = Equipped; if (h != null) h(item);
+            ItemEvents.RaiseEquipped(this, item);
+            RaiseHandsChanged();
+            return true;
+        }
+
+        /// <summary>Se uma das mãos segura um item carregado com as duas mãos, larga-o no chão.</summary>
+        void DropTwoHandCarry()
+        {
+            ItemInstance r = GetHandItem(HandSide.Right), l = GetHandItem(HandSide.Left);
+            if (NeedsBothHands(r)) ForceUnequip(RightHandSlot);
+            if (NeedsBothHands(l)) ForceUnequip(LeftHandSlot);
+        }
+
+        /// <summary>
+        /// O item acabou (quebrou, foi jogado, foi gasto): sai da mão e some de vez. Item da mochila sai do contêiner; item carregado só some
+        /// (não vai para o chão). Use isto em vez de Unequip + Remove, que com um item carregado o jogaria no chão.
+        /// </summary>
+        public void ConsumeHeld(ItemInstance item)
+        {
+            if (item == null || item.data == null) return;
+            carried.Remove(item);
+            HandSide side = HandOf(item);
+            if (side != HandSide.None) ForceUnequip(SlotOf(side), false);
+            else if (item.data.IsEquippable && GetEquipped(item.data.equipSlot) == item) ForceUnequip(item.data.equipSlot, false);
+            if (item.container != null) item.container.Remove(item);
+            Action<InventoryOwner> c = Changed; if (c != null) c(this);
+        }
+
+        /// <summary>Joga no chão um item que já saiu da mão e não tem contêiner (item carregado). Nunca o devolve à mochila.</summary>
+        WorldItem DropLoose(ItemInstance item)
+        {
+            if (item == null || item.data == null) return null;
+            item.hotkey = -1;
+            WorldItem w = null;
+            DroppingItem = item;
+            try
+            {
+                Vector3 origin, dir; Transform ownRoot;
+                ComputeDropOrigin(out origin, out dir, out ownRoot);
+                w = WorldItem.SpawnDropped(item, origin, dir, dropDistance, ownRoot);
+                if (w == null) w = WorldItem.Spawn(item, ownRoot.position + Vector3.up * 0.5f, Quaternion.identity, Vector3.zero);     // último caso: no pé do jogador
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            finally { DroppingItem = null; }
+
+            if (w == null) { Debug.LogWarning("[HorrorFPS] Não consegui pôr '" + item + "' no chão: o item carregado se perdeu."); return null; }
+            try
+            {
+                Action<ItemInstance> h = Dropped; if (h != null) h(item);
+                ItemEvents.RaiseDropped(this, item);
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            Action<InventoryOwner> c = Changed; if (c != null) c(this);
+            return w;
         }
 
         // ------------------------------------------------------------------ inspecionar
@@ -756,6 +932,16 @@ namespace HorrorFPS
         public WorldItem Drop(ItemInstance item, bool wholeStack = true, int amount = 0)
         {
             if (item == null || item.data == null) return null;
+            if (carried.Contains(item))
+            {
+                // item carregado: sai da mão e vai inteiro para o chão (sempre pode, mesmo com 'canDrop' desligado: não há mochila para voltar)
+                HandSide side = HandOf(item);
+                carried.Remove(item);
+                DroppingItem = item;
+                try { if (side != HandSide.None) ForceUnequip(SlotOf(side), false); }
+                finally { DroppingItem = null; }
+                return DropLoose(item);
+            }
             if (!item.data.canDrop) return null;
             DroppingItem = item;
             try { return DropCore(item, wholeStack, amount); }
@@ -836,8 +1022,24 @@ namespace HorrorFPS
         {
             OwnerSave s = new OwnerSave();
             List<string> slots = new List<string>(), uids = new List<string>();
-            foreach (KeyValuePair<string, ItemInstance> kv in equipped) { if (kv.Value == null) continue; slots.Add(kv.Key); uids.Add(kv.Value.uid); }
+            List<ItemSave> carriedSaves = new List<ItemSave>();
+            List<string> carriedSlotList = new List<string>();
+            foreach (KeyValuePair<string, ItemInstance> kv in equipped)
+            {
+                if (kv.Value == null) continue;
+                if (carried.Contains(kv.Value))
+                {
+                    // item carregado não está em contêiner nenhum: vai inteiro (com estado) para o save
+                    ItemSave cs = kv.Value.ToSave();
+                    if (string.IsNullOrEmpty(cs.id) && kv.Value.data != null) cs.id = kv.Value.data.Id;
+                    carriedSaves.Add(cs);
+                    carriedSlotList.Add(kv.Key);
+                    continue;
+                }
+                slots.Add(kv.Key); uids.Add(kv.Value.uid);
+            }
             s.equipSlots = slots.ToArray(); s.equipUids = uids.ToArray();
+            s.carriedItems = carriedSaves.ToArray(); s.carriedSlots = carriedSlotList.ToArray();
             s.twoHand = (int)twoHandSide;
             return JsonUtility.ToJson(s);
         }
@@ -852,9 +1054,11 @@ namespace HorrorFPS
         void ApplyEquipment(OwnerSave s)
         {
             if (s == null) return;
+            carried.Clear();                    // o que estava sendo carregado é substituído pelo save (não vai para o chão)
             List<string> keys = new List<string>(equipped.Keys);
-            for (int i = 0; i < keys.Count; i++) ForceUnequip(keys[i]);
-            if (s.equipSlots == null || s.equipUids == null) return;
+            for (int i = 0; i < keys.Count; i++) ForceUnequip(keys[i], false);
+            RestoreCarried(s.carriedItems, s.carriedSlots);
+            if (s.equipSlots == null || s.equipUids == null) { RestoreTwoHand(s.twoHand); return; }
             for (int i = 0; i < s.equipSlots.Length && i < s.equipUids.Length; i++)
             {
                 ItemInstance it = FindByUid(s.equipUids[i]);
@@ -867,12 +1071,41 @@ namespace HorrorFPS
                     else if (!equipped.ContainsKey(LeftHandSlot)) slot = LeftHandSlot;
                     else continue;
                 }
+                if (equipped.ContainsKey(slot)) continue;      // a mão já tem um item carregado (save inconsistente)
                 equipped[slot] = it;
                 Action<ItemInstance> h = Equipped; if (h != null) h(it);
                 ItemEvents.RaiseEquipped(this, it);
             }
-            HandSide two = (HandSide)Mathf.Clamp(s.twoHand, 0, 2);
+            RestoreTwoHand(s.twoHand);
+        }
+
+        void RestoreTwoHand(int saved)
+        {
+            HandSide two = (HandSide)Mathf.Clamp(saved, 0, 2);
             if (two != HandSide.None && GetHandItem(two) != null) { twoHandSide = two; RaiseHandsChanged(); }
+        }
+
+        /// <summary>Recria os itens carregados do save, cada um na mão em que estava.</summary>
+        void RestoreCarried(ItemSave[] items, string[] slots)
+        {
+            if (items == null || slots == null) return;
+            for (int i = 0; i < items.Length && i < slots.Length; i++)
+            {
+                string slot = slots[i];
+                if (slot != RightHandSlot && slot != LeftHandSlot) continue;
+                ItemInstance it = ItemInstance.FromSave(items[i]);
+                if (it == null || it.data == null || equipped.ContainsKey(slot)) continue;
+                if (!it.data.IsCarryOnly)
+                {
+                    // o item deixou de ser "carregado" desde o save: tenta a mochila; sem lugar, volta para a mão como carregado mesmo
+                    AddInstance(it);
+                    if (it.container != null) continue;
+                }
+                carried.Add(it);
+                equipped[slot] = it;
+                Action<ItemInstance> h = Equipped; if (h != null) h(it);
+                ItemEvents.RaiseEquipped(this, it);
+            }
         }
 
         /// <summary>
@@ -906,6 +1139,8 @@ namespace HorrorFPS
             t.equipSlots = eq != null ? eq.equipSlots : null;
             t.equipUids = eq != null ? eq.equipUids : null;
             t.twoHand = eq != null ? eq.twoHand : 0;
+            t.carriedItems = eq != null ? eq.carriedItems : null;
+            t.carriedSlots = eq != null ? eq.carriedSlots : null;
             return JsonUtility.ToJson(t);
         }
 
@@ -938,6 +1173,7 @@ namespace HorrorFPS
 
             OwnerSave eq = new OwnerSave();
             eq.equipSlots = t.equipSlots; eq.equipUids = t.equipUids; eq.twoHand = t.twoHand;
+            eq.carriedItems = t.carriedItems; eq.carriedSlots = t.carriedSlots;
             ApplyEquipment(eq);
 
             Action<InventoryOwner> h = Restored; if (h != null) h(this);
@@ -954,6 +1190,7 @@ namespace HorrorFPS
             for (int i = 0; i < containers.Count; i++) { s.containerIds[i] = containers[i].ContainerId; s.containerStates[i] = containers[i].CaptureState(); }
             OwnerSave eq = JsonUtility.FromJson<OwnerSave>(CaptureState());
             s.equipSlots = eq.equipSlots; s.equipUids = eq.equipUids; s.twoHand = eq.twoHand;
+            s.carriedItems = eq.carriedItems; s.carriedSlots = eq.carriedSlots;
             FrameworkBridge.SetString(SessionKey, JsonUtility.ToJson(s));
         }
 

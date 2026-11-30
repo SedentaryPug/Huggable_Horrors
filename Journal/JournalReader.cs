@@ -4,9 +4,12 @@ using UnityEngine.UI;
 namespace HorrorFPS
 {
     /// <summary>
-    /// Leitor de registros na tela de UM jogador: abre um registro do diário (nota, página, gravação) no meio da tela, com o texto
-    /// rolável, sem pausar o jogo (o tempo corre: ler com um monstro por perto é arriscado). Enquanto lê, o jogador fica parado;
-    /// fecha com Voltar (Backspace / B) ou E / X, ao levar dano, ao morrer ou ao começar uma cutscene.
+    /// Leitor de registros na tela de UM jogador: abre um registro do diário (nota, página, gravação) no meio da tela, sem pausar o
+    /// jogo (o tempo corre: ler com um monstro por perto é arriscado). Enquanto lê, o jogador fica parado.
+    ///   • Página com imagem e texto: abre na imagem; Espaço / Enter / clique (A no controle) mostra o texto por cima ("Ler") e volta.
+    ///   • Várias páginas: A / D, setas, Q / R ou D-pad / LB / RB passam as páginas (com a transição do registro: virar a folha...).
+    ///   • W / S, setas, roda do mouse ou analógico direito rolam o texto.
+    /// Fecha com Voltar (Backspace / B) ou E / X, ao levar dano, ao morrer ou ao começar uma cutscene.
     ///
     /// Também liga o inventário ao diário: todo documento da aba Registros que o jogador pegar (ou já levar consigo ao começar)
     /// entra no diário (veja JournalCatalog.AutoCollectRecords e Journal.UnlockItem).
@@ -35,6 +38,8 @@ namespace HorrorFPS
 
         bool built, hooked, open, lockHeld;
         float openedAt, scrollCooldown;
+        int keysPad = -1;
+        readonly System.Collections.Generic.List<RecordPage> pages = new System.Collections.Generic.List<RecordPage>();
         int releaseFrame;
 
         public bool IsOpen { get { return open; } }
@@ -122,8 +127,10 @@ namespace HorrorFPS
 
             Journal.Unlock(entry.id);
             Journal.MarkRead(entry.id);
-            reader.Show(Journal.TitleOf(entry), Journal.MetaOf(entry), Journal.TextOf(entry), true);
-            hint.text = HintText();
+            Journal.PagesOf(entry, pages);
+            reader.Show(Journal.TitleOf(entry), Journal.MetaOf(entry), pages, true, Journal.PageTurnOf(entry), entry.openOnText);
+            keysPad = -1;
+            UpdateKeys();
 
             if (!open)
             {
@@ -147,11 +154,31 @@ namespace HorrorFPS
             releaseFrame = Time.frameCount + 2;
         }
 
-        string HintText()
+        /// <summary>Dicas de botões (fechar e rolar embaixo do painel; ler e páginas na barra do leitor). Só refaz quando o dispositivo muda.</summary>
+        void UpdateKeys()
         {
             bool pad = player != null && player.Input != null && player.Input.IsGamepad;
+            int p = pad ? 1 : 0;
+            if (p == keysPad) return;
+            keysPad = p;
             string close = input != null ? InputGlyphs.GetBindingTextForDevice(input.Cancel, pad) : string.Empty;
-            return string.Format(pad ? UIText.JournalReaderHintPad : UIText.JournalReaderHint, close);
+            hint.text = string.Format(pad ? UIText.JournalReaderHintPad : UIText.JournalReaderHint, close);
+            if (input == null) { reader.SetKeys(string.Empty, string.Empty); return; }
+            string read = pad ? InputGlyphs.GetBindingTextForDevice(input.Select, true) : KeyboardKey(input.Select, "<Keyboard>/space");
+            string pagesKeys = pad
+                ? InputGlyphs.GetBindingTextForDevice(input.RotateBack, true) + " / " + InputGlyphs.GetBindingTextForDevice(input.Rotate, true)
+                : UIText.ReaderPageKeysKeyboard;
+            reader.SetKeys(read, pagesKeys);
+        }
+
+        /// <summary>Nome do botão de teclado da action com este caminho (ex.: Espaço), ou o primeiro de teclado/mouse.</summary>
+        static string KeyboardKey(UnityEngine.InputSystem.InputAction action, string path)
+        {
+            if (action == null) return "?";
+            var list = action.bindings;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].effectivePath == path) return InputGlyphs.GetBindingText(action, i);
+            return InputGlyphs.GetBindingTextForDevice(action, false);
         }
 
         // ------------------------------------------------------------------ quadro a quadro
@@ -173,12 +200,23 @@ namespace HorrorFPS
 
             float dt = Time.unscaledDeltaTime;
             group.alpha = Mathf.MoveTowards(group.alpha, 1f, dt * 8f);
+            UpdateKeys();
+            reader.Tick(dt);
 
             bool closeKey = ItemInput.Pressed(input.Cancel) || ItemInput.Pressed(input.Secondary) || ItemInput.Pressed(input.MenuPick);
             if (closeKey && Time.unscaledTime - openedAt > 0.3f)
             {
                 Close();
                 return;
+            }
+
+            if (Time.unscaledTime - openedAt > 0.15f)
+            {
+                // "Ler": alterna entre a imagem da página e o texto dela
+                if (ItemInput.Pressed(input.Select)) reader.ToggleText();
+                // páginas: A / D, setas, D-pad esquerda/direita, Q / R ou LB / RB
+                if (ItemInput.Pressed(input.NavRight) || ItemInput.Pressed(input.Rotate)) reader.NextPage();
+                else if (ItemInput.Pressed(input.NavLeft) || ItemInput.Pressed(input.RotateBack)) reader.PrevPage();
             }
 
             // rolar: roda do mouse, analógico direito, setas / W S / D-pad (os dois últimos repetem a cada instante)

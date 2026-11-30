@@ -35,20 +35,30 @@ namespace HorrorFPS
         public ItemData Data { get { return instance != null ? instance.data : data; } }
 
         // ------------------------------------------------------------------ Interactable
-        protected override string DefaultVerb { get { return "Pegar"; } }
+        protected override string DefaultVerb
+        {
+            get
+            {
+                ItemData d = Data;
+                return d != null && d.IsCarryOnly ? "Segurar" : "Pegar";     // item carregado vai para a mão, não para a mochila
+            }
+        }
 
         public override bool CanInteract(PlayerContext p)
         {
             ItemInstance it = Instance;
             if (it == null) return false;
             InventoryOwner inv = PlayerRef.Find<InventoryOwner>(p);
-            return inv != null && inv.CanFitAny(it.data);
+            if (inv == null) return false;
+            if (it.data.IsCarryOnly) return inv.CanCarry(it.data);
+            return inv.CanFitAny(it.data);
         }
 
         public override string GetBlockedReason(PlayerContext p)
         {
             ItemInstance it = Instance;
             InventoryOwner inv = it != null ? PlayerRef.Find<InventoryOwner>(p) : null;
+            if (it != null && it.data.IsCarryOnly) return "Agora não";
             if (inv != null && inv.BlocksDuplicate(it.data)) return "Você já tem isto";
             return "Inventário cheio";
         }
@@ -71,6 +81,7 @@ namespace HorrorFPS
             InventoryOwner inv = PlayerRef.Find<InventoryOwner>(p);
             if (it == null || inv == null) return;
             if (it.container != null) return;                           // já foi pego (outro jogador, durante a inspeção)
+            if (it.data.IsCarryOnly) { TakeCarried(p, inv, it); return; }
             if (!inv.CanFitAny(it.data)) { Toast.Show("Inventário cheio"); return; }   // a mochila encheu enquanto o item era inspecionado
 
             // pegar uma lanterna acesa do chão: ela vai para a mochila apagada (acesa só na mão)
@@ -82,6 +93,42 @@ namespace HorrorFPS
             if (!string.IsNullOrEmpty(setVariableOnPickup)) FrameworkBridge.SetBool(setVariableOnPickup, true);
             onPickedUp.Invoke();
             DropRegistry.Unregister(this);
+            Destroy(gameObject);
+        }
+
+        /// <summary>
+        /// Item carregado (ItemData.carry): vai para a mão, não para a mochila. Duas mãos: na hora. Uma mão: o jogador escolhe a mão com o
+        /// clique (esquerdo / direito; LT / RT) e só então o objeto sai do chão (ver InventoryOwner.BeginCarry).
+        /// </summary>
+        void TakeCarried(PlayerContext p, InventoryOwner inv, ItemInstance it)
+        {
+            if (!inv.CanCarry(it.data)) return;
+            ItemPickupInspector.MarkSeen(it.data);
+            if (it.data.equip != null && it.data.equip.kind == EquipKind.Flashlight) it.SetFlag(EquipState.Lit, false);   // como na mochila: chega à mão apagada
+            HotbarHUD hud = PlayerRef.Find<HotbarHUD>(p);
+            string itemName = it.GetName(inv);
+            if (inv.BeginCarry(it, this))
+            {
+                if (hud != null) hud.Notify("Segurando com as duas mãos: " + itemName + "  (Q larga)");
+                return;
+            }
+            if (inv.HandPickItem != it) return;                         // não deu para começar (morto...)
+            ItemInput input = PlayerRef.Find<ItemInput>(p);
+            bool mouse = input == null || input.UsesMouse;
+            string msg = mouse
+                ? itemName + ": clique ESQUERDO = mão esquerda  •  clique DIREITO = mão direita"
+                : itemName + ": LT = mão esquerda  •  RT = mão direita";
+            if (hud != null) hud.Notify(msg, 5f);
+            else Toast.Show(msg);
+        }
+
+        /// <summary>O item carregado chegou à mão de alguém: dispara o "ao pegar" e tira o objeto do chão (e do save do nível).</summary>
+        public void CompleteCarry()
+        {
+            if (!string.IsNullOrEmpty(setVariableOnPickup)) FrameworkBridge.SetBool(setVariableOnPickup, true);
+            onPickedUp.Invoke();
+            DropRegistry.Unregister(this);
+            InteractionEnabled = false;
             Destroy(gameObject);
         }
 

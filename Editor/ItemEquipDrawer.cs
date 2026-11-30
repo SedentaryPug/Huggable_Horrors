@@ -36,6 +36,11 @@ namespace HorrorFPS.ItemsEditor
             "oneHandSpreadMultiplier", "oneHandRecoilMultiplier", "oneHandDropChance"
         };
 
+        // estilos de uso (tecla V): arma branca e arma de fogo
+        static readonly string[] Styles = { "baseStyleLabel", "styleSwitchSeconds", "styles" };
+
+        static bool HasStyleSection(EquipKind k) { return k == EquipKind.Melee || k == EquipKind.Firearm; }
+
         static string[] FieldsOf(EquipKind k)
         {
             switch (k)
@@ -46,6 +51,13 @@ namespace HorrorFPS.ItemsEditor
                 case EquipKind.Throwable: return Throwable;
             }
             return new string[0];
+        }
+
+        /// <summary>O ItemData dono deste campo é um item carregado (ItemData.carry diferente de Nenhum)?</summary>
+        static bool IsCarried(SerializedProperty p)
+        {
+            SerializedProperty c = p.serializedObject.FindProperty("carry");
+            return c != null && c.enumValueIndex != 0;
         }
 
         static EquipKind KindOf(SerializedProperty p)
@@ -59,7 +71,12 @@ namespace HorrorFPS.ItemsEditor
             float line = EditorGUIUtility.singleLineHeight + Pad;
             float h = line * 2f;                                   // tipo + botões de modelo
             EquipKind kind = KindOf(property);
-            if (kind == EquipKind.None) return h + line * 1.6f;    // dica
+            if (kind == EquipKind.None)
+            {
+                h += line * 1.6f;                                  // dica
+                if (IsCarried(property)) h += line + Heights(property, Held);      // item carregado sem tipo: ainda aparece na mão
+                return h;
+            }
 
             h += line;                                             // subtítulo "Na mão"
             h += Heights(property, Held);
@@ -69,6 +86,11 @@ namespace HorrorFPS.ItemsEditor
             {
                 h += line;                                         // subtítulo "Precisão e arma pesada"
                 h += Heights(property, GunPrecision);
+            }
+            if (HasStyleSection(kind))
+            {
+                h += line;                                         // subtítulo "Estilos de uso"
+                h += Heights(property, Styles);
             }
             return h;
         }
@@ -101,7 +123,16 @@ namespace HorrorFPS.ItemsEditor
             if (kind == EquipKind.None)
             {
                 Rect help = new Rect(r.x, r.y, r.width, line * 1.6f);
-                EditorGUI.HelpBox(help, "Sem comportamento próprio: vale a ação principal do item. Escolha um modelo acima ou mude o Tipo.", MessageType.None);
+                bool carriedItem = IsCarried(property);
+                EditorGUI.HelpBox(help, carriedItem
+                    ? "Item carregado sem tipo: só fica na mão (o botão da mão usa a ação principal, se houver). Ajuste a pose abaixo."
+                    : "Sem comportamento próprio: vale a ação principal do item. Escolha um modelo acima ou mude o Tipo.", MessageType.None);
+                r.y += line * 1.6f + Pad;
+                if (carriedItem)
+                {
+                    r = Section(r, "Na mão");
+                    Fields(r, property, Held);
+                }
                 EditorGUI.EndProperty();
                 return;
             }
@@ -114,6 +145,11 @@ namespace HorrorFPS.ItemsEditor
             {
                 r = Section(r, "Precisão e arma pesada (uma mão só)");
                 r = Fields(r, property, GunPrecision);
+            }
+            if (HasStyleSection(kind))
+            {
+                r = Section(r, "Estilos de uso (V / segurar R): ex. espingarda vira coronhada");
+                r = Fields(r, property, Styles);
             }
             EditorGUI.EndProperty();
         }

@@ -19,6 +19,18 @@ namespace HorrorFPS
         Map = 1 << 9
     }
 
+    /// <summary>
+    /// Item CARREGADO (temporário): grande demais para a mochila, ou sem motivo para guardar (tábua, cano, extintor, caixa, galão).
+    /// Ao pegar do chão ele vai direto para a mão; nunca entra no inventário. Largar (Q), trocar a mão por outro item ou pegar outro
+    /// item carregado põe ele de volta no chão.
+    /// </summary>
+    public enum CarryMode
+    {
+        None = 0,       // item normal: vai para a mochila
+        OneHand = 1,    // carregado numa mão: ao pegar, o jogador escolhe a mão (clique esquerdo / direito, LT / RT)
+        TwoHands = 2    // carregado com as duas mãos: ocupa as duas (o item da outra mão fica guardado até largar este)
+    }
+
     /// <summary>Uma ação que aparece no menu do item (Usar, Ler, Recarregar...). A primeira da lista é a ação principal.</summary>
     [Serializable]
     public class ItemAction
@@ -93,6 +105,12 @@ namespace HorrorFPS
         [Tooltip("Na PRIMEIRA vez que o grupo pega este item no cenário, abre uma tela de inspeção (girar o modelo) com as opções Pegar ou Deixar. Só vale se 'Can Inspect' estiver ligado.")]
         public bool inspectOnFirstPickup = true;
 
+        [Header("Carregar na mão (item temporário)")]
+        [Tooltip("Nenhum: item normal (vai para a mochila). Uma mão / Duas mãos: o item NÃO entra no inventário; ao pegar ele vai direto para a mão (com Uma mão o jogador escolhe qual). Funciona com o Equipamento abaixo: uma tábua carregada pode ser arma branca, um galão pode não ter tipo e só ser carregado.")]
+        public CarryMode carry = CarryMode.None;
+        [Tooltip("Velocidade do jogador enquanto carrega este item (1 = normal, 0,7 = 30% mais lento). Com dois itens carregados vale o mais lento.")]
+        [Range(0.1f, 1f)] public float carrySpeed = 1f;
+
         [Header("Equipamento (ao equipar)")]
         [Tooltip("Comportamento do item equipado: lanterna, arma branca ou arma de fogo. Use os botões de modelo para preencher os valores.")]
         public ItemEquip equip = new ItemEquip();
@@ -102,7 +120,10 @@ namespace HorrorFPS
         public string equipSlot;
         public ItemAction[] actions;
 
-        public bool IsEquippable { get { return !string.IsNullOrEmpty(equipSlot); } }
+        /// <summary>Equipável: tem slot de equipar, ou é um item carregado (sempre vai para a mão).</summary>
+        public bool IsEquippable { get { return !string.IsNullOrEmpty(equipSlot) || carry != CarryMode.None; } }
+        /// <summary>Item carregado: só existe na mão ou no chão, nunca na mochila (ver CarryMode).</summary>
+        public bool IsCarryOnly { get { return carry != CarryMode.None; } }
         public ItemAction PrimaryAction { get { return actions != null && actions.Length > 0 ? actions[0] : null; } }
         public string DisplayNameBase { get { return displayName != null ? displayName.text : name; } }
 

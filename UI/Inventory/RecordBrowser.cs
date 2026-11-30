@@ -61,6 +61,7 @@ namespace HorrorFPS
         readonly List<Item> model = new List<Item>();
         readonly List<Item>[] groupItems = NewGroups();
         readonly List<JournalEntry> scratch = new List<JournalEntry>();
+        readonly List<RecordPage> pageScratch = new List<RecordPage>();
         static readonly List<JournalEntry> sharedScratch = new List<JournalEntry>();
 
         string selectedKey;
@@ -71,6 +72,7 @@ namespace HorrorFPS
         int totalAll, unreadAll;            // de todas as categorias (menos "Como jogar"), para o cabeçalho
         bool dirty = true, shownReset = true;
         int lastItemCount = -1;
+        int keysPad = -1;                   // dispositivo da última dica de botões do leitor (-1 = ainda não montou)
 
         public RectTransform Root { get { return root; } }
 
@@ -463,7 +465,9 @@ namespace HorrorFPS
             }
             else if (it.entry != null)
             {
-                reader.Show(Journal.TitleOf(it.entry), Journal.MetaOf(it.entry), Journal.TextOf(it.entry), shownReset);
+                Journal.PagesOf(it.entry, pageScratch);
+                reader.Show(Journal.TitleOf(it.entry), Journal.MetaOf(it.entry), pageScratch, shownReset,
+                    Journal.PageTurnOf(it.entry), it.entry.openOnText);
                 Journal.MarkRead(it.entry.id);              // some o "● novo" (dispara Journal.Changed e a lista se redesenha)
             }
             else
@@ -561,19 +565,24 @@ namespace HorrorFPS
             to = cursor;
             int sel = IndexOfKey(selectedKey);
 
+            bool inReader = reader.Contains(cursor);
             if (dir.x > 0)
             {
+                // já no leitor: direita passa a página
+                if (inReader) { reader.NextPage(); return false; }
                 to = ReaderCenter();
                 return true;
             }
             if (dir.x < 0)
             {
+                // no leitor: esquerda volta a página; na primeira página volta para a lista
+                if (inReader && reader.PrevPage()) return false;
                 to = RowCenter(sel >= 0 ? sel : scroll);
                 return model.Count > 0;
             }
             if (dir.y == 0) return false;
 
-            if (reader.Contains(cursor))
+            if (inReader)
             {
                 reader.Scroll(dir.y < 0 ? 1f : -1f);
                 return false;
@@ -598,10 +607,33 @@ namespace HorrorFPS
             return new Vector2((c[0].x + c[2].x) * 0.5f, (c[0].y + c[2].y) * 0.5f);
         }
 
-        /// <summary>A cada quadro com a aba aberta: clique escolhe, roda rola (a lista ou o texto, conforme onde está o cursor).</summary>
-        public void Tick(Vector2 cursor, bool selectPressed, float scrollStep)
+        /// <summary>
+        /// Monta a dica de botões do leitor ("E: ler  •  Q / R: páginas") para o dispositivo do jogador. Barato: só refaz quando o
+        /// dispositivo muda.
+        /// </summary>
+        public void UpdateKeys(ItemInput input, bool pad)
+        {
+            int p = pad ? 1 : 0;
+            if (input == null || p == keysPad) return;
+            keysPad = p;
+            string read = InputGlyphs.GetBindingTextForDevice(input.MenuPick, pad);
+            if (!pad) read = UIText.ReaderClick + " / " + read;
+            string pagesKeys = InputGlyphs.GetBindingTextForDevice(input.RotateBack, pad) + " / " + InputGlyphs.GetBindingTextForDevice(input.Rotate, pad);
+            reader.SetKeys(read, pagesKeys);
+        }
+
+        /// <summary>
+        /// A cada quadro com a aba aberta: clique escolhe, roda rola (a lista ou o texto, conforme onde está o cursor). No leitor, o clique
+        /// alterna imagem/texto (ou passa a página, nas setas da barra); 'readPressed' (E / X) também alterna, de qualquer lugar;
+        /// 'pageStep' (-1 / +1: Q / R, LB / RB) volta ou passa a página.
+        /// </summary>
+        public void Tick(Vector2 cursor, bool selectPressed, float scrollStep, bool readPressed, int pageStep)
         {
             if (dirty || lastItemCount != RecordItemCount()) Rebuild();
+            reader.Tick(Time.unscaledDeltaTime);
+            if (readPressed) reader.ToggleText();
+            if (pageStep > 0) reader.NextPage();
+            else if (pageStep < 0) reader.PrevPage();
 
             bool inList = ContainsList(cursor);
             int hoverIdx = inList ? RowAt(cursor) : -1;
@@ -617,6 +649,7 @@ namespace HorrorFPS
             }
 
             if (selectPressed && hoverIdx >= 0) Activate(hoverIdx);
+            else if (selectPressed && !inList && reader.Contains(cursor)) reader.Click(cursor);
 
             if (Mathf.Abs(scrollStep) > 0.01f)
             {
