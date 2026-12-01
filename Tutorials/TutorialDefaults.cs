@@ -61,6 +61,8 @@ namespace HorrorFPS
                 TutorialWhen.Damaged, "", 0.5f, 0f));
             list.Add(Warning("low_stamina", "Fôlego", "Seu fôlego está acabando. Pare de correr um instante para recuperar.",
                 TutorialWhen.LowStat, "Stamina", 0f, 0.2f));
+            list.Add(Warning("slippery", "Chão escorregadio", "Chão molhado ou escorregadio: correr ({Sprint}) aqui pode derrubar você, e a queda faz barulho. Ande ou agache ({Crouch}) para passar com segurança.",
+                TutorialWhen.Manual, "", 0f, 0f));
             list.Add(Warning("low_sanity", "Sanidade", "Sua sanidade está baixa. Sustos e lugares sinistros a gastam; alguns itens ajudam a recuperá-la.",
                 TutorialWhen.LowStat, "Sanity", 1f, 0.4f));
             return list;

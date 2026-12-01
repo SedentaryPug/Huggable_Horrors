@@ -65,6 +65,8 @@ namespace HorrorFPS
         float yawLimitCenter, yawLimitRange = -1f;
         float externalSpeedMultiplier = 1f;
         readonly Dictionary<object, float> speedModifiers = new Dictionary<object, float>();
+        float tractionMultiplier = 1f;
+        readonly Dictionary<object, float> tractionModifiers = new Dictionary<object, float>();
 
         public bool IsGrounded { get; private set; }
         public bool IsCrouching { get; private set; }
@@ -222,7 +224,7 @@ namespace HorrorFPS
             float speed = IsCrouching ? crouchSpeed : (IsSprinting ? sprintSpeed : walkSpeed);
             speed *= StatSpeedMultiplier * externalSpeedMultiplier;
             Vector3 targetVelocity = (transform.right * move.x + transform.forward * move.y) * speed;
-            float accel = IsGrounded ? acceleration : acceleration * airControl;
+            float accel = IsGrounded ? acceleration * tractionMultiplier : acceleration * airControl;
             planarVelocity = Vector3.Lerp(planarVelocity, targetVelocity, 1f - Mathf.Exp(-accel * dt));
 
             // pulo
@@ -297,6 +299,22 @@ namespace HorrorFPS
             externalSpeedMultiplier = 1f;
             foreach (float m in speedModifiers.Values) externalSpeedMultiplier *= m;
         }
+
+        /// <summary>
+        /// Aderência nomeada no chão (ex.: gelo 0,12): multiplica a aceleração, então o jogador demora para arrancar, frear e virar.
+        /// multiplier = 1 remove. Fica entre 0,02 e 1.
+        /// </summary>
+        public void SetTractionModifier(object key, float multiplier)
+        {
+            if (Mathf.Approximately(multiplier, 1f)) tractionModifiers.Remove(key);
+            else tractionModifiers[key] = Mathf.Clamp(multiplier, 0.02f, 1f);
+            tractionMultiplier = 1f;
+            foreach (float m in tractionModifiers.Values) tractionMultiplier *= m;
+            tractionMultiplier = Mathf.Max(0.02f, tractionMultiplier);
+        }
+
+        /// <summary>Aderência atual no chão (1 = normal).</summary>
+        public float TractionMultiplier { get { return tractionMultiplier; } }
 
         public void StopMotion()
         {

@@ -56,6 +56,7 @@ namespace HorrorFPS
             Ensure<PlayerMotionProbe>(player);
             Ensure<PlayerVisibility>(player);         // quão fácil de ver (agachado, sombra, lanterna): lido pela visão do perseguidor
             Ensure<FootstepAudio>(player);            // som dos passos por tipo de piso (NoiseSurface, material, piso da área)
+            Ensure<PlayerSurfaceReactor>(player);     // chão molhado/escorregadio (escorregar), lama, paredes perigosas (SurfaceProperties)
             Ensure<BreathingComponent>(player);
             Ensure<HeartbeatComponent>(player);
             Ensure<HeartbeatHUD>(player);
