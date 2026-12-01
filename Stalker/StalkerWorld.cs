@@ -344,6 +344,67 @@ namespace HorrorFPS
             StalkerRoster.MarkDirty();
         }
 
+        // ------------------------------------------------------------------ transformação (um vira outro)
+        /// <summary>
+        /// O perseguidor 'from' vira o 'to': o 'to' assume o lugar, o nível, a atenção e a pista do 'from' e o 'from' fica desligado.
+        /// Em cena, o novo nasce no mesmo ponto e o antigo some. Fora de cena, só o registro troca de dono (o 'to' chega no lugar do 'from').
+        /// Devolve o cérebro novo (quando houver um em cena) ou null. 'ok' diz se a troca aconteceu.
+        /// 'revert' permite voltar para um registro que a própria transformação desligou.
+        /// </summary>
+        public StalkerBrain Morph(StalkerRoster.Record from, StalkerRoster.Record to, StalkerDefinition toDef, bool revert, out bool ok)
+        {
+            ok = false;
+            if (from == null || to == null || toDef == null || from == to) return null;
+            if (from.state == StalkerRoster.State.Disabled) return null;
+            if (to.state == StalkerRoster.State.Disabled && !revert) return null;
+
+            StalkerBrain newBrain = null;
+            bool toBusy = to.state == StalkerRoster.State.Active || (to.state == StalkerRoster.State.Arriving && !revert);
+
+            if (from.state == StalkerRoster.State.Active && from.brain != null)
+            {
+                Capture(from);
+                StalkerBrain old = from.brain;
+                Vector3 pos = old.transform.position;
+                Quaternion rot = old.transform.rotation;
+                bool hasLead = false;
+                Vector3 lead = Vector3.zero;
+                float radius = 6f;
+                if (old.Knowledge.hasVisual) { hasLead = true; lead = old.Knowledge.visualPos; }
+                else if (old.Knowledge.hasLead) { hasLead = true; lead = old.Knowledge.leadPos; radius = Mathf.Max(2f, old.Knowledge.leadRadius); }
+                float attention = old.Attention01;
+
+                if (!toBusy)
+                {
+                    newBrain = SpawnBrain(toDef, pos, rot);
+                    if (newBrain == null) return null;                  // não deu para criar: nada muda
+                    to.brain = newBrain; to.state = StalkerRoster.State.Active; to.levelId = from.levelId; to.away = false;
+                    to.seen = true; to.arriveIn = 0f; to.activeSince = Time.time; to.calmFor = 0f; to.summoned = from.summoned;
+                    to.SetPos(pos, old.transform.eulerAngles.y);
+                    to.attention = attention;
+                    newBrain.Modules.LoadStates(to.modules);
+                    newBrain.Arrive("morph", hasLead, lead, radius, attention);
+                }
+                RemoveBrain(from);
+            }
+            else if (!toBusy)
+            {
+                // fora de cena: o novo herda a situação do antigo (morando, chegando ou seguindo)
+                to.state = from.state; to.levelId = from.levelId; to.away = from.away;
+                to.arriveIn = from.arriveIn; to.arriveReason = from.arriveReason; to.pendingFollow = from.pendingFollow;
+                to.attempts = 0; to.brain = null; to.attention = from.attention; to.seen = from.seen || to.seen;
+                if (from.hasPos) to.SetPos(from.GetPos(), from.yaw); else to.hasPos = false;
+                if (from.hasLead) to.SetLead(from.GetLead()); else to.hasLead = false;
+            }
+
+            from.state = StalkerRoster.State.Disabled;
+            from.brain = null; from.arriveIn = 0f; from.pendingFollow = false; from.hasLead = false;
+            StalkerRoster.MarkDirty();
+            StalkerRoster.Flush(true);
+            ok = true;
+            return newBrain;
+        }
+
         // ------------------------------------------------------------------ sair de cena
         public void Retreat(StalkerRoster.Record r, StalkerDefinition def)
         {

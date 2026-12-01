@@ -31,11 +31,15 @@ namespace HorrorFPS
         public static event System.Action<StalkerBrain, string> Arrived;
         /// <summary>Um perseguidor chamado saiu de cena de volta (id).</summary>
         public static event System.Action<string> Retreated;
+        /// <summary>Um perseguidor virou outro (id antigo, id novo, cérebro novo ou null se estava fora de cena). Na volta (Unmorph) também dispara.</summary>
+        public static event System.Action<string, string, StalkerBrain> Morphed;
+
+        const string MorphKeyPrefix = "stalker_morph_";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            instance = null; quitting = false; cinematic = 0; MaxActive = 2; Arrived = null; Retreated = null;
+            instance = null; quitting = false; cinematic = 0; MaxActive = 2; Arrived = null; Retreated = null; Morphed = null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -141,6 +145,62 @@ namespace HorrorFPS
             if (disabled) { m.world.Dismiss(r); r.state = StalkerRoster.State.Disabled; }
             else if (r.state == StalkerRoster.State.Disabled) { r.state = StalkerRoster.State.Dormant; r.away = true; }
             StalkerRoster.MarkDirty();
+        }
+
+        // ------------------------------------------------------------------ transformação
+        /// <summary>Id em que 'originalId' está transformado agora, ou "" se está na forma normal. Sobrevive a salvar e carregar.</summary>
+        public static string MorphedInto(string originalId)
+        {
+            if (string.IsNullOrEmpty(originalId)) return "";
+            return StalkerBridge.GetString(MorphKeyPrefix + originalId);
+        }
+
+        /// <summary>Em cena, o cérebro atual da forma de 'originalId' (a transformada se houver, senão a normal). null se não estiver em cena.</summary>
+        public static StalkerBrain CurrentForm(string originalId)
+        {
+            string into = MorphedInto(originalId);
+            return Get(string.IsNullOrEmpty(into) ? originalId : into);
+        }
+
+        /// <summary>
+        /// O perseguidor 'fromId' vira 'toId': no mesmo ponto, com a mesma atenção e a mesma pista. O antigo fica desligado até a volta (Unmorph).
+        /// Só uma transformação por vez (não encadeia). Falha se algum id não existe, se 'toId' foi desligado por roteiro, ou se 'fromId' já está transformado.
+        /// </summary>
+        public static bool Morph(string fromId, string toId)
+        {
+            StalkerManager m = Instance;
+            if (m == null || string.IsNullOrEmpty(fromId) || string.IsNullOrEmpty(toId) || fromId == toId) return false;
+            StalkerDefinition toDef = StalkerDefinition.Find(toId);
+            if (StalkerDefinition.Find(fromId) == null || toDef == null)
+            {
+                StalkerBridge.WarnOnce("Morph: não existe StalkerDefinition com o id '" + (toDef == null ? toId : fromId) + "' (guarde-a em Resources/HorrorFPS/Stalkers).");
+                return false;
+            }
+            if (!string.IsNullOrEmpty(MorphedInto(fromId))) return false;
+            m.world.EnsureLevel();
+            bool ok;
+            StalkerBrain b = m.world.Morph(StalkerRoster.Get(fromId), StalkerRoster.Get(toDef.id), toDef, false, out ok);
+            if (!ok) return false;
+            StalkerBridge.SetString(MorphKeyPrefix + fromId, toDef.id);
+            if (Morphed != null) Morphed(fromId, toDef.id, b);
+            return true;
+        }
+
+        /// <summary>Desfaz a transformação: a forma normal volta no lugar da transformada.</summary>
+        public static bool Unmorph(string originalId)
+        {
+            StalkerManager m = Instance;
+            string into = MorphedInto(originalId);
+            if (m == null || string.IsNullOrEmpty(into)) return false;
+            StalkerDefinition origDef = StalkerDefinition.Find(originalId);
+            if (origDef == null) return false;
+            m.world.EnsureLevel();
+            bool ok;
+            StalkerBrain b = m.world.Morph(StalkerRoster.Get(into), StalkerRoster.Get(origDef.id), origDef, true, out ok);
+            if (!ok) return false;
+            StalkerBridge.SetString(MorphKeyPrefix + originalId, "");
+            if (Morphed != null) Morphed(into, originalId, b);
+            return true;
         }
 
         /// <summary>Define o id do nível atual à mão (só preciso se o framework não informar um e o id não for o nome da cena).</summary>

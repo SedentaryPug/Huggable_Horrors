@@ -29,6 +29,10 @@ namespace HorrorFPS
     {
         public static event Action<SanityChange> Changed;
         public static event Action<SanityComponent, SanityStage, SanityStage> StageChanged;
+        /// <summary>A sanidade de UM jogador específico DIMINUIU (change.who diz quem; change.delta &lt; 0; change.reason diz por quê).</summary>
+        public static event Action<SanityChange> Lowered;
+        /// <summary>A sanidade de UM jogador específico AUMENTOU (change.who diz quem; change.delta &gt; 0).</summary>
+        public static event Action<SanityChange> Raised;
 
         static readonly List<ISanityListener> listeners = new List<ISanityListener>();
         static bool iterating;
@@ -37,7 +41,7 @@ namespace HorrorFPS
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Changed = null; StageChanged = null;
+            Changed = null; StageChanged = null; Lowered = null; Raised = null;
             listeners.Clear(); pendingRemove.Clear(); iterating = false;
         }
 
@@ -57,6 +61,14 @@ namespace HorrorFPS
             Action<SanityChange> h = Changed;
             if (h != null) h(c);
             Notify(l => l.OnSanityChanged(c));
+            if (c.delta < 0f) { Action<SanityChange> lo = Lowered; if (lo != null) lo(c); }
+            else if (c.delta > 0f) { Action<SanityChange> ra = Raised; if (ra != null) ra(c); }
+        }
+
+        /// <summary>O jogador (PlayerContext) dono desta sanidade; null se a sanidade não está num jogador.</summary>
+        public static PlayerContext PlayerOf(SanityComponent who)
+        {
+            return who != null ? PlayerRef.ContextOf(who) : null;
         }
 
         internal static void RaiseStage(SanityComponent who, SanityStage from, SanityStage to)

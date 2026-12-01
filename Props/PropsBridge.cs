@@ -259,6 +259,13 @@ namespace HorrorFPS
             return true;
         }
 
+        /// <summary>Dano direto num jogador (esconderijo hostil, armadilha). Ignora quem já morreu.</summary>
+        public static void HurtPlayer(PlayerContext p, float amount, DamageType type, GameObject source)
+        {
+            if (p == null || amount <= 0f || p.IsDead || p.Stats == null) return;
+            p.Stats.ApplyDamage(new DamageInfo(amount, type, source, p.transform.position, Vector3.zero));
+        }
+
         /// <summary>Lê os dados de um ItemHit por reflexão (os nomes dos campos não foram conferidos com o código real).</summary>
         public static void ReadHit(object hit, out float damage, out Vector3 point, out Vector3 direction, out GameObject attacker)
         {

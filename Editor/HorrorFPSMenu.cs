@@ -36,7 +36,7 @@ namespace HorrorFPS
         public const int ItemsOrder     = 20;
         public const int DialogueOrder  = 30;
         public const int AnimationOrder = 40;
-        public const int StalkerOrder   = 50;   // 50 a 64 (em uso: +0 a +16)
+        public const int StalkerOrder   = 50;   // 50 a 64 (em uso: +0 a +17)
         public const int HurtboxOrder   = 60;
         public const int ReviveOrder    = 70;
         public const int ObjectivesOrder = 80;
