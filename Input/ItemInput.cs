@@ -42,7 +42,9 @@ namespace HorrorFPS
         public InputAction UseEquipped { get; private set; }  // qualquer botão de mão (esquerdo ou direito): aciona a ação principal de itens sem comportamento próprio
         public InputAction UseLeft { get; private set; }      // mão esquerda: botão esquerdo do mouse / LT (atirar, golpear com o item da mão esquerda)
         public InputAction UseRight { get; private set; }     // mão direita: botão direito do mouse / RT
-        public InputAction TwoHand { get; private set; }      // G: toque = item da mão direita nas duas mãos; segurar = item da mão esquerda
+        public InputAction TwoHand { get; private set; }      // G: item nas duas mãos (com um item em cada mão: toque = o da direita; segurar = o da esquerda)
+        public InputAction Aim { get; private set; }          // arma de fogo nas duas mãos: SEGURAR para focar (botão direito do mouse / LT)
+        public InputAction Fire { get; private set; }         // arma de fogo nas duas mãos: atirar (botão esquerdo do mouse / RT)
         public InputAction DropEquipped { get; private set; } // Q / D-pad cima: larga o item equipado no chão (com itens nas duas mãos, pergunta qual: clique esquerdo/direito)
         public InputAction SwitchStyle { get; private set; }  // V: troca o jeito de usar o item da mão (espingarda <-> coronhada). No controle: segurar D-pad baixo (Reload)
         public InputAction Scroll { get; private set; }       // roda do mouse
@@ -126,11 +128,13 @@ namespace HorrorFPS
             UseLeft = Button("UseLeft", "<Mouse>/leftButton", "<Gamepad>/leftTrigger");
             UseRight = Button("UseRight", "<Mouse>/rightButton", "<Gamepad>/rightTrigger");
             UseEquipped = Button("UseEquipped", "<Mouse>/leftButton", "<Mouse>/rightButton", "<Gamepad>/leftTrigger", "<Gamepad>/rightTrigger");
-            // G (toque) segura o item da mão direita com as duas mãos; G (segurar) o da mão esquerda (como no Dark Souls). RB no controle.
+            // G segura o item com as duas mãos. Com um item em cada mão: toque = o da direita, segurar = o da esquerda (como no Dark Souls). RB no controle.
             TwoHand = Button("TwoHand", "<Keyboard>/g", "<Gamepad>/rightShoulder");
             // largar o item equipado (a tecla Q e o D-pad cima ficaram livres quando a mira e a lanterna saíram deles)
             DropEquipped = Button("DropEquipped", "<Keyboard>/q", "<Gamepad>/dpad/up");
-            // não há botão de mirar: a arma de fogo mira sozinha quando está nas DUAS mãos (G)
+            // arma de fogo nas DUAS mãos, como nos jogos de tiro: direito / LT segurado foca, esquerdo / RT atira (não depende de qual mão a segurava)
+            Aim = Button("Aim", "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
+            Fire = Button("Fire", "<Mouse>/leftButton", "<Gamepad>/rightTrigger");
 
             // ações de valor (Vector2): forma curta do AddAction (nome, tipo, binding). Os controles já são Vector2,
             // então ReadValue<Vector2>() funciona sem declarar o tipo esperado.

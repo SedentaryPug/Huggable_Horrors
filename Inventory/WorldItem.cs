@@ -17,7 +17,7 @@ namespace HorrorFPS
         [SerializeField, Min(1)] int amount = 1;
         [Tooltip("Variável (bool) ligada ao pegar. Funciona com LevelDoor.requiredVariable e Door.unlockVariable.")]
         [SerializeField] string setVariableOnPickup;
-        [SerializeField] UnityEvent onPickedUp;
+        [SerializeField] UnityEvent onPickedUp = new UnityEvent();      // inicializado aqui: o WorldItem criado em Play (AddComponent) não passa pelo Inspector
 
         ItemInstance instance;
         internal bool runtimeDropped;
@@ -63,19 +63,34 @@ namespace HorrorFPS
             return "Inventário cheio";
         }
 
-        public override void Interact(PlayerContext p)
+        /// <summary>Um toque: pega e dá um atalho ao item (se ele é do tipo que se usa pela barra).</summary>
+        public override void Interact(PlayerContext p) { Pick(p, true); }
+
+        /// <summary>Quem vai para atalho aceita também SEGURAR o botão; o resto é pego na hora, num toque.</summary>
+        public override float AlternateHoldSeconds(PlayerContext p)
+        {
+            ItemData d = Data;
+            return d != null && d.GoesToHotbar ? GameCatalog.Instance.pickupHoldSeconds : 0f;
+        }
+
+        /// <summary>Segurar: o item vai direto para a mochila, sem atalho.</summary>
+        public override void InteractAlternate(PlayerContext p) { Pick(p, false); }
+
+        public override string GetAlternateHint(PlayerContext p) { return UIText.PickupHoldHint; }
+
+        void Pick(PlayerContext p, bool shortcut)
         {
             ItemInstance it = Instance;
             if (it == null || PlayerRef.Find<InventoryOwner>(p) == null) return;
 
             // item NOVO (o grupo nunca pegou um destes): antes, a tela de inspeção com Pegar / Deixar
-            if (ItemPickupInspector.NeedsInspection(it.data) && ItemPickupInspector.Ask(p, it, take => { if (take && this != null) Take(p); }))
+            if (ItemPickupInspector.NeedsInspection(it.data) && ItemPickupInspector.Ask(p, it, take => { if (take && this != null) Take(p, shortcut); }))
                 return;
-            Take(p);
+            Take(p, shortcut);
         }
 
-        /// <summary>Põe o item na mochila de quem pegou (depois da inspeção, se houve).</summary>
-        void Take(PlayerContext p)
+        /// <summary>Guarda o item no inventário de quem pegou (depois da inspeção, se houve). 'shortcut' = foi um toque.</summary>
+        void Take(PlayerContext p, bool shortcut)
         {
             ItemInstance it = Instance;
             InventoryOwner inv = PlayerRef.Find<InventoryOwner>(p);
@@ -86,14 +101,38 @@ namespace HorrorFPS
 
             // pegar uma lanterna acesa do chão: ela vai para a mochila apagada (acesa só na mão)
             if (it.data.equip != null && it.data.equip.kind == EquipKind.Flashlight) it.SetFlag(EquipState.Lit, false);
-            inv.AddInstance(it);
+            int added = inv.AddInstance(it);
             ItemPickupInspector.MarkSeen(it.data);
+            if (added > 0 && it.data.GoesToHotbar) PlacePicked(p, inv, it, shortcut);
             if (it.container == null && it.stack > 0) return;           // coube só uma parte: o resto continua no chão (se a instância inteira entrou, ela já está num contêiner)
 
             if (!string.IsNullOrEmpty(setVariableOnPickup)) FrameworkBridge.SetBool(setVariableOnPickup, true);
-            onPickedUp.Invoke();
+            if (onPickedUp != null) onPickedUp.Invoke();
             DropRegistry.Unregister(this);
             Destroy(gameObject);
+        }
+
+        /// <summary>Depois de guardar um item que pode ir para a barra: com um toque ele ganha um atalho; segurando, fica só na mochila.</summary>
+        static void PlacePicked(PlayerContext p, InventoryOwner inv, ItemInstance picked, bool shortcut)
+        {
+            ItemInstance placed = picked.container != null ? picked : inv.FindFirst(picked.data.Id);     // pode ter juntado numa pilha
+            if (placed == null) return;
+            HotbarHUD hud = PlayerRef.Find<HotbarHUD>(p);
+            Hotbar bar = PlayerRef.Find<Hotbar>(p);
+            string itemName = placed.GetName(inv);
+            string message;
+            if (!shortcut || bar == null) message = string.Format(UIText.PickedToBag, itemName);
+            else
+            {
+                int slot = bar.AssignPicked(placed);
+                if (slot < 0) message = string.Format(UIText.PickedHotbarFull, itemName);
+                else
+                {
+                    message = string.Format(UIText.PickedToHotbar, itemName, Hotbar.KeyLabel(slot));
+                    if (hud != null) hud.Flash();               // mostra a barra com o item no lugar
+                }
+            }
+            if (hud != null) hud.Notify(message);
         }
 
         /// <summary>
@@ -126,7 +165,7 @@ namespace HorrorFPS
         public void CompleteCarry()
         {
             if (!string.IsNullOrEmpty(setVariableOnPickup)) FrameworkBridge.SetBool(setVariableOnPickup, true);
-            onPickedUp.Invoke();
+            if (onPickedUp != null) onPickedUp.Invoke();
             DropRegistry.Unregister(this);
             InteractionEnabled = false;
             Destroy(gameObject);

@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// </summary>
     public static class ModelBodySetup
     {
-        [MenuItem(HorrorFPSMenu.Animation + "Setup Selected Model As Player Body", false, HorrorFPSMenu.AnimationOrder + 2)]
+        // Sem menu próprio: a janela Player > Player Builder instala o corpo (Setup). Run continua para a janela do Mixamo.
         public static void Run()
         {
             GameObject sel = Selection.activeGameObject;
@@ -49,7 +49,8 @@ namespace HorrorFPS
             AnimationEditorUtil.WithPlayer(delegate (GameObject player) { Setup(player, payload, isAsset); }, true);
         }
 
-        static void Setup(GameObject player, GameObject payload, bool isAsset)
+        /// <summary>Instala o modelo como corpo do jogador (sem perguntas). Devolve o PlayerBodyRig, ou null se algo impediu.</summary>
+        internal static PlayerBodyRig Setup(GameObject player, GameObject payload, bool isAsset)
         {
             AnimationEditorUtil.InstallCore(player);
 
@@ -64,7 +65,7 @@ namespace HorrorFPS
                 if (model == null)
                 {
                     Debug.LogError("[Anim] Não consegui instanciar '" + payload.name + "' dentro do jogador.");
-                    return;
+                    return null;
                 }
             }
             else
@@ -73,7 +74,7 @@ namespace HorrorFPS
                 if (!model.transform.IsChildOf(player.transform) || model == player)
                 {
                     Debug.LogError("[Anim] '" + payload.name + "' não está dentro do jogador. Arraste-o para dentro do prefab/objeto do jogador e rode de novo.");
-                    return;
+                    return null;
                 }
             }
 
@@ -100,10 +101,10 @@ namespace HorrorFPS
             {
                 AnimatorController ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(PlayerAnimatorControllerBuilder.ControllerPath);
                 if (ctrl != null) anim.runtimeAnimatorController = ctrl;
-                else Debug.Log("[Anim] Ainda não há PlayerBody.controller: rode o menu Animation > Create Player Animator Controller e arraste no Animator do modelo.");
+                else Debug.Log("[Anim] Ainda não há PlayerBody.controller: a janela Player > Player Builder cria e liga.");
             }
             if (anim.avatar == null || !anim.avatar.isHuman)
-                Debug.LogWarning("[Anim] '" + model.name + "' não é Humanoid (Import Settings > Rig > Animation Type = Humanoid > Apply, ou o menu Animation > Mixamo: Humanoid + Locomotion Controller, passo 1). Sem Humanoid os parâmetros funcionam, mas o IK de olhar, de mãos e de pés não.");
+                Debug.LogWarning("[Anim] '" + model.name + "' não é Humanoid (Import Settings > Rig > Animation Type = Humanoid > Apply, ou a janela Player > Player Builder, que converte sozinha). Sem Humanoid os parâmetros funcionam, mas o IK de olhar, de mãos e de pés não.");
 
             // presenter + procedurais
             PlayerBodyRig rig = AnimationEditorUtil.GetOrAdd<PlayerBodyRig>(model);
@@ -154,6 +155,7 @@ namespace HorrorFPS
 
             Debug.Log("[Anim] Modelo '" + model.name + "' configurado. Regiões por nome — Cabeça: " + counts[0] + ", Torso: " + counts[1] + ", Braços: " + counts[2] +
                       ", Mãos: " + counts[3] + ", Pernas: " + counts[4] + ", Pés: " + counts[5] + ". Confira os BodyPart (Region) e dê Play com 2 jogadores.");
+            return rig;
         }
 
         /// <summary>Alguma parte do modelo já é a cabeça (BodyPart marcado ou nome reconhecido)?</summary>

@@ -39,6 +39,8 @@ namespace HorrorFPS
         [Header("Jogador")]
         [Tooltip("Quantos atalhos a hotbar tem (1 a 12; as teclas são 1-9, 0, - e =). Um jogador pode ter outro valor no campo 'Slots Override' do Hotbar dele.")]
         [Range(1, Hotbar.MaxSlots)] public int hotbarSlots = 9;
+        [Tooltip("Pegar do chão: um toque dá um atalho ao item; segurar o botão por este tempo (segundos) manda direto para a mochila, sem atalho. 0 = desliga o segurar (todo toque dá atalho).")]
+        [Range(0f, 3f)] public float pickupHoldSeconds = 1f;
 
         [Header("Jogo")]
         [Tooltip("Vazio = nome do produto (Project Settings > Player).")]

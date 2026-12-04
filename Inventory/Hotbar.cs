@@ -142,6 +142,44 @@ namespace HorrorFPS
             Raise();
         }
 
+        /// <summary>Primeiro atalho sem item (-1 = todos ocupados).</summary>
+        public int FirstFree()
+        {
+            for (int i = 0; i < Slots; i++) if (GetItem(i) == null) return i;
+            return -1;
+        }
+
+        /// <summary>Primeiro atalho com um item deste tipo (-1 = nenhum).</summary>
+        public int SlotWith(ItemData data)
+        {
+            if (data == null) return -1;
+            for (int i = 0; i < Slots; i++)
+            {
+                ItemInstance it = GetItem(i);
+                if (it != null && it.data == data) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Um item acabou de ser pego com um toque ('placed' = onde ele ficou guardado): dá a ele o primeiro atalho livre. Quem já tem
+        /// atalho continua nele, e um empilhável que já está num atalho não ocupa um segundo. Devolve o atalho; -1 = todos ocupados.
+        /// </summary>
+        public int AssignPicked(ItemInstance placed)
+        {
+            if (placed == null || placed.data == null) return -1;
+            int own = SlotOf(placed);
+            if (own >= 0 && GetItem(own) == placed) return own;
+            if (placed.data.stackable)
+            {
+                int same = SlotWith(placed.data);
+                if (same >= 0) return same;
+            }
+            int free = FirstFree();
+            if (free >= 0) Assign(free, placed);
+            return free;
+        }
+
         public void Clear(int slot)
         {
             ItemInstance it = GetItem(slot);

@@ -176,7 +176,7 @@ namespace HorrorFPS
         }
 
         // ------------------------------------------------------------- importador
-        static Avatar FindAvatar(string path)
+        internal static Avatar FindAvatar(string path)
         {
             UnityEngine.Object[] all = AssetDatabase.LoadAllAssetsAtPath(path);
             for (int i = 0; i < all.Length; i++)
@@ -195,6 +195,9 @@ namespace HorrorFPS
             if (mi == null) { problem = "'" + modelPath + "' não é um modelo (FBX)."; return null; }
 
             bool dirty = false;
+            // "Strip Bones" tira da hierarquia os ossos sem peso no skin. Num modelo só de braços a cabeça, o pescoço e as pernas
+            // não pesam em nada: sumiriam e o avatar Humanoid falha ("Required human bone 'Head' not found").
+            if (mi.optimizeBones) { mi.optimizeBones = false; dirty = true; }
             if (mi.animationType != ModelImporterAnimationType.Human) { mi.animationType = ModelImporterAnimationType.Human; dirty = true; }
             if (mi.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel) { mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; dirty = true; }
             if (dirty) mi.SaveAndReimport();
@@ -227,9 +230,63 @@ namespace HorrorFPS
             return n;
         }
 
+        // ------------------------------------------------------------- compatibilidade de esqueleto
+        static readonly string[] CompareBones =
+        {
+            "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
+            "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot",
+            "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"
+        };
+
+        static Transform FindBone(Transform root, string bone)
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name;
+                int c = n.LastIndexOf(':');
+                if (c >= 0) n = n.Substring(c + 1);
+                if (n == bone) return t;
+            }
+            return null;
+        }
+
+        /// <summary>Nome do pai do Hips ("Armature", por exemplo) ou "(raiz)" quando o Hips fica direto na raiz do FBX.</summary>
+        static string HipsParentKey(GameObject go)
+        {
+            Transform h = FindBone(go.transform, "Hips");
+            if (h == null) return null;
+            return (h.parent == null || h.parent == go.transform) ? "(raiz)" : h.parent.name;
+        }
+
         /// <summary>
-        /// Converte um FBX de animação para Humanoid (avatar copiado do modelo) e ajusta cada clipe pelo papel: loop, rotação, altura e
-        /// deslocamento. Devolve quantos clipes foram ajustados.
+        /// Os dois FBX aceitam o MESMO avatar Humanoid (Copy From Other Avatar)? O Unity recusa a cópia, com erro vermelho, quando o pai
+        /// do Hips é diferente ("Armature" x raiz) ou quando a posição local dos ossos difere (escala exportada de outro jeito).
+        /// Devolve null se servem; senão, o motivo.
+        /// </summary>
+        internal static string SkeletonMismatch(GameObject a, GameObject b)
+        {
+            if (a == null || b == null) return "modelo ausente";
+            string pa = HipsParentKey(a), pb = HipsParentKey(b);
+            if (pa == null || pb == null) return "sem osso Hips";
+            if (pa != pb) return "pai do Hips: '" + pa + "' x '" + pb + "'";
+
+            var bad = new System.Text.StringBuilder();
+            for (int i = 0; i < CompareBones.Length; i++)
+            {
+                Transform ta = FindBone(a.transform, CompareBones[i]);
+                Transform tb = FindBone(b.transform, CompareBones[i]);
+                if (ta == null || tb == null) { bad.Append(bad.Length > 0 ? ", " : "").Append(CompareBones[i]).Append(" ausente"); continue; }
+                float la = ta.localPosition.magnitude, lb = tb.localPosition.magnitude;
+                float mx = Mathf.Max(la, lb);
+                if (mx > 1e-5f && Mathf.Abs(la - lb) / mx > 0.15f)
+                    bad.Append(bad.Length > 0 ? ", " : "").Append(CompareBones[i]).Append(' ').Append(la.ToString("0.###")).Append(" x ").Append(lb.ToString("0.###"));
+            }
+            return bad.Length == 0 ? null : bad.ToString();
+        }
+
+        /// <summary>
+        /// Converte um FBX de animação para Humanoid (avatar do próprio FBX; 'sourceAvatar' não é mais usado) e ajusta cada clipe pelo
+        /// papel: loop, rotação, altura e deslocamento. Devolve quantos clipes foram ajustados.
         /// </summary>
         public static int PrepareAnimationFbx(string path, Avatar sourceAvatar)
         {
@@ -254,9 +311,12 @@ namespace HorrorFPS
             }
             if (matched == 0) return 0;
 
+            // Cada FBX de animação usa o PRÓPRIO avatar Humanoid (Create From This Model): o Humanoid retargeta pelo mapeamento dos
+            // ossos e ignora a hierarquia (ex.: Hips direto na raiz x dentro de "Armature"). Copiar o avatar do corpo exigiria
+            // hierarquia e escala idênticas e dá "Copied Avatar Rig Configuration mis-match".
             mi.animationType = ModelImporterAnimationType.Human;
-            mi.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-            mi.sourceAvatar = sourceAvatar;
+            mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            mi.sourceAvatar = null;
             mi.importAnimation = true;
             mi.clipAnimations = arr;
             mi.SaveAndReimport();

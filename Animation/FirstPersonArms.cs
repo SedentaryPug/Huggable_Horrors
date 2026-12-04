@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -13,7 +14,11 @@ namespace HorrorFPS
     /// modelo do item já se mexe por código (balanço, golpe forte, coice, recarga, troca de estilo, arremesso, tremor do batimento),
     /// os braços acompanham tudo isso sem nenhuma animação nova. A outra mão apoia o item no modo duas mãos (G) e no item carregado
     /// com as duas mãos. Mão livre: desce para fora da tela. Teclado numérico: a mão aponta o dedo (lê o <see cref="PokeHandIK"/>).
-    /// Se o modelo tiver um Animator Controller (um idle, por exemplo), ele toca normalmente e o IK é aplicado por cima.
+    ///
+    /// Com Animator Controller (menu Animation > Create First Person Arms Animator Controller): o Animator dos braços recebe os
+    /// MESMOS parâmetros e gatilhos do corpo, no mesmo quadro (vira seguidor do <see cref="PlayerBodyRig"/>; sem corpo, os braços
+    /// leem o <see cref="PlayerAnimDriver"/> sozinhos). O IK continua mandando nas mãos que seguram item; estados marcados com a tag
+    /// "ArmsClip" (os dois braços), "RightArmClip" ou "LeftArmClip" tiram o IK e deixam o clipe mandar. A mão livre segue o clipe.
     ///
     /// Fica no objeto raiz do modelo dos braços, filho da câmera do jogador. Instale com
     /// Tools > Horror FPS > Animation > Setup Selected Model As First Person Arms.
@@ -24,7 +29,7 @@ namespace HorrorFPS
     public class FirstPersonArms : MonoBehaviour
     {
         [Header("Modelo")]
-        [Tooltip("Animator do modelo (Humanoid: os ossos são achados pelo avatar). Vazio = procura neste objeto. Sem Humanoid, os ossos são achados pelo nome (padrão do Mixamo).")]
+        [Tooltip("Animator do modelo (Humanoid: os ossos são achados pelo avatar). Vazio = procura neste objeto. Sem Humanoid (ex.: Generic), os ossos, inclusive dedos, são achados pelo nome (padrão do Mixamo).")]
         public Animator animator;
 
         [Header("Posição na câmera")]
@@ -65,6 +70,28 @@ namespace HorrorFPS
         [Tooltip("Marque se os dedos dobram para o lado errado (para trás) no seu modelo.")]
         public bool invertCurl;
 
+        [Header("Animator Controller (clipes)")]
+        [Tooltip("Copia os parâmetros e gatilhos do Animator do corpo (PlayerBodyRig) no mesmo quadro: os dois tocam juntos. " +
+                 "Sem corpo (ou com o corpo sem controller), os braços leem o PlayerAnimDriver sozinhos.")]
+        public bool followBodyAnimator = true;
+        [Tooltip("Quando o estado da layer Base é o mesmo nos dois Animators (controller copiado do corpo), acerta o tempo do clipe dos braços pelo do corpo (o balanço do passo bate).")]
+        public bool syncBaseLayerTime = true;
+        [Tooltip("Com clipes de corpo inteiro (agachar, correr) o quadril sobe e desce e levaria os braços para fora da tela: mantém o ponto entre os ombros fixo em relação à câmera a cada quadro.")]
+        public bool lockShoulders = true;
+        [Tooltip("Mão LIVRE: 1 = o clipe manda (idle, ações); 0 = o IK baixa a mão para fora da tela como sem controller.")]
+        [Range(0f, 1f)] public float emptyHandAnimation = 1f;
+        [Tooltip("Segundos para passar do IK para o clipe (e de volta) quando um estado com tag de braço começa ou termina.")]
+        public float clipBlendTime = 0.15f;
+        [Tooltip("Layers cujo estado atual tem tag de braço sobem para peso 1 enquanto ele toca (ex.: 'Interact' na layer Upper Body, que fica com peso 0 de mão vazia).")]
+        public bool boostTaggedLayers = true;
+
+        /// <summary>Tag de estado: o clipe manda nos DOIS braços (o IK sai).</summary>
+        public const string TagArms = "ArmsClip";
+        /// <summary>Tag de estado: o clipe manda só no braço direito.</summary>
+        public const string TagRightArm = "RightArmClip";
+        /// <summary>Tag de estado: o clipe manda só no braço esquerdo.</summary>
+        public const string TagLeftArm = "LeftArmClip";
+
         [Header("Outros")]
         [Tooltip("Esconde os braços com o jogador morto.")]
         public bool hideWhenDead = true;
@@ -87,6 +114,9 @@ namespace HorrorFPS
             public bool hasGrip;
             public Vector3 gripLocal;           // último ponto de empunhadura (espaço da câmera): a mão desce a partir dele
             public Quaternion gripRotLocal = Quaternion.identity;
+            public float ik = 1f;               // 1 = IK manda; 0 = o clipe manda (só com Animator Controller)
+            public Transform[] chain;           // braço, antebraço, mão e falanges (para misturar com o clipe)
+            public Quaternion[] snap;
             public Vector3 dbgWrist, dbgPole;
         }
 
@@ -107,6 +137,21 @@ namespace HorrorFPS
         Renderer[] renderers;
         bool ready, hidden;
         float nextLookup;
+        Vector3 lockOffset;
+
+        // Animator Controller
+        PlayerAnimDriver driver;
+        PlayerBodyRig bodyRig;
+        bool hooked, following;
+        RuntimeAnimatorController cachedController;
+        readonly HashSet<int> ownHas = new HashSet<int>();
+        int[] layerMap;                         // layer dos braços -> layer do corpo com o mesmo nome (-1 = nenhuma)
+        float[] layerBase, layerBoost;
+        int upperLayer = -1, lightLayer = -1;
+        bool movingBack;
+
+        /// <summary>Os parâmetros vêm do Animator do corpo (seguidor do PlayerBodyRig) neste quadro.</summary>
+        public bool FollowingBody { get { return following; } }
 
         public bool IsReady { get { return ready; } }
 
@@ -148,8 +193,11 @@ namespace HorrorFPS
             if (!okR || !okL) Debug.LogWarning("[Anim] '" + name + "': só achei os ossos de " + (okR ? "um braço (direito)" : "um braço (esquerdo)") + ".", this);
 
             if (autoAlign) Align();
+            lockOffset = autoAlign ? shoulderOffset : camT.InverseTransformPoint(ShoulderMid());
             Lookup();
             ready = true;
+            Hook();
+            CheckAvatar();
 
             float reach = ArmLength(okR ? rightArm : leftArm);
             if (reach < 0.3f || reach > 1.2f)
@@ -164,6 +212,27 @@ namespace HorrorFPS
             if (Application.isPlaying && ready && autoAlign) Align();
         }
 
+        void OnEnable() { if (ready) Hook(); }
+        void OnDisable() { Unhook(); }
+
+        void Hook()
+        {
+            if (hooked) return;
+            if (driver == null) driver = PlayerRef.Find<PlayerAnimDriver>(this);
+            if (bodyRig == null) bodyRig = PlayerRef.Find<PlayerBodyRig>(this);
+            if (followBodyAnimator && bodyRig != null && animator != null) bodyRig.AddFollower(animator);
+            if (driver != null) driver.Raised += OnRaised;
+            hooked = true;
+        }
+
+        void Unhook()
+        {
+            if (!hooked) return;
+            if (bodyRig != null && animator != null) bodyRig.RemoveFollower(animator);
+            if (driver != null) driver.Raised -= OnRaised;
+            hooked = false;
+        }
+
         /// <summary>Liga o IK de toque (teclado numérico) a estes braços. Chamado por PokeHandIK.For.</summary>
         public void SetPoke(PokeHandIK ik) { if (ik != null) poke = ik; }
 
@@ -171,6 +240,7 @@ namespace HorrorFPS
         {
             if (equipment == null) equipment = PlayerRef.Find<EquipmentController>(this);
             if (poke == null && player != null) poke = player.GetComponentInChildren<PokeHandIK>(true);
+            if (ready && (driver == null || bodyRig == null)) { Unhook(); Hook(); }     // corpo/driver criados depois
             nextLookup = Time.unscaledTime + 1f;
         }
 
@@ -238,7 +308,19 @@ namespace HorrorFPS
             Transform thEnd = Bone(s + "ThumbDistal");
             Vector3 thumbDir = th != null && thEnd != null ? (thEnd.position - th.position) : fingersW;
             a.thumb = MakeFinger(s + "Thumb", Vector3.Cross(thumbDir.normalized, palmW));
+
+            List<Transform> chain = new List<Transform> { a.upper, a.lower, a.hand };
+            AddChain(chain, a.thumb);
+            for (int i = 0; i < a.fingers.Length; i++) AddChain(chain, a.fingers[i]);
+            a.chain = chain.ToArray();
+            a.snap = new Quaternion[a.chain.Length];
             return true;
+        }
+
+        static void AddChain(List<Transform> chain, Finger f)
+        {
+            if (f == null) return;
+            for (int i = 0; i < f.bones.Length; i++) if (!chain.Contains(f.bones[i])) chain.Add(f.bones[i]);
         }
 
         Finger MakeFinger(string prefix, Vector3 axisWorld)
@@ -263,10 +345,29 @@ namespace HorrorFPS
 
         Transform Bone(string humanName)
         {
-            if (animator == null || !animator.isHuman) return null;
-            HumanBodyBones b;
-            if (!System.Enum.TryParse(humanName, out b)) return null;
-            return animator.GetBoneTransform(b);
+            if (animator != null && animator.isHuman)
+            {
+                HumanBodyBones b;
+                if (!System.Enum.TryParse(humanName, out b)) return null;
+                return animator.GetBoneTransform(b);
+            }
+            // sem Humanoid (braços Generic): dedos pelo nome do Mixamo, ex.: RightIndexProximal -> RightHandIndex1
+            string side = humanName.StartsWith("Left") ? "Left" : humanName.StartsWith("Right") ? "Right" : null;
+            if (side == null) return null;
+            string rest = humanName.Substring(side.Length);
+            string[] fingers = { "Thumb", "Index", "Middle", "Ring", "Little" };
+            string[] parts = { "Proximal", "Intermediate", "Distal" };
+            for (int f = 0; f < fingers.Length; f++)
+            {
+                if (!rest.StartsWith(fingers[f])) continue;
+                for (int p = 0; p < parts.Length; p++)
+                {
+                    if (rest != fingers[f] + parts[p]) continue;
+                    string mixamoFinger = fingers[f] == "Little" ? "Pinky" : fingers[f];
+                    return FindBone(side + "Hand" + mixamoFinger + (p + 1), null, null);
+                }
+            }
+            return null;
         }
 
         /// <summary>Procura um osso pelo nome (sem diferenciar maiúsculas, ignorando prefixos como 'mixamorig:'). Primeiro nome exato, depois terminando com o nome.</summary>
@@ -296,16 +397,217 @@ namespace HorrorFPS
         }
 
         /// <summary>Move o modelo para o ponto entre os ombros ficar em <see cref="shoulderOffset"/> (espaço da câmera).</summary>
-        public void Align()
+        public void Align() { Align(shoulderOffset); }
+
+        void Align(Vector3 offset)
         {
-            if (camT == null) return;
-            Vector3 mid;
-            if (rightArm.upper != null && leftArm.upper != null) mid = (rightArm.upper.position + leftArm.upper.position) * 0.5f;
-            else if (rightArm.upper != null) mid = rightArm.upper.position - camT.right * 0.18f;
-            else if (leftArm.upper != null) mid = leftArm.upper.position + camT.right * 0.18f;
-            else return;
-            Vector3 want = camT.TransformPoint(shoulderOffset);
-            transform.position += want - mid;
+            if (camT == null || (rightArm.upper == null && leftArm.upper == null)) return;
+            Vector3 want = camT.TransformPoint(offset);
+            transform.position += want - ShoulderMid();
+        }
+
+        Vector3 ShoulderMid()
+        {
+            if (rightArm.upper != null && leftArm.upper != null) return (rightArm.upper.position + leftArm.upper.position) * 0.5f;
+            Transform ct = camT != null ? camT : transform;
+            if (rightArm.upper != null) return rightArm.upper.position - ct.right * 0.18f;
+            if (leftArm.upper != null) return leftArm.upper.position + ct.right * 0.18f;
+            return transform.position;
+        }
+
+        // ------------------------------------------------------------------ Animator Controller: parâmetros e layers
+        /// <summary>
+        /// O Animator realmente mexe nos ossos: tem controller E um avatar válido (Humanoid ou Generic). Sem avatar válido os clipes
+        /// não fazem nada e os braços ficariam na pose T: nesse caso vale só o IK, como sem controller.
+        /// Com braços Generic só tocam clipes Generic feitos neste esqueleto; clipes Humanoid (corpo inteiro) não afetam os ossos.
+        /// </summary>
+        bool Animated
+        {
+            get { return humanOk && animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null; }
+        }
+
+        bool humanOk;      // "rig ok": avatar válido (Humanoid ou Generic)
+
+        void CheckAvatar()
+        {
+            bool valid = animator != null && animator.avatar != null && animator.avatar.isValid;
+            humanOk = valid;
+            bool hasController = animator != null && animator.runtimeAnimatorController != null;
+            string avatarInfo = animator == null ? "sem Animator" : animator.avatar == null ? "sem avatar" :
+                !animator.avatar.isValid ? "avatar INVÁLIDO" : animator.avatar.isHuman ? "Humanoid" : "Generic";
+            if (hasController && !humanOk)
+                Debug.LogWarning("[Anim] Braços '" + name + "': o Animator tem controller mas o avatar é " + avatarInfo +
+                                 ". Sem avatar válido o controller não anima estes ossos (os braços ficariam na pose T): usando só o IK. " +
+                                 "Monte de novo pelo Player Builder (ele converte o FBX dos braços para Generic) ou confira o FBX em Rig.", this);
+            Debug.Log("[Anim] Braços '" + name + "': avatar " + avatarInfo + ", controller " + (hasController ? animator.runtimeAnimatorController.name : "nenhum") +
+                      ", modo " + (Animated ? "clipe + IK" : "só IK") + (valid && !animator.avatar.isHuman ? " (Generic: só clipes Generic deste esqueleto tocam)" : "") +
+                      ", corpo para seguir: " + (bodyRig != null ? bodyRig.name : "nenhum") + ".", this);
+        }
+
+        void CacheController()
+        {
+            if (cachedController == animator.runtimeAnimatorController) return;
+            cachedController = animator.runtimeAnimatorController;
+            ownHas.Clear();
+            AnimatorControllerParameter[] ps = animator.parameters;
+            for (int i = 0; i < ps.Length; i++) ownHas.Add(ps[i].nameHash);
+
+            int n = animator.layerCount;
+            layerMap = new int[n];
+            layerBase = new float[n];
+            layerBoost = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                layerBase[i] = i == 0 ? 1f : animator.GetLayerWeight(i);     // peso padrão do controller
+                layerMap[i] = -1;
+            }
+            upperLayer = animator.GetLayerIndex(PlayerAnimParams.LayerUpperBody);
+            lightLayer = animator.GetLayerIndex(PlayerAnimParams.LayerFlashlight);
+            bodyLayersFor = null;
+        }
+
+        Animator bodyLayersFor;
+
+        void MapBodyLayers(Animator body)
+        {
+            if (bodyLayersFor == body) return;
+            bodyLayersFor = body;
+            for (int i = 1; i < layerMap.Length; i++) layerMap[i] = body.GetLayerIndex(animator.GetLayerName(i));
+        }
+
+        void Update()
+        {
+            if (!ready || !Animated) return;
+            CacheController();
+            float dt = Time.deltaTime;
+
+            Animator body = bodyRig != null ? bodyRig.animator : null;
+            following = followBodyAnimator && bodyRig != null && bodyRig.isActiveAndEnabled && bodyRig.HasController && body != animator;
+            if (!following && driver != null) DriveStandalone(driver.State, dt);
+            if (following) MapBodyLayers(body);
+
+            // pesos das layers: os do corpo (mesmo nome), ou os próprios; uma layer tocando um estado com tag de braço sobe para 1
+            for (int i = 1; i < layerMap.Length; i++)
+            {
+                float w;
+                if (following && layerMap[i] >= 0) w = body.GetLayerWeight(layerMap[i]);
+                else if (!following && driver != null && (i == upperLayer || i == lightLayer))
+                {
+                    PlayerAnimState st = driver.State;
+                    bool on = !st.dead && (i == upperLayer ? st.handItem != HandItem.None : st.hasFlashlight);
+                    w = layerBase[i] = Mathf.MoveTowards(layerBase[i], on ? 1f : 0f, dt * 6f);
+                }
+                else w = layerBase[i];
+
+                if (boostTaggedLayers)
+                {
+                    bool tagged = LayerTagged(i, true) || LayerTagged(i, false);
+                    layerBoost[i] = Mathf.MoveTowards(layerBoost[i], tagged ? 1f : 0f, dt / Mathf.Max(0.01f, clipBlendTime));
+                    w = Mathf.Max(w, layerBoost[i]);
+                }
+                animator.SetLayerWeight(i, w);
+            }
+
+            if (following && syncBaseLayerTime) SyncBaseTime(body);
+        }
+
+        /// <summary>Mesmo estado na layer Base dos dois Animators: os braços tocam o clipe no mesmo ponto que o corpo.</summary>
+        void SyncBaseTime(Animator body)
+        {
+            if (animator.IsInTransition(0) || body.IsInTransition(0)) return;
+            AnimatorStateInfo mine = animator.GetCurrentAnimatorStateInfo(0);
+            AnimatorStateInfo theirs = body.GetCurrentAnimatorStateInfo(0);
+            if (mine.fullPathHash != theirs.fullPathHash) return;
+            float diff = Mathf.Repeat(mine.normalizedTime - theirs.normalizedTime + 0.5f, 1f) - 0.5f;
+            if (Mathf.Abs(diff) > 0.02f) animator.Play(theirs.fullPathHash, 0, theirs.normalizedTime);
+        }
+
+        // sem corpo (ou corpo sem controller): os braços leem o estado do jogador sozinhos, como o PlayerBodyRig faria
+        void OwnF(int h, float v, float damp, float dt) { if (ownHas.Contains(h)) animator.SetFloat(h, v, damp, dt); }
+        void OwnF(int h, float v) { if (ownHas.Contains(h)) animator.SetFloat(h, v); }
+        void OwnB(int h, bool v) { if (ownHas.Contains(h)) animator.SetBool(h, v); }
+        void OwnI(int h, int v) { if (ownHas.Contains(h)) animator.SetInteger(h, v); }
+        void OwnT(int h) { if (ownHas.Contains(h)) animator.SetTrigger(h); }
+
+        void DriveStandalone(PlayerAnimState s, float dt)
+        {
+            Vector3 v = s.velocityLocal;
+            float zFrac = s.speed > 0.01f ? v.z / s.speed : 1f;
+            if (s.speed < 0.25f) movingBack = false;
+            else if (!movingBack && zFrac < -0.35f) movingBack = true;
+            else if (movingBack && zFrac > -0.15f) movingBack = false;
+            Vector3 va = movingBack ? -v : v;
+
+            const float damp = 0.07f;
+            OwnF(PlayerAnimParams.HSpeed, s.speed, damp, dt);
+            OwnF(PlayerAnimParams.HMoveX, va.x, damp, dt);
+            OwnF(PlayerAnimParams.HMoveY, va.z, damp, dt);
+            OwnF(PlayerAnimParams.HDir, movingBack ? -1f : 1f, 0.08f, dt);
+            OwnF(PlayerAnimParams.HCrouch, s.crouch);
+            OwnF(PlayerAnimParams.HVerticalSpeed, s.verticalSpeed, 0.05f, dt);
+            OwnF(PlayerAnimParams.HPitch, s.pitch, 0.05f, dt);
+            OwnF(PlayerAnimParams.HExertion, s.exertion);
+            OwnF(PlayerAnimParams.HSanity, s.sanity01);
+            OwnF(PlayerAnimParams.HTurnRate, s.turnRate, 0.1f, dt);
+            OwnF(PlayerAnimParams.HClimbX, s.climbMove.x, damp, dt);
+            OwnF(PlayerAnimParams.HClimbY, s.climbMove.y, damp, dt);
+            OwnB(PlayerAnimParams.HGrounded, s.grounded);
+            OwnB(PlayerAnimParams.HSprint, s.sprinting);
+            OwnB(PlayerAnimParams.HClimbing, s.climbing);
+            OwnB(PlayerAnimParams.HDragging, s.dragging);
+            OwnB(PlayerAnimParams.HHoldingBreath, s.holdingBreath);
+            OwnB(PlayerAnimParams.HDead, s.dead);
+            OwnB(PlayerAnimParams.HHasFlashlight, s.hasFlashlight);
+            OwnB(PlayerAnimParams.HFlashlightOn, s.flashlightOn);
+            OwnI(PlayerAnimParams.HHandItem, (int)s.handItem);
+            OwnI(PlayerAnimParams.HSanityStage, s.sanityStage);
+        }
+
+        void OnRaised(PlayerAnimEvent kind, float magnitude, Vector3 worldDirection)
+        {
+            if (following || !ready || !Animated) return;     // seguindo o corpo, o PlayerBodyRig já repassa os gatilhos
+            CacheController();
+            switch (kind)
+            {
+                case PlayerAnimEvent.Jump: OwnT(PlayerAnimParams.HJump); break;
+                case PlayerAnimEvent.Land: if (magnitude >= 0.5f) OwnT(PlayerAnimParams.HLand); break;
+                case PlayerAnimEvent.Attack: OwnT(PlayerAnimParams.HAttack); break;
+                case PlayerAnimEvent.Fire: OwnT(PlayerAnimParams.HFire); break;
+                case PlayerAnimEvent.Reload: OwnT(PlayerAnimParams.HReload); break;
+                case PlayerAnimEvent.Equip: OwnT(PlayerAnimParams.HEquip); break;
+                case PlayerAnimEvent.Interact: OwnT(PlayerAnimParams.HInteract); break;
+                case PlayerAnimEvent.Gasp: OwnT(PlayerAnimParams.HGasp); break;
+                case PlayerAnimEvent.Hit:
+                    {
+                        Vector3 fwd = camT != null ? Vector3.ProjectOnPlane(camT.forward, Vector3.up) : transform.forward;
+                        float angle = worldDirection.sqrMagnitude > 0.0001f ? Vector3.SignedAngle(fwd, worldDirection, Vector3.up) : 0f;
+                        OwnF(PlayerAnimParams.HHitDir, angle);
+                        OwnT(PlayerAnimParams.HHit);
+                        break;
+                    }
+            }
+        }
+
+        /// <summary>O estado atual (ou o próximo, numa transição) da layer tem a tag de braço do lado pedido.</summary>
+        bool LayerTagged(int layer, bool right)
+        {
+            AnimatorStateInfo st = animator.GetCurrentAnimatorStateInfo(layer);
+            if (st.IsTag(TagArms) || st.IsTag(right ? TagRightArm : TagLeftArm)) return true;
+            if (!animator.IsInTransition(layer)) return false;
+            st = animator.GetNextAnimatorStateInfo(layer);
+            return st.IsTag(TagArms) || st.IsTag(right ? TagRightArm : TagLeftArm);
+        }
+
+        /// <summary>Algum estado tocando (em layer com peso) pede o braço para o clipe.</summary>
+        bool ClipOwns(bool right)
+        {
+            int n = animator.layerCount;
+            for (int i = 0; i < n; i++)
+            {
+                if (i > 0 && animator.GetLayerWeight(i) < 0.05f) continue;
+                if (LayerTagged(i, right)) return true;
+            }
+            return false;
         }
 
         // ------------------------------------------------------------------ laço
@@ -320,11 +622,45 @@ namespace HorrorFPS
 
             float dt = Time.deltaTime;
             // sem Animator Controller ninguém reescreve os ossos a cada quadro: parte sempre da pose de referência (o IK não acumula)
-            bool animated = animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null;
-            if (!animated) { ResetPose(rightArm); ResetPose(leftArm); }
+            bool animated = Animated;
+            if (!animated)
+            {
+                ResetPose(rightArm); ResetPose(leftArm);
+                if (lockShoulders) Align(lockOffset);
+            }
+            else
+            {
+                if (lockShoulders) Align(lockOffset);           // o clipe mexe o quadril; os ombros ficam no lugar diante da câmera
+                Snapshot(rightArm);
+                Snapshot(leftArm);
+            }
 
-            Solve(rightArm, dt);
-            Solve(leftArm, dt);
+            bool needR = Solve(rightArm, dt);
+            bool needL = Solve(leftArm, dt);
+            if (animated)
+            {
+                Blend(rightArm, needR, dt);
+                Blend(leftArm, needL, dt);
+            }
+        }
+
+        static void Snapshot(Arm a)
+        {
+            if (a.chain == null) return;
+            for (int i = 0; i < a.chain.Length; i++) a.snap[i] = a.chain[i].localRotation;
+        }
+
+        /// <summary>Mistura a pose do clipe (guardada antes do IK) com a do IK, pelo peso do braço.</summary>
+        void Blend(Arm a, bool needsIK, float dt)
+        {
+            if (a.chain == null) return;
+            float target = 1f;
+            if (ClipOwns(a.right)) target = 0f;                       // estado com tag de braço: o clipe manda
+            else if (!needsIK) target = 1f - emptyHandAnimation;      // mão livre: o clipe manda (padrão)
+            a.ik = Mathf.MoveTowards(a.ik, target, dt / Mathf.Max(0.01f, clipBlendTime));
+            if (a.ik >= 0.999f) return;
+            for (int i = 0; i < a.chain.Length; i++)
+                a.chain[i].localRotation = Quaternion.Slerp(a.snap[i], a.chain[i].localRotation, a.ik);
         }
 
         void SetHidden(bool h)
@@ -350,9 +686,10 @@ namespace HorrorFPS
             for (int i = 0; i < f.bones.Length; i++) f.bones[i].localRotation = f.bases[i];
         }
 
-        void Solve(Arm a, float dt)
+        /// <summary>Põe o braço na pose do IK. Devolve true se a mão tem o que fazer (segura item ou aperta tecla).</summary>
+        bool Solve(Arm a, float dt)
         {
-            if (a.upper == null) return;
+            if (a.upper == null) return false;
             HandSide side = a.right ? HandSide.Right : HandSide.Left;
             float mirror = a.right ? 1f : -1f;
 
@@ -429,11 +766,16 @@ namespace HorrorFPS
                 a.hand.rotation = want * Quaternion.Inverse(local) * extra;
             }
 
-            // 5. dedos
+            // 5. dedos (a partir da pose de referência: com clipe, a dobra do clipe não soma com a do IK)
             if (a.fingers != null)
                 for (int i = 0; i < a.fingers.Length; i++)
+                {
+                    ResetFinger(a.fingers[i]);
                     Curl(a.fingers[i], pointing && a.fingers[i] == a.index ? 0f : curl);
+                }
+            ResetFinger(a.thumb);
             Curl(a.thumb, thumbCurl);
+            return grip || pw > 0.001f;
         }
 
         static void Curl(Finger f, float angle)

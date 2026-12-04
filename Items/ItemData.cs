@@ -84,6 +84,10 @@ namespace HorrorFPS
         [Tooltip("Auto: Mapa vai para a aba Mapa; Documento para Registros; Chave/Missão para Chaves; o resto para a Mochila. Itens de aba especial não ocupam espaço da mochila.")]
         public ItemTabRule tabRule = ItemTabRule.Auto;
 
+        [Header("Pegar do chão")]
+        [Tooltip("Se o item ganha um atalho ao ser pego com um toque (segurar o botão manda direto para a mochila). Auto: equipáveis e itens da Mochila com ação. Quem não vai para atalho é pego na hora, num toque.")]
+        public PickupHotbarRule hotbarOnPickup = PickupHotbarRule.Auto;
+
         [Header("Repetição")]
         [Tooltip("Auto: itens de aba especial (Chaves, Registros, Mapa) que não empilham só podem ser coletados uma vez; os da Mochila podem repetir. Permitir/Proibir forçam a regra. Com Proibir, 'Pegar' fica bloqueado (\"Você já tem isto\") enquanto o jogador tiver o item.")]
         public ItemDuplicateRule duplicates = ItemDuplicateRule.Auto;
@@ -125,6 +129,17 @@ namespace HorrorFPS
         /// <summary>Item carregado: só existe na mão ou no chão, nunca na mochila (ver CarryMode).</summary>
         public bool IsCarryOnly { get { return carry != CarryMode.None; } }
         public ItemAction PrimaryAction { get { return actions != null && actions.Length > 0 ? actions[0] : null; } }
+
+        /// <summary>True se pegar este item do chão com um toque lhe dá um atalho (regra 'hotbarOnPickup' já resolvida).</summary>
+        public bool GoesToHotbar
+        {
+            get
+            {
+                if (IsCarryOnly || hotbarOnPickup == PickupHotbarRule.Never) return false;     // item carregado vai para a mão
+                if (hotbarOnPickup == PickupHotbarRule.Always) return true;
+                return IsEquippable || (!IsSpecialTab && PrimaryAction != null);
+            }
+        }
         public string DisplayNameBase { get { return displayName != null ? displayName.text : name; } }
 
         void OnValidate()

@@ -44,7 +44,28 @@ namespace HorrorFPS
         /// <summary>Salva no slot automático depois que o diálogo terminar.</summary>
         Autosave,
         /// <summary>Função registrada por código: DialogueActions.Register(id, ...).</summary>
-        Custom
+        Custom,
+        // os tipos novos entram sempre no FIM: o asset guarda o número do tipo
+        /// <summary>Aceita uma missão.</summary>
+        StartQuest,
+        /// <summary>Entrega os itens que quem fala tiver para a missão.</summary>
+        DeliverQuest,
+        /// <summary>Recebe a recompensa de uma missão pronta ('número' = qual escolha).</summary>
+        ClaimQuest,
+        /// <summary>A missão falha.</summary>
+        FailQuest,
+        /// <summary>Quem fala desiste da missão.</summary>
+        AbandonQuest,
+        /// <summary>Envia um sinal para objetivos de missão.</summary>
+        QuestSignal,
+        /// <summary>Dá moedas (ou tira, se negativo).</summary>
+        Coins,
+        /// <summary>Um NPC passa a lembrar de uma ação de quem fala.</summary>
+        Remember,
+        /// <summary>Um NPC esquece (perdoa) uma ação.</summary>
+        Forget,
+        /// <summary>Abre uma loja (compra ou troca) depois que o diálogo terminar.</summary>
+        OpenShop
     }
 
     [Serializable]
@@ -60,6 +81,7 @@ namespace HorrorFPS
         public AudioCategory audioCategory = AudioCategory.Effects;
         public DialogueAnimation animation = new DialogueAnimation();
         public DialogueGraph graph;
+        public ShopData shop;
         public string actorId;
         [Tooltip("Se preenchida, a ação só roda quando TODAS as condições passam.")]
         public List<DialogueCondition> conditions = new List<DialogueCondition>();
@@ -179,8 +201,55 @@ namespace HorrorFPS
                         else DialogueEvents.Raise(a.key, a.text, s.Context);   // sem função registrada: vira evento
                         break;
                     }
+                case DialogueActionKind.StartQuest:
+                    if (!Quests.Start(a.key, player))
+                        Debug.LogWarning("[Dialogue] A missão '" + a.key + "' não pôde começar. Ponha a condição 'Quest Can Start' na escolha.");
+                    break;
+                case DialogueActionKind.DeliverQuest:
+                    Quests.Deliver(a.key, player);
+                    break;
+                case DialogueActionKind.ClaimQuest:
+                    Quests.Claim(a.key, player, Mathf.RoundToInt(a.number));
+                    break;
+                case DialogueActionKind.FailQuest:
+                    Quests.Fail(a.key);
+                    break;
+                case DialogueActionKind.AbandonQuest:
+                    Quests.Abandon(a.key, player);
+                    break;
+                case DialogueActionKind.QuestSignal:
+                    Quests.Signal(a.key, Mathf.Max(1, Mathf.RoundToInt(a.number)));
+                    break;
+                case DialogueActionKind.Coins:
+                    {
+                        string currency = Wallet.Normalize(a.key);
+                        int before = Wallet.Get(player, currency);
+                        int delta = Wallet.Add(player, Mathf.RoundToInt(a.number), currency) - before;
+                        if (!string.IsNullOrEmpty(a.text)) s.Notify(DialogueText.Expand(a.text, s.Context, ""));
+                        else if (delta != 0) PlayerMessages.Show(player, (delta > 0 ? "+" : "") + delta + " " + currency);
+                        break;
+                    }
+                case DialogueActionKind.Remember:
+                    NpcMemory.Remember(MemoryNpc(a.actorId, s), a.key, player, Mathf.Max(1, Mathf.RoundToInt(a.number)));
+                    break;
+                case DialogueActionKind.Forget:
+                    NpcMemory.Forget(MemoryNpc(a.actorId, s), a.key);
+                    break;
+                case DialogueActionKind.OpenShop:
+                    {
+                        if (a.shop == null) { Debug.LogWarning("[Dialogue] Ação Open Shop sem loja."); break; }
+                        ShopData shop = a.shop; PlayerContext p = s.Player; DialogueActor spk = s.Actor; Component src = s.Source;
+                        GameObject merchant = spk != null ? spk.gameObject : (src != null ? src.gameObject : null);
+                        s.afterEnd.Add(delegate { if (p != null) Shops.Open(shop, p, merchant); });
+                        break;
+                    }
             }
             yield break;
+        }
+
+        static string MemoryNpc(string actorId, DialogueSession s)
+        {
+            return !string.IsNullOrEmpty(actorId) ? actorId : NpcMemory.IdOf(s.Actor);
         }
     }
 }

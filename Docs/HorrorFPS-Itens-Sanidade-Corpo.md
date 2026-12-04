@@ -47,6 +47,8 @@ Assets/HorrorFPS
 | Ação | Teclado e mouse | Controle |
 |---|---|---|
 | Abrir / fechar inventário | Tab ou I | Y |
+| **Pegar item do chão** (toque: ganha um atalho, ver 17.6) | E | X |
+| **Pegar direto na mochila** (sem atalho) | Segurar E | Segurar X |
 | Pegar / soltar item | Botão esquerdo | A |
 | Menu do item | Botão direito | X |
 | Girar o item na mão | R | RB |
@@ -693,3 +695,25 @@ Com o mouse, a barrinha que enche ao segurar um item só aparece depois de `drag
 A barra na tela e o texto das dicas se adaptam à quantidade (os slots encolhem para caber). Para mais de 12, aumente `Hotbar.MaxSlots` e acrescente teclas em `Hotbar.KeyPath()`/`KeyLabel()`; o controle (D-pad) já escolhe qualquer slot, com ou sem tecla.
 
 **Mochila.** No `InventoryOwner` do jogador, seção **Tamanho da mochila**: `Bag Columns` e `Bag Rows` (0 = usa o tamanho escrito no `GridContainer` da mochila). Por código: `owner.SetBagSize(10, 8)` (ou `GridContainer.SetSize(colunas, fileiras)` direto). Ao mudar, a grade é redimensionada: o que não couber mais é realocado e, se ainda sobrar, jogado no chão (a mesma conferência que roda ao abrir/fechar o inventário).
+
+### 17.6 Pegar do chão: toque ou segurar
+
+| Ação no item do chão | Resultado |
+|---|---|
+| **Toque** (apertar e soltar E / X) | guarda e dá ao item o **primeiro atalho livre**; a barra aparece com o número |
+| **Segurar** (1 s; a barra de progresso enche) | guarda **só na mochila**, sem atalho |
+
+- O atalho **aponta** para o item guardado: ele continua ocupando o espaço dele na mochila. Com a mochila cheia não dá para pegar, mesmo com atalho livre.
+- **Atalhos todos ocupados:** o toque guarda na mochila e avisa; nenhum atalho é trocado sozinho.
+- Empilhável que já está num atalho não ocupa um segundo.
+- **O que vai para atalho** (`ItemData` > **Pegar do chão** > `Hotbar On Pickup`): em `Auto`, equipáveis e itens da Mochila com ação (bandagem, calmante, pilhas, lanterna, armas). `Always` e `Never` forçam. Quem não vai para atalho (munição, chaves, registros, mapas) é pego **na hora**, num toque, como antes.
+- Item **carregado na mão** (tábua, galão) continua indo direto para a mão.
+- Item novo (tela de inspeção): vale o que você fez antes de a tela abrir (toque ou segurar).
+- **Tempo de segurar:** `GameCatalog` > `Pickup Hold Seconds` (0 desliga o segurar).
+- O toque vale ao **soltar** o botão; se a mira sair do item enquanto o botão está apertado, o aperto é cancelado.
+- Depois de segurar até o fim, o botão só volta a valer quando for solto (não aciona o que estava atrás do item).
+- Vale para itens no cenário. Baús, lojas, diálogos e recompensas não mexem nos atalhos.
+
+Para outro objeto ter as duas ações, sobrescreva no `Interactable`: `AlternateHoldSeconds`, `InteractAlternate` e `GetAlternateHint`.
+
+> Os avisos curtos ("Não cabe.", "Organizado.", "Pegou: ...", missões) agora aparecem **por cima da janela** quando o inventário está aberto. Nas lojas continuam na própria janela da loja.

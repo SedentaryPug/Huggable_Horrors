@@ -71,6 +71,10 @@ namespace HorrorFPS
         public bool misfireOnlyOnHit = false;
         [Tooltip("Marcado: o tiro acidental sai para TRÁS (o cano aponta para trás na coronhada). Desmarcado: sai para a frente.")]
         public bool misfireBackward = true;
+        [Tooltip("Chance (0..1) de o tiro acidental acertar QUEM SEGURA a arma. Quando não acerta, segue na direção acima. 0 = nunca fere o próprio jogador.")]
+        [Range(0f, 1f)] public float selfHitChance = 0.3f;
+        [Tooltip("Dano em quem segura = dano da arma x projéteis x este valor.")]
+        public float selfDamageMultiplier = 0.5f;
 
         [Header("Tiro (estilo arma de fogo)")]
         [Tooltip("Neste estilo, segurar o botão continua atirando.")]
@@ -84,9 +88,9 @@ namespace HorrorFPS
     /// <summary>
     /// Comportamento de um item quando EQUIPADO (campo 'equip' do ItemData). O estado (munição no carregador, bateria,
     /// durabilidade, lanterna ligada) fica na instância do item e vai para o save.
-    /// Controles: botão esquerdo / LT usa o item da mão esquerda e botão direito / RT o da mão direita (com duas mãos, qualquer um);
+    /// Controles: botão esquerdo / LT usa o item da mão esquerda e botão direito / RT o da mão direita (com duas mãos, qualquer um, menos arma de fogo);
     /// arma branca: toque = golpe fraco, segurar o botão e soltar = golpe forte; arremessável: segurar carrega a força, soltar joga;
-    /// G (toque) segura o item da mão direita com as duas mãos, G (segurar) o da esquerda; a arma de fogo só MIRA nas duas mãos (não há tecla de mirar);
+    /// G segura o item com as duas mãos (com um em cada mão: toque = direita, segurar = esquerda); arma de fogo nas duas mãos: direito / LT segurado foca, esquerdo / RT atira;
     /// R recarrega; a lanterna é item de mão e liga/desliga com o botão da mão em que está.
     /// </summary>
     [Serializable]

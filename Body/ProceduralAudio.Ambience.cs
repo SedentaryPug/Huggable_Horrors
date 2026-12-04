@@ -150,8 +150,9 @@ namespace HorrorFPS
             for (int j = 0; j < Rate; j++)
             {
                 float t = j / (float)Rate;
-                float env = Mathf.Exp(-t * 55f) * Mathf.Clamp01(t / 0.001f);
-                if (env < 0.002f) break;
+                float fade = Mathf.Exp(-t * 55f);
+                if (fade < 0.002f) break;
+                float env = fade * Mathf.Clamp01(t / 0.001f);
                 float f = hz * (1f + 0.8f * (1f - Mathf.Exp(-t / 0.02f)));
                 phase += 2f * Mathf.PI * f / Rate;
                 float s = Mathf.Sin(phase) * env * amp * 0.25f;
@@ -433,8 +434,9 @@ namespace HorrorFPS
             for (int j = 0; j < n && i0 + j < d.Length; j++)
             {
                 float t = j / (float)Rate;
-                float env = Mathf.Exp(-t / Mathf.Max(0.002f, dur * 0.4f)) * Mathf.Clamp01(t / 0.0015f);
-                if (env < 0.003f) break;
+                float fade = Mathf.Exp(-t / Mathf.Max(0.002f, dur * 0.4f));
+                if (fade < 0.003f) break;
+                float env = fade * Mathf.Clamp01(t / 0.0015f);
                 float x = White(r);
                 y += lp * (x - y);
                 d[i0 + j] += (y * 1.4f + x * 0.25f * lp) * env * amp;
@@ -448,8 +450,9 @@ namespace HorrorFPS
             for (int j = 0; i0 + j < d.Length; j++)
             {
                 float t = j / (float)Rate;
-                float env = Mathf.Exp(-t * decay) * Mathf.Clamp01(t / 0.0008f);
-                if (env < 0.003f) break;
+                float fade = Mathf.Exp(-t * decay);
+                if (fade < 0.003f) break;
+                float env = fade * Mathf.Clamp01(t / 0.0008f);
                 d[i0 + j] += (float)Math.Sin(2.0 * Math.PI * hz * t) * env * amp;
             }
         }
@@ -462,8 +465,9 @@ namespace HorrorFPS
             for (int j = 0; i0 + j < d.Length; j++)
             {
                 float t = j / (float)Rate;
-                float env = Mathf.Exp(-t * 38f) * Mathf.Clamp01(t / 0.001f);
-                if (env < 0.003f) break;
+                float fade = Mathf.Exp(-t * 38f);
+                if (fade < 0.003f) break;
+                float env = fade * Mathf.Clamp01(t / 0.001f);
                 float f = hz * (1f + 1.5f * (1f - Mathf.Exp(-t * 55f)));
                 phase += 2f * Mathf.PI * f / Rate;
                 d[i0 + j] += Mathf.Sin(phase) * env * amp;

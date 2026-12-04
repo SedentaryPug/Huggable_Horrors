@@ -43,7 +43,7 @@ namespace HorrorFPS
                 TutorialWhen.ItemEquipped, "Flashlight", 1f, 9f, ""));
             list.Add(Make("melee", "Arma branca", "Golpeie com {HandRight} (mão direita) ou {HandLeft} (mão esquerda). Segure e solte para um golpe forte.",
                 TutorialWhen.ItemEquipped, "Melee", 1f, 10f, ""));
-            list.Add(Make("firearm", "Arma de fogo", "Atire com {HandRight} ou {HandLeft} e recarregue com {Reload}. Segure a arma com as duas mãos ({TwoHand}) para mirar: zoom e tiro mais firme. Cada tiro faz barulho.",
+            list.Add(Make("firearm", "Arma de fogo", "Atire com o botão da mão ({HandRight} ou {HandLeft}) e recarregue com {Reload}. Com as duas mãos ({TwoHand}), segure {Aim} para focar e atire com {Fire}. Cada tiro faz barulho.",
                 TutorialWhen.ItemEquipped, "Firearm", 1f, 11f, ""));
             list.Add(Make("throwable", "Arremessar", "Segure {HandRight} ou {HandLeft} para carregar a força e solte para jogar; um toque joga perto. O barulho do que você joga atrai o monstro para lá, mas ele aprende truques repetidos.",
                 TutorialWhen.ItemEquipped, "Throwable", 1f, 11f, ""));
@@ -61,8 +61,6 @@ namespace HorrorFPS
                 TutorialWhen.Damaged, "", 0.5f, 0f));
             list.Add(Warning("low_stamina", "Fôlego", "Seu fôlego está acabando. Pare de correr um instante para recuperar.",
                 TutorialWhen.LowStat, "Stamina", 0f, 0.2f));
-            list.Add(Warning("slippery", "Chão escorregadio", "Chão molhado ou escorregadio: correr ({Sprint}) aqui pode derrubar você, e a queda faz barulho. Ande ou agache ({Crouch}) para passar com segurança.",
-                TutorialWhen.Manual, "", 0f, 0f));
             list.Add(Warning("low_sanity", "Sanidade", "Sua sanidade está baixa. Sustos e lugares sinistros a gastam; alguns itens ajudam a recuperá-la.",
                 TutorialWhen.LowStat, "Sanity", 1f, 0.4f));
             return list;

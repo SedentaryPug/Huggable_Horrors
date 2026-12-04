@@ -243,7 +243,7 @@ namespace HorrorFPS
         }
 
         // ------------------------------------------------------------------ cutscene de finalização de teste (por reflexão)
-        static string BuildFinisherCutscene(GameObject monster, StalkerFinisher fin)
+        internal static string BuildFinisherCutscene(GameObject monster, StalkerFinisher fin)
         {
             Type seqType = FindType("HorrorFPS.CutsceneSequence");
             Type eventType = FindType("HorrorFPS.EventStep");

@@ -28,7 +28,7 @@ namespace HorrorFPS
         /// <summary>Giro (graus/s) a partir do qual o corpo parado toca o clipe de girar.</summary>
         const float TurnRateTrigger = 120f;
 
-        [MenuItem(HorrorFPSMenu.Animation + "Create Player Animator Controller", false, HorrorFPSMenu.AnimationOrder + 1)]
+        // Sem menu próprio: a janela Player > Player Builder monta o PlayerBody.controller com os clipes (BuildAt).
         public static void Run()
         {
             AnimationEditorUtil.EnsureFolder(AnimationEditorUtil.Dir);
@@ -92,9 +92,12 @@ namespace HorrorFPS
 
         public static AnimatorController Build() { return Build(null, 0f); }
 
-        public static AnimatorController Build(LocoClipSet clips, float crouchPosePhase)
+        public static AnimatorController Build(LocoClipSet clips, float crouchPosePhase) { return BuildAt(ControllerPath, clips, crouchPosePhase); }
+
+        /// <summary>Monta o controller do contrato (mesmas layers, estados e transições do PlayerBody.controller) em outro caminho. Usado pelos braços de primeira pessoa.</summary>
+        public static AnimatorController BuildAt(string path, LocoClipSet clips, float crouchPosePhase)
         {
-            AnimatorController c = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            AnimatorController c = AnimatorController.CreateAnimatorControllerAtPath(path);
             AddMissingParameters(c);
 
             bool withClips = clips != null && clips.Count > 0;

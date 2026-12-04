@@ -271,5 +271,98 @@ namespace HorrorFPS
         public const string KeyScroll = "Scroll";
         public const string KeyDpadUpDown = "D-pad cima/baixo";
         public const string KeyDpadLeftRight = "D-pad esq./dir.";
+
+        // Missões
+        public const string QuestAccepted = "Missão aceita: {0}";
+        public const string QuestReady = "Missão pronta para entregar: {0}";
+        public const string QuestCompleted = "Missão concluída: {0}";
+        public const string QuestFailed = "Missão falhou: {0}";
+        public const string QuestAbandoned = "Missão abandonada: {0}";
+        public const string QuestTurnInGoal = "volte para receber a recompensa";
+        public const string QuestDelivered = "Entregou {0}x {1} ({2}/{3})";
+
+        // Recompensas
+        public const string RewardReceived = "Recebeu: {0}";
+        public const string RewardSanity = "sanidade {0}";
+        public const string RewardSanityAll = "sanidade {0} (todos)";
+        public const string RewardHeal = "+{0} de vida";
+        public const string RewardAlreadyOwned = "{0} (você já tem)";
+        public const string RewardOnFloor = "{0} (no chão)";
+
+        // Memória dos NPCs
+        public const string MemoryAnnounce = "{0} vai se lembrar disso.";
+        public const string MemoryAnnounceEveryone = "Isso vai ser lembrado.";
+
+        // Comércio
+        public const string ShopOpenVerb = "Negociar";
+        public const string ShopClosed = "Fechado";
+        public const string ShopRefused = "{0} não quer negociar com você.";
+        public const string ShopBroken = "Esta oferta está mal configurada.";
+        public const string ShopLocked = "Ainda não disponível.";
+        public const string ShopSoldOut = "Esgotado.";
+        public const string ShopAlreadyOwned = "Você já tem {0}.";
+        public const string ShopMissing = "Falta: {0}.";
+        public const string ShopPaymentFailed = "O pagamento falhou.";
+        public const string ShopHealthTooLow = "Você precisa ficar com pelo menos {0} de vida.";
+        public const string ShopSanityTooLow = "Você precisa ficar com pelo menos {0} de sanidade.";
+        public const string ShopHealthName = "vida";
+        public const string ShopSanityName = "sanidade";
+        public const string ShopPriceHealth = "{0} de vida";
+        public const string ShopPriceSanity = "{0} de sanidade";
+        public const string ShopFree = "de graça";
+        public const string ShopOfferFallback = "Oferta";
+        public const string ShopExtraRecord = "um registro";
+        public const string ShopBarterTitle = "TROCA — {0}";
+        public const string ShopBuyTitle = "COMPRA — {0}";
+        public const string ShopDeliveryTitle = "COMPRADO — ABRA ESPAÇO";
+        public const string ShopBagLabel = "SUA MOCHILA";
+        public const string ShopGoodsLabel = "MERCADORIA DE {0}";
+        public const string ShopNothingForSale = "Nada à venda por enquanto.";
+        public const string ShopMoreOffers = "ofertas {0}–{1} de {2}  (role para ver as outras)";
+        public const string ShopAsksMore = "Está pedindo mais de você.";
+        public const string ShopAsksLess = "Está facilitando para você.";
+        public const string ShopStockLeft = "restam {0}";
+        public const string ShopReady = "pronto para efetivar";
+        public const string ShopWants = "Pede: {0}";
+        public const string ShopPriceLine = "Preço: {0}";
+        public const string ShopOfferContainer = "Bandeja de troca";
+        public const string ShopPickupContainer = "Retirada";
+        public const string ShopOfferTray = "Bandeja de troca";
+        public const string ShopOfferTrayHint = "Ponha aqui o que é pedido.\nNada sai daqui sem efetivar a troca.";
+        public const string ShopPickupTray = "Deixado para você";
+        public const string ShopPickupTrayHint = "Depois de efetivar a troca,\na mercadoria aparece aqui.";
+        public const string ShopBoughtTray = "Sua compra";
+        public const string ShopBoughtTrayHint = "Tudo guardado.";
+        public const string ShopPickAnOffer = "Escolha uma oferta à direita.";
+        public const string ShopInHand = "(na sua mão)";
+        public const string ShopConfirmBarter = "EFETIVAR TROCA";
+        public const string ShopSeparate = "Separar o pedido";
+        public const string ShopTakeAll = "PEGAR TUDO";
+        public const string ShopBarterDone = "Troca feita.";
+        public const string ShopStow = "Guardar na mochila";
+        public const string ShopOfferThis = "Pôr na bandeja de troca";
+        public const string ShopReturnItem = "Devolver à mochila";
+        public const string ShopUnequipped = "Desequipado para a troca: {0}.";
+        public const string ShopPickupOnlyOwn = "Aqui só fica o que foi deixado para você.";
+        public const string ShopYouReceive = "VOCÊ RECEBE";
+        public const string ShopPriceLabel = "PREÇO";
+        public const string ShopYouHave = "você tem {0}";
+        public const string ShopYourBalances = "Você tem —  {0}";
+        public const string ShopBuy = "COMPRAR";
+        public const string ShopConfirmBuy = "APERTE DE NOVO: PAGAR {0}";
+        public const string ShopBuyDone = "Comprado.";
+        public const string ShopBoughtNoRoom = "Não coube tudo: abra espaço na mochila.";
+        public const string ShopArrange = "ARRUMAR A COMPRA ({0})";
+        public const string ShopArrangeHint = "Arraste, gire e organize a mochila. Para abrir espaço, use \"Jogar fora\" no menu do item. O que ficar de fora cai no chão ao sair.";
+        public const string ShopBackToShop = "VOLTAR À LOJA";
+        public const string ShopLeave = "SAIR";
+        public const string ShopNoRoom = "Sem espaço para {0}.";
+        public const string ShopLeftOnFloor = "Ficou no chão: {0}.";
+
+        // pegar do chão (toque = atalho, segurar = mochila)
+        public const string PickupHoldHint = "segure para guardar direto na mochila";
+        public const string PickedToHotbar = "Pegou: {0}  (atalho {1})";
+        public const string PickedHotbarFull = "Atalhos cheios: {0} foi para a mochila";
+        public const string PickedToBag = "Na mochila: {0}";
     }
 }

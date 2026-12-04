@@ -54,6 +54,13 @@ namespace HorrorFPS
                 : PlayerJoinBehavior.JoinPlayersManually;
             manager.splitScreen = true;
             if (playerPrefab != null) manager.playerPrefab = playerPrefab;
+            if (manager.playerPrefab == null && !CharacterManager.Enabled)
+            {
+                // sem prefab o PlayerInputManager gera erro a cada botão apertado: fecha a entrada e avisa uma vez só
+                Debug.LogError("[Players] 'Player Prefab' vazio em " + name + ": ninguém consegue entrar. Rode Tools > Horror FPS > Player > " +
+                               "Player Builder (ele liga o prefab aqui) ou arraste o prefab do jogador para o campo.", this);
+                manager.DisableJoining();
+            }
             manager.onPlayerJoined += OnPlayerJoined;
             manager.onPlayerLeft += OnPlayerLeft;
         }

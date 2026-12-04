@@ -16,7 +16,7 @@ namespace HorrorFPS
             return AssetDatabase.LoadAssetAtPath<ObjectiveCatalog>(AssetDatabase.GUIDToAssetPath(guids[0]));
         }
 
-        static ObjectiveCatalog FindOrCreate(out bool created)
+        public static ObjectiveCatalog FindOrCreate(out bool created)
         {
             ObjectiveCatalog c = Find();
             created = c == null;

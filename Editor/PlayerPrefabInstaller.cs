@@ -14,8 +14,8 @@ namespace HorrorFPS.ItemsEditor
     /// </summary>
     public static class PlayerPrefabInstaller
     {
-        [MenuItem(HorrorFPSMenu.Player + "Add Item, Sanity and Body Modules To Player Prefab", false, HorrorFPSMenu.PlayerOrder + 1)]
-        static void Menu()
+        // Sem menu próprio: a janela Player > Player Builder instala os módulos (InstallInto). Mantido para quem chamar por código.
+        internal static void Menu()
         {
             List<string> paths = FromSelection();
             if (paths.Count == 0) paths = FromProject();

@@ -1,5 +1,7 @@
 # Horror FPS Framework — Locomoção Humanoid com clipes do Mixamo (Y Bot)
 
+> **Atualização:** os menus de setup citados neste doc foram trocados pela janela **Tools ▸ Horror FPS ▸ Player ▸ Player Builder (corpo + braços + clipes)**, que gera o prefab completo. Veja `HorrorFPS-PlayerBuilder.md` (seção 4 traduz cada menu antigo).
+
 Como pôr o **Y Bot** (ou outro modelo do Mixamo) no corpo do jogador com a **locomoção simples**: parado, andar, correr, agachar (frente/esquerda/direita), girar parado, parada depois de correr, pulo, queda, pouso e escada. O corpo é **Humanoid** (dá IK de pés, mãos e olhar), o **dono vê torso, braços e pernas** (sem a cabeça) e os **outros jogadores veem o corpo inteiro**. Complementa `HorrorFPS-Animacao-Corpo.md` (que explica o módulo todo).
 
 > **Aviso:** escrito **sem compilar** e sem abrir o Unity. As checagens foram estáticas (referências, chaves, formato). Espere uma rodada de ajuste fino ao testar (seção 9). Se algo não compilar ou não animar, mande a mensagem do Console.

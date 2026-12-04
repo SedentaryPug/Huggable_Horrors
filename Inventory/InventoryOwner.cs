@@ -289,6 +289,10 @@ namespace HorrorFPS
             return list;
         }
 
+        const string TrayId = "tray";
+        /// <summary>Prefixo dos contêineres de passagem criados pelas lojas.</summary>
+        public const string ShopContainerPrefix = "loja_";
+
         /// <summary>
         /// Bandeja de remanejo do jogador: lista ilimitada onde o inventário deixa peças soltas enquanto você reorganiza a mochila.
         /// Não entra em coleta automática (ManualOnly) e é esvaziada ao fechar a tela (FlushManualContainers).
@@ -298,15 +302,26 @@ namespace HorrorFPS
             for (int i = 0; i < containers.Count; i++)
             {
                 ListContainer found = containers[i] as ListContainer;
-                if (found != null && found.ManualOnly) return found;
+                if (found != null && found.ManualOnly && found.ContainerId == TrayId) return found;
             }
+            return EnsureManualContainer(TrayId, "Bandeja");
+        }
+
+        /// <summary>
+        /// Lista ilimitada de passagem do jogador (bandeja, mesa de troca, retirada de compra): não entra em coleta automática
+        /// e é esvaziada quando a tela fecha ou o jogo salva. Cria na primeira vez.
+        /// </summary>
+        public ListContainer EnsureManualContainer(string id, string label)
+        {
+            ListContainer existing = GetContainer(id) as ListContainer;
+            if (existing != null) return existing;
             if (!CanCreateTab()) return null;
 
-            GameObject go = new GameObject("[Bandeja]");
+            GameObject go = new GameObject("[" + label + "]");
             go.transform.SetParent(transform, false);
             ListContainer list = go.AddComponent<ListContainer>();
-            list.ContainerId = "tray";
-            list.DisplayName = "Bandeja";
+            list.ContainerId = id;
+            list.DisplayName = label;
             list.Tab = InventoryTab.Bag;
             list.Unlimited = true;
             list.ManualOnly = true;
@@ -455,6 +470,26 @@ namespace HorrorFPS
                 ItemEvents.RaisePicked(this, inst);
             }
             return Mathf.Min(added, total);
+        }
+
+        /// <summary>Avisa que um item passou a ser deste dono sem entrar por AddItem/AddInstance (ex.: o que um NPC deixa numa troca).</summary>
+        public void NotifyAcquired(ItemInstance item)
+        {
+            if (item == null) return;
+            Action<ItemInstance> h = Picked; if (h != null) h(item);
+            ItemEvents.RaisePicked(this, item);
+        }
+
+        /// <summary>
+        /// Guarda um item que já é deste dono (numa bandeja, numa retirada) no melhor lugar: a aba dele ou um contêiner onde caiba.
+        /// Falso se não coube: o item fica onde estava. Não dispara os avisos de item pego.
+        /// </summary>
+        public bool StowItem(ItemInstance item)
+        {
+            if (item == null || item.data == null || item.data.IsCarryOnly) return false;
+            if (item.data.IsSpecialTab) EnsureTabContainer(item.data.ResolvedTab);
+            ItemContainer dest = FindAutoDestination(item);
+            return dest != null && ItemTransfer.Ok(ItemTransfer.Move(item, dest));
         }
 
         /// <summary>Tira 'count' unidades (de qualquer contêiner). Devolve quantas saíram.</summary>
@@ -1209,12 +1244,16 @@ namespace HorrorFPS
             restoring = true;
             for (int i = 0; i < s.containerIds.Length && i < s.containerStates.Length; i++)
             {
-                ItemContainer c = GetContainer(s.containerIds[i]);
+                string id = s.containerIds[i];
+                ItemContainer c = GetContainer(id);
+                // salvou com algo numa bandeja que ainda não existe nesta sessão: recria para o item não se perder
+                if (c == null && (id == TrayId || id.StartsWith(ShopContainerPrefix, StringComparison.Ordinal))) c = EnsureManualContainer(id, "Bandeja");
                 if (c != null) c.RestoreState(s.containerStates[i]);
             }
             restoring = false;
             for (int i = 0; i < overflowBuffer.Count; i++) RelocateOverflow(overflowBuffer[i]);
             overflowBuffer.Clear();
+            FlushManualContainers();            // o que estava numa bandeja volta para a mochila
             ApplyEquipment(s);
             Action<InventoryOwner> h = Restored; if (h != null) h(this);
             Action<InventoryOwner> ch = Changed; if (ch != null) ch(this);

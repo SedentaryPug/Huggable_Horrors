@@ -121,9 +121,10 @@ namespace HorrorFPS
         void OnPicked(ItemInstance it) { Notify("Pegou: " + it.GetName(this)); }
         void OnDropped(ItemInstance it) { Notify("Jogou fora: " + it.GetName(this)); }
 
-        /// <summary>Mensagem curta na parte de baixo da tela do jogador.</summary>
+        /// <summary>Mensagem curta na parte de baixo da tela do jogador (com o inventário aberto, também por cima da janela).</summary>
         public void Notify(string text, float seconds = 2.6f)
         {
+            if (screen != null && screen.IsOpen && screen.Mode == null) screen.ShowMessage(text, seconds);     // as lojas cuidam das próprias mensagens
             if (message == null) return;
             message.text = text;
             messageTime = Time.unscaledTime + seconds;

@@ -40,11 +40,28 @@ namespace HorrorFPS
         readonly Text[] slotCounts = new Text[Hotbar.MaxSlots];
 
         // ------------------------------------------------------------------ montagem
-        void BuildWindow()
+        void CreateDim()
         {
             Image dim = InvUI.Img(layer, "dim", new Color(0f, 0f, 0f, 0.55f));
             InvUI.Stretch(dim.rectTransform);
             dimObject = dim.gameObject;
+        }
+
+        /// <summary>A moldura da janela (winW x winH), centrada e reduzida se não couber na tela do jogador.</summary>
+        void CreateWindowFrame()
+        {
+            window = InvUI.Rect(layer, "Window");
+            InvUI.Center(window, winW, winH);
+            float s = Mathf.Min(1f, (overlay.LogicalSize.x - 16f) / winW, (overlay.LogicalSize.y - 16f) / winH);
+            window.localScale = new Vector3(s, s, 1f);
+            Image bg = InvUI.Img(window, "bg", InvUI.Panel);
+            InvUI.Stretch(bg.rectTransform);
+        }
+
+        void BuildWindow()
+        {
+            if (mode != null) { BuildModeWindow(); return; }
+            CreateDim();
 
             bool solo = other == null;
             BuildTabList();
@@ -66,12 +83,7 @@ namespace HorrorFPS
             }
             else { winW = PairW; winH = PairH; trayColW = 0f; }
 
-            window = InvUI.Rect(layer, "Window");
-            InvUI.Center(window, winW, winH);
-            float s = Mathf.Min(1f, (overlay.LogicalSize.x - 16f) / winW, (overlay.LogicalSize.y - 16f) / winH);
-            window.localScale = new Vector3(s, s, 1f);
-            Image bg = InvUI.Img(window, "bg", InvUI.Panel);
-            InvUI.Stretch(bg.rectTransform);
+            CreateWindowFrame();
 
             // sem o texto "INVENTÁRIO": só o nome do outro inventário (baú, NPC...) quando há um aberto
             titleText = null;
@@ -168,6 +180,7 @@ namespace HorrorFPS
             tabRects.Clear(); tabBacks.Clear(); tabTexts.Clear();
             DestroyGhost();
             DestroyFx();
+            DestroyMessage();
             if (window != null) Destroy(window.gameObject);
             if (popupLayer != null) Destroy(popupLayer.gameObject);
             if (dimObject != null) Destroy(dimObject);
@@ -188,6 +201,7 @@ namespace HorrorFPS
             RefreshSlots();
             handsDirty = true;          // nome / pilha do item na mão podem ter mudado
             UpdateTabBar();
+            if (mode != null && open) mode.Refresh();
         }
 
         void RefreshSlots()
@@ -402,6 +416,7 @@ namespace HorrorFPS
         // ------------------------------------------------------------------ menu de contexto
         void OpenMenu(ItemInstance item)
         {
+            if (mode != null) { OpenModeMenu(item); return; }
             List<ItemMenu.Entry> e = new List<ItemMenu.Entry>();
             bool mine = item.container != null && item.container.Owner == owner;
             ItemViewContext view = ItemViewContext.For(item, this);

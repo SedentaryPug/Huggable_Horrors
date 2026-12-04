@@ -90,6 +90,7 @@ namespace HorrorFPS.ItemsEditor
             if (HasStyleSection(kind))
             {
                 h += line;                                         // subtítulo "Estilos de uso"
+                if (CanAddButtStroke(property, kind)) h += line;   // botão "Adicionar coronhada"
                 h += Heights(property, Styles);
             }
             return h;
@@ -149,9 +150,37 @@ namespace HorrorFPS.ItemsEditor
             if (HasStyleSection(kind))
             {
                 r = Section(r, "Estilos de uso (V / segurar R): ex. espingarda vira coronhada");
+                if (CanAddButtStroke(property, kind))
+                {
+                    if (GUI.Button(r, new GUIContent("Adicionar coronhada", "Cria o estilo de golpe nesta arma sem mudar os outros valores dela.")))
+                        AddButtStroke(property);
+                    r.y += line + Pad;
+                }
                 r = Fields(r, property, Styles);
             }
             EditorGUI.EndProperty();
+        }
+
+        /// <summary>Arma de fogo ainda sem nenhum estilo: dá para criar a coronhada com um clique.</summary>
+        static bool CanAddButtStroke(SerializedProperty p, EquipKind kind)
+        {
+            if (kind != EquipKind.Firearm) return false;
+            SerializedProperty s = p.FindPropertyRelative("styles");
+            return s != null && s.arraySize == 0;
+        }
+
+        static void AddButtStroke(SerializedProperty property)
+        {
+            Object[] targets = property.serializedObject.targetObjects;
+            property.serializedObject.ApplyModifiedProperties();
+            Undo.RecordObjects(targets, "Adicionar coronhada");
+            for (int t = 0; t < targets.Length; t++)
+            {
+                ItemData d = targets[t] as ItemData;
+                if (EquipPresets.AddButtStroke(d)) EditorUtility.SetDirty(d);
+            }
+            property.serializedObject.Update();
+            GUI.changed = true;
         }
 
         static Rect Section(Rect r, string title)

@@ -234,8 +234,9 @@ namespace HorrorFPS
             for (int i = i0; i < d.Length; i++)
             {
                 float t = (i - i0) / (float)Rate;
-                float env = Mathf.Exp(-t / tau) * Mathf.Clamp01(t / 0.004f);
-                if (env < 0.0008f) break;
+                float fade = Mathf.Exp(-t / tau);
+                if (fade < 0.0008f) break;              // pela queda: o ataque começa em zero
+                float env = fade * Mathf.Clamp01(t / 0.004f);
                 float f = Mathf.Lerp(f0, f1, 1f - Mathf.Exp(-t / (tau * 1.5f)));
                 phase += 2f * Mathf.PI * f / Rate;
                 d[i] += (Mathf.Sin(phase) + 0.28f * Mathf.Sin(phase * 2f)) * env * amp;
@@ -296,8 +297,9 @@ namespace HorrorFPS
             for (int i = i0; i < d.Length; i++)
             {
                 float t = (i - i0) / (float)Rate;
-                float env = Mathf.Exp(-t / 0.045f) * Mathf.Clamp01(t / 0.002f);
-                if (env < 0.001f) break;
+                float fade = Mathf.Exp(-t / 0.045f);
+                if (fade < 0.001f) break;
+                float env = fade * Mathf.Clamp01(t / 0.002f);
                 lp += 0.12f * ((float)(r.NextDouble() * 2.0 - 1.0) - lp);
                 d[i] += (Mathf.Sin(2f * Mathf.PI * 130f * t) * 0.8f + Mathf.Sin(2f * Mathf.PI * 210f * t) * 0.3f + lp * 0.9f) * env * amp;
             }

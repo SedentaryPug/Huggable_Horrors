@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// </summary>
     public static class FirstPersonArmsSetup
     {
-        [MenuItem(HorrorFPSMenu.Animation + "Setup Selected Model As First Person Arms", false, HorrorFPSMenu.AnimationOrder + 5)]
+        // Sem menu próprio: a janela Player > Player Builder instala os braços (Setup).
         public static void Run()
         {
             GameObject sel = Selection.activeGameObject;
@@ -28,9 +28,9 @@ namespace HorrorFPS
             }
 
             bool isAsset = EditorUtility.IsPersistent(sel);
-            if (isAsset && sel.GetComponentInChildren<PlayerContext>(true) != null)
+            if (sel.GetComponentInChildren<PlayerContext>(true) != null || (!isAsset && sel.GetComponent<PlayerContext>() != null))
             {
-                EditorUtility.DisplayDialog("Isso é o prefab do jogador", "Selecione o MODELO dos braços (FBX/prefab sem PlayerContext), não o jogador.", "OK");
+                EditorUtility.DisplayDialog("Isso é o prefab do jogador", "Selecione o MODELO dos braços (o FBX na janela Project), não o jogador. O menu acha o prefab do jogador sozinho.", "OK");
                 return;
             }
 
@@ -64,7 +64,8 @@ namespace HorrorFPS
             AnimationEditorUtil.WithPlayer(delegate (GameObject player) { Setup(player, payload, isAsset); }, true);
         }
 
-        static void Setup(GameObject player, GameObject payload, bool isAsset)
+        /// <summary>Instala os braços no jogador (sem perguntas). Devolve o FirstPersonArms instalado, ou null se algo impediu.</summary>
+        internal static FirstPersonArms Setup(GameObject player, GameObject payload, bool isAsset)
         {
             AnimationEditorUtil.InstallCore(player);
 
@@ -72,7 +73,7 @@ namespace HorrorFPS
             if (cam == null)
             {
                 Debug.LogError("[Anim] O jogador '" + player.name + "' não tem câmera: os braços de primeira pessoa ficam presos a ela.");
-                return;
+                return null;
             }
 
             GameObject arms;
@@ -84,7 +85,7 @@ namespace HorrorFPS
                 if (arms == null)
                 {
                     Debug.LogError("[Anim] Não consegui instanciar '" + payload.name + "' dentro da câmera do jogador.");
-                    return;
+                    return null;
                 }
             }
             else
@@ -93,7 +94,7 @@ namespace HorrorFPS
                 if (!arms.transform.IsChildOf(cam.transform))
                 {
                     Debug.LogError("[Anim] '" + payload.name + "' não está dentro da câmera do jogador. Arraste-o para dentro da câmera e rode de novo.");
-                    return;
+                    return null;
                 }
             }
 
@@ -113,8 +114,9 @@ namespace HorrorFPS
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             bool human = anim.avatar != null && anim.avatar.isValid && anim.avatar.isHuman;
-            if (!human)
-                Debug.LogWarning("[Anim] Os braços '" + arms.name + "' não têm avatar Humanoid válido: os ossos serão procurados pelo nome (padrão do Mixamo) e os dedos não fecham.");
+            bool generic = anim.avatar != null && anim.avatar.isValid && !anim.avatar.isHuman;
+            if (!human && !generic)
+                Debug.LogWarning("[Anim] Os braços '" + arms.name + "' não têm avatar válido (nem Humanoid nem Generic): os ossos serão procurados pelo nome (padrão do Mixamo) e o controller não anima.");
 
             // modelo "só de braços" tirado de um corpo inteiro (ex.: Y Bot): as juntas do tronco, pernas e pescoço ficariam flutuando embaixo da câmera
             Transform[] roots = ArmRoots(arms);
@@ -123,6 +125,14 @@ namespace HorrorFPS
 
             FirstPersonArms fp = AnimationEditorUtil.GetOrAdd<FirstPersonArms>(arms);
             fp.animator = anim;
+
+            // Animator Controller dos braços: mesmo contrato do corpo, com clipes provisórios (Animation > Create First Person Arms Animator Controller)
+            if (anim.runtimeAnimatorController == null)
+            {
+                UnityEditor.Animations.AnimatorController ac = FirstPersonArmsControllerBuilder.Create(false, human);
+                if (ac != null && FirstPersonArmsControllerBuilder.Assign(fp, ac))
+                    Debug.Log("[Anim] Animator dos braços ligado a " + FirstPersonArmsControllerBuilder.ControllerPath + " (segue os parâmetros e gatilhos do corpo).");
+            }
 
             // posição inicial: ombros perto de 'shoulderOffset' (o Start refaz com os ossos do avatar)
             Vector3 shoulders;
@@ -159,6 +169,7 @@ namespace HorrorFPS
             Debug.Log("[Anim] Braços de primeira pessoa '" + arms.name + "' instalados na câmera '" + cam.name + "' (" + count + " renderer(s), região FirstPerson, sem sombra). " +
                       "Body Visibility = Arms Only: você vê só os braços; os outros jogadores veem o corpo inteiro. Dê Play com 2 jogadores." +
                       (hasBody ? "" : " ATENÇÃO: o jogador não tem corpo ativo (Animation > Setup Selected Model As Player Body ou Add Animation Rig): os outros jogadores não vão ver nada."));
+            return fp;
         }
 
         static Camera PlayerCamera(GameObject player)

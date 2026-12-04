@@ -163,6 +163,7 @@ namespace HorrorFPS
             CancelPress();
             mouseDragging = false;
             ClearHold();
+            if (mode != null) CloseMode(mode);      // loja etc.: devolve o que está nas bandejas dela antes da limpeza geral
             if (owner != null) { owner.FlushManualContainers(true); owner.EnforceSizes(); }    // peças soltas na bandeja são jogadas no chão ao fechar
             menu.CloseAll();
             if (inspect != null) inspect.Close();
@@ -173,9 +174,12 @@ namespace HorrorFPS
                 subscribed = false;
             }
             DestroyWindow();
+            messageUntil = 0f;                      // o aviso desta vez não volta quando a tela abrir de novo
             ReleasePointer();
             FrameworkBridge.UnlockControls(player);
             other = null;
+            mode = null;
+            relayout = false;
         }
 
         void ReleasePointer()
@@ -193,6 +197,7 @@ namespace HorrorFPS
         void LateUpdate()
         {
             if (!open || input == null || input.Paused) return;
+            TickMessage();
             if (RealPointer)
             {
                 // o ponteiro do mouse NUNCA é arrastado pelo teclado/analógico: com o cursor virtual valendo ele só fica escondido
@@ -219,6 +224,11 @@ namespace HorrorFPS
         /// <summary>Mensagem curta na tela do jogador.</summary>
         public void Notify(string text)
         {
+            if (open)
+            {
+                if (mode == null || !mode.ShowMessage(text)) ShowMessage(text);     // a faixa do HUD fica escondida com a tela aberta
+                return;
+            }
             if (hud != null) hud.Notify(text);
         }
 
@@ -325,6 +335,11 @@ namespace HorrorFPS
 
         void HandleOpen(float dt)
         {
+            if (mode != null)
+            {
+                if (mode.ShouldClose) { Close(); return; }
+                if (relayout) Relayout();
+            }
             MoveCursor(dt);
             UpdateCursorVisual();
             TickFx(dt);
@@ -339,7 +354,7 @@ namespace HorrorFPS
             }
 
             // J: com a janela aberta vai para os Registros; já estando neles, fecha
-            if (ItemInput.Pressed(input.Objectives) && held == null && !HidingSpot.IsHidden(player))
+            if (mode == null && ItemInput.Pressed(input.Objectives) && held == null && !HidingSpot.IsHidden(player))
             {
                 if (activeTab == InventoryTab.Records) Close();
                 else if (tabList.Contains(InventoryTab.Records)) SwitchTab(InventoryTab.Records);
@@ -351,7 +366,8 @@ namespace HorrorFPS
 
             if (ItemInput.Pressed(input.Toggle) || ItemInput.Pressed(input.ToggleBag) || ItemInput.Pressed(input.Cancel))
             {
-                if (held != null) ReturnHeld(); else Close();
+                if (held != null) ReturnHeld();
+                else if (mode == null || !ItemInput.Pressed(input.Cancel) || !mode.Back()) Close();
                 return;
             }
 
@@ -394,10 +410,12 @@ namespace HorrorFPS
                 if (views[i] == hv) views[i].UpdateHover(cursor, held, heldRot);
                 else views[i].ClearHover();
             }
-            UpdateInfo(held != null ? held : (hoverItem != null ? hoverItem : HandItemAt(cursor)));     // sobre um quadro de mão: o item daquela mão
+            ItemInstance info = held != null ? held : (hoverItem != null ? hoverItem : HandItemAt(cursor));     // sobre um quadro de mão: o item daquela mão
+            if (mode == null || !mode.WriteInfo(info, hv)) UpdateInfo(info);
             UpdateGhost();
             UpdateSlotHover(slot);
             if (tray != null) tray.Tick(dt);
+            if (mode != null) mode.Tick(dt);
 
             // rolar listas
             scrollCooldown -= dt;
@@ -425,7 +443,7 @@ namespace HorrorFPS
             }
 
             // organizar: a grade sob o cursor (ou a mochila, se o cursor não está numa grade)
-            if (held == null && ItemInput.Pressed(input.Organize))
+            if (held == null && ItemInput.Pressed(input.Organize) && (mode == null || mode.ShowsInventory))
             {
                 GridContainer grid = hv != null ? hv.Container as GridContainer : null;
                 if (grid == null && owner != null) grid = owner.FirstGrid();
@@ -442,7 +460,12 @@ namespace HorrorFPS
 
             // botão de pegar (clique, Enter, A): toque rápido = menu do item • segurar (ou mover com ele apertado) = arrastar
             bool consumed = false;
-            if ((select || ItemInput.Pressed(input.MenuPick)) && held == null && slot >= 0 && hotbar != null && hotbar.GetItem(slot) != null)
+            if (mode != null && (select || ItemInput.Pressed(input.MenuPick)) && held == null && mode.Click(hv, cursor))
+            {
+                if (!open) return;          // o modo fechou a tela
+                consumed = true;
+            }
+            else if ((select || ItemInput.Pressed(input.MenuPick)) && held == null && slot >= 0 && hotbar != null && hotbar.GetItem(slot) != null)
             {
                 // clicar num item da coluna de atalhos tira o atalho dele
                 ItemInstance cleared = hotbar.GetItem(slot);
@@ -675,6 +698,7 @@ namespace HorrorFPS
             ItemInstance it = held;
             int rot = heldRot;
             int stackBefore = it.stack;
+            if (!ModeAllowsDrop(hv)) return;
             FxCapture(hv);
             TransferResult r = hv.DropOne(it, heldRot, cursor);
             if (ItemTransfer.Ok(r))
@@ -777,10 +801,12 @@ namespace HorrorFPS
                 return;
             }
             if (hv == null) return;       // clicou fora: continua com o item na mão
+            if (!ModeAllowsDrop(hv)) return;
 
             // item de aba especial solto na mochila: vai para a aba dele (Chaves, Registros, Mapa), que não ocupa espaço
             ItemContainer hc = hv.Container;
-            if (hc != null && hc.Owner == owner && hc.Tab == InventoryTab.Bag && it.data.ResolvedTab != InventoryTab.Bag)
+            if (hc != null && hc.Owner == owner && hc.Tab == InventoryTab.Bag && it.data.ResolvedTab != InventoryTab.Bag
+                && !(mode != null && hc.ManualOnly))        // numa bandeja de loja a chave fica onde foi posta
             {
                 ItemContainer tabC = owner.FindTabContainer(it.data.ResolvedTab);
                 if (tabC != null)

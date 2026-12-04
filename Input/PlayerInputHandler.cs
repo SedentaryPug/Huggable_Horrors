@@ -42,6 +42,9 @@ namespace HorrorFPS
 
         bool Active { get { return EnsureInit() && GameplayEnabled && !ExternallyLocked; } }
 
+        /// <summary>Falso com o gameplay desligado ou travado (pausa, menu, cutscene): os botões "soltos" assim não contam.</summary>
+        public bool IsActive { get { return Active; } }
+
         bool EnsureInit()
         {
             if (initialized) return map != null;

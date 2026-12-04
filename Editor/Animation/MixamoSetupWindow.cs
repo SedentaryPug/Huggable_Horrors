@@ -27,7 +27,7 @@ namespace HorrorFPS
         LocoClipSet set;
         readonly List<string> notes = new List<string>();
 
-        [MenuItem(HorrorFPSMenu.Animation + "Mixamo: Humanoid + Locomotion Controller", false, HorrorFPSMenu.AnimationOrder + 3)]
+        // Sem menu próprio: a janela Player > Player Builder prepara os clipes e monta o controller. A janela fica para ajuste fino por código.
         public static void Open()
         {
             MixamoSetupWindow w = GetWindow<MixamoSetupWindow>(false, "Mixamo Locomotion", true);

@@ -52,12 +52,14 @@ Como funciona: se a lanterna acesa do jogador está dentro do cone de visão do 
 
 Em código: `EquipmentController.TryGetBeam(player, out EquipmentController.BeamInfo b)` devolve origem, direção, alcance, abertura do cone e intensidade da lanterna acesa.
 
-## 3. Mira só com as duas mãos
+## 3. Mira só com as duas mãos, segurando o botão de focar
 
-- A ação `Aim` (Q / Select) foi removida.
-- Arma de fogo nas **duas mãos** (G): mira sozinha (zoom `aimFov`, dispersão `aimSpreadMultiplier`, arma no centro). Em **uma mão**: sem zoom.
-- A mira na tela (`EquipmentHUD`) aparece com a arma em uma ou duas mãos; o modo *Só mirando* passa a ser "só com as duas mãos".
-- Tutoriais: o texto da dica de arma de fogo já explica; `{Aim}` mostra o botão do G e `{Flashlight}` o botão da mão direita (compatibilidade).
+- Arma de fogo nas **duas mãos** (G): **segurar** o botão direito do mouse / LT foca (zoom `aimFov`, dispersão `aimSpreadMultiplier`, arma no centro); **atirar** é o botão esquerdo / RT, não importa em qual mão a arma estava (`ItemInput.Aim` / `ItemInput.Fire`).
+- Soltar o botão de focar sai da mira. Dá para atirar sem focar (sem zoom, dispersão maior).
+- Em **uma mão**: sem zoom; o botão daquela mão atira.
+- Arma branca e arremessável nas duas mãos continuam usando qualquer um dos dois botões.
+- A mira na tela (`EquipmentHUD`) aparece com a arma em uma ou duas mãos; o modo *Só mirando* é "só enquanto foca".
+- Tutoriais: `{Aim}` mostra o botão de focar, `{Fire}` o de atirar e `{Flashlight}` o botão da mão direita (compatibilidade).
 - Se você quiser que a mira exija também ficar parado ou fora da corrida, dá para somar em `EquipmentController.TickAim`.
 
 ## 4. Modo deus (só Editor e Development Build)
@@ -79,7 +81,7 @@ Limites: não é um modo fantasma (sem voar nem atravessar parede); não trava a
 ## 5. Para testar
 
 1. Lanterna: equipe pelo atalho, clique esquerdo (mão esquerda), veja a luz só ligar ao clicar de novo; troque de mão pelo menu do inventário; segure uma arma de duas mãos na outra mão (G) e veja a lanterna sumir e voltar.
-2. Mira: pistola numa mão (sem zoom), G (zoom e mira fechada), G de novo (volta).
+2. Mira: pistola numa mão (sem zoom), G (duas mãos, sem zoom), segurar o botão direito (zoom e mira fechada) e atirar com o esquerdo, soltar o direito (sai da mira), G de novo (volta).
 3. Feixe: na cena `Test_Stalker`, marque `Detects Flashlight Beam` no perfil do monstro, acenda a lanterna a ~30 m dele em campo aberto, de frente para ele (o F8 mostra o cone), e depois de costas / atrás de uma parede (não deve notar).
 4. Modo deus: F1 e deixe o monstro chegar perto (não deve reagir nem ferir); F4 e corra; F5 e atire sem recarregar.
 

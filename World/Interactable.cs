@@ -31,6 +31,8 @@ namespace HorrorFPS
         public bool blocked;
         /// <summary>Apenas uma dica de texto, sem botão.</summary>
         public bool hintOnly;
+        /// <summary>Segunda linha, em letra menor: o que acontece se SEGURAR o botão. Vazio = sem segunda linha.</summary>
+        public string holdHint;
     }
 
     /// <summary>
@@ -92,6 +94,18 @@ namespace HorrorFPS
 
         public abstract void Interact(PlayerContext player);
 
+        /// <summary>
+        /// Ação alternativa por SEGURAR o botão: quantos segundos (0 = não tem). Com ela, Interact passa a disparar quando o botão é
+        /// SOLTO antes desse tempo, e InteractAlternate quando o tempo se completa. Só vale com 'Hold Duration' igual a 0.
+        /// </summary>
+        public virtual float AlternateHoldSeconds(PlayerContext player) { return 0f; }
+
+        /// <summary>O botão ficou apertado por AlternateHoldSeconds.</summary>
+        public virtual void InteractAlternate(PlayerContext player) { Interact(player); }
+
+        /// <summary>Texto da segunda linha da dica, explicando o que segurar faz.</summary>
+        public virtual string GetAlternateHint(PlayerContext player) { return null; }
+
         /// <summary>O jogador apertou o botão, mas CanInteract é falso (bom lugar para tocar o som de "trancado").</summary>
         public virtual void OnInteractBlocked(PlayerContext player) { }
 
@@ -111,6 +125,7 @@ namespace HorrorFPS
             p.iconKind = iconKind;
             p.blocked = !can;
             p.progress = -1f;
+            p.holdHint = can && holdDuration <= 0f && AlternateHoldSeconds(player) > 0f ? GetAlternateHint(player) : null;
             switch (promptMode)
             {
                 case PromptModeOverride.ButtonPrompt: p.mode = PromptMode.ButtonPrompt; break;

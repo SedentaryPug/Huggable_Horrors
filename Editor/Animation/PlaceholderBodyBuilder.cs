@@ -12,13 +12,13 @@ namespace HorrorFPS
     /// </summary>
     public static class PlaceholderBodyBuilder
     {
-        [MenuItem(HorrorFPSMenu.Animation + "Add Animation Rig To Player Prefab (placeholder body)", false, HorrorFPSMenu.AnimationOrder + 0)]
+        // Sem menu próprio: a janela Player > Player Builder usa o boneco de teste quando não há modelo de corpo.
         public static void Run()
         {
             AnimationEditorUtil.WithPlayer(Build);
         }
 
-        static void Build(GameObject playerGo)
+        internal static void Build(GameObject playerGo)
         {
             AnimationEditorUtil.InstallCore(playerGo);
 

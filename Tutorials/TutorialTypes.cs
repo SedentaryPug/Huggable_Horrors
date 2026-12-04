@@ -46,7 +46,7 @@ namespace HorrorFPS
     /// Uma dica de tutorial: aparece na tela UMA vez para cada jogador, explicando como executar uma ação, e fica sempre
     /// consultável em Pausa > Como jogar. No texto, {Nome} vira o botão do jogador no dispositivo que ele está usando
     /// (ex.: "Aperte {Jump} para pular" mostra "Espaço" no teclado e "A" no controle). Nomes: Move, Look, Jump, Sprint, Crouch,
-    /// Interact, Grab, GrabDistance, Pause, Inventory, Objectives, Reload, Flashlight, Aim, HoldBreath, TwoHand, Inspect,
+    /// Interact, Grab, GrabDistance, Pause, Inventory, Objectives, Reload, Flashlight, Aim, Fire, HoldBreath, TwoHand, Inspect,
     /// HandLeft, HandRight, Hotbar.
     /// </summary>
     [Serializable]

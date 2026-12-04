@@ -22,6 +22,12 @@ namespace HorrorFPS
     /// </summary>
     public enum ItemDuplicateRule { Auto = 0, Allow = 1, Forbid = 2 }
 
+    /// <summary>
+    /// Se o item ganha um atalho ao ser pego do chão com um toque (segurar o botão guarda sem atalho). Auto: o que se usa pela barra
+    /// (equipáveis e itens da Mochila com ação). Sempre e Nunca forçam a regra.
+    /// </summary>
+    public enum PickupHotbarRule { Auto = 0, Always = 1, Never = 2 }
+
     public static class InventoryTabs
     {
         public static string Label(InventoryTab t)

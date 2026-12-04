@@ -80,6 +80,7 @@ namespace HorrorFPS
         {
             value = null;
             if (token == "name") { value = speakerName ?? ""; return true; }
+            if (token == "coins") { value = Wallet.Get(ctx != null ? ctx.Player : null).ToString(); return true; }
             int colon = token.IndexOf(':');
             if (colon < 0) return false;
             string kind = token.Substring(0, colon);
@@ -88,6 +89,11 @@ namespace HorrorFPS
             {
                 string s = DialogueBridge.GetString(arg);
                 value = !string.IsNullOrEmpty(s) ? s : DialogueBridge.GetInt(arg).ToString();
+                return true;
+            }
+            if (kind == "coins")
+            {
+                value = Wallet.Get(ctx != null ? ctx.Player : null, arg).ToString();
                 return true;
             }
             if (kind == "count")

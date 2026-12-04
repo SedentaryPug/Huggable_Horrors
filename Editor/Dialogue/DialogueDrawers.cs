@@ -144,6 +144,12 @@ namespace HorrorFPS
                 case DialogueConditionKind.Chance: return new string[] { "number", "Chance (%)" };
                 case DialogueConditionKind.PlayerCount: return new string[] { "compare", "Comparar", "number", "Jogadores" };
                 case DialogueConditionKind.Custom: return new string[] { "key", "Id registrado", "text", "Argumento" };
+                case DialogueConditionKind.QuestState: return new string[] { "key", "Id da missão", "questState", "Estado" };
+                case DialogueConditionKind.QuestCanStart: return new string[] { "key", "Id da missão" };
+                case DialogueConditionKind.QuestCanDeliver: return new string[] { "key", "Id da missão" };
+                case DialogueConditionKind.Remembers: return new string[] { "key", "Id da ação", "text", "NPC (vazio = quem fala)", "byThisPlayer", "Só deste jogador" };
+                case DialogueConditionKind.Impression: return new string[] { "key", "NPC (vazio = quem fala)", "compare", "Comparar", "number", "Impressão", "byThisPlayer", "Só deste jogador" };
+                case DialogueConditionKind.Coins: return new string[] { "key", "Moeda (vazio = moedas)", "compare", "Comparar", "number", "Quantidade" };
             }
             return new string[0];   // NodeVisited: menu de nós, desenhado à parte
         }
@@ -208,6 +214,16 @@ namespace HorrorFPS
                 case DialogueActionKind.GoToLevel: return new string[] { "key", "Id do nível", "text", "Spawn (opcional)" };
                 case DialogueActionKind.StartDialogue: return new string[] { "graph", "Diálogo" };
                 case DialogueActionKind.Custom: return new string[] { "key", "Id registrado", "text", "Argumento" };
+                case DialogueActionKind.StartQuest: return new string[] { "key", "Id da missão" };
+                case DialogueActionKind.DeliverQuest: return new string[] { "key", "Id da missão" };
+                case DialogueActionKind.ClaimQuest: return new string[] { "key", "Id da missão", "number", "Escolha (1, 2...)" };
+                case DialogueActionKind.FailQuest: return new string[] { "key", "Id da missão" };
+                case DialogueActionKind.AbandonQuest: return new string[] { "key", "Id da missão" };
+                case DialogueActionKind.QuestSignal: return new string[] { "key", "Sinal", "number", "Quanto" };
+                case DialogueActionKind.Coins: return new string[] { "number", "Moedas (negativo tira)", "key", "Moeda (vazio = moedas)", "text", "Aviso na tela (opcional)" };
+                case DialogueActionKind.Remember: return new string[] { "key", "Id da ação", "actorId", "NPC (vazio = quem fala)", "number", "Vezes" };
+                case DialogueActionKind.Forget: return new string[] { "key", "Id da ação", "actorId", "NPC (vazio = quem fala)" };
+                case DialogueActionKind.OpenShop: return new string[] { "shop", "Loja" };
             }
             return new string[0];   // Autosave
         }

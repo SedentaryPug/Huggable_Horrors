@@ -27,7 +27,20 @@ namespace HorrorFPS
         /// <summary>Quantidade de jogadores na partida.</summary>
         PlayerCount,
         /// <summary>Função registrada por código: DialogueConditions.Register(id, ...).</summary>
-        Custom
+        Custom,
+        // os tipos novos entram sempre no FIM: o asset guarda o número do tipo
+        /// <summary>Estado de uma missão.</summary>
+        QuestState,
+        /// <summary>A missão pode ser aceita agora.</summary>
+        QuestCanStart,
+        /// <summary>Quem fala tem algo para entregar na missão.</summary>
+        QuestCanDeliver,
+        /// <summary>Um NPC lembra de uma ação.</summary>
+        Remembers,
+        /// <summary>Impressão do NPC (ações boas menos ruins) comparada com um valor.</summary>
+        Impression,
+        /// <summary>Moedas do grupo comparadas com um valor.</summary>
+        Coins
     }
 
     [Serializable]
@@ -40,6 +53,8 @@ namespace HorrorFPS
         public float number = 1f;
         public string text;
         public bool expected = true;
+        [Tooltip("Quest State: estado esperado.")] public QuestState questState = QuestState.Active;
+        [Tooltip("Remembers / Impression: só conta o que o jogador desta conversa fez.")] public bool byThisPlayer;
     }
 
     /// <summary>Chaves usadas no GameSession (entram no save sozinhas).</summary>
@@ -101,6 +116,20 @@ namespace HorrorFPS
                     return UnityEngine.Random.value * 100f < c.number;
                 case DialogueConditionKind.PlayerCount:
                     return Compare(DialogueBridge.Players().Count, c.compare, c.number);
+                case DialogueConditionKind.QuestState:
+                    return Quests.StateOf(c.key) == c.questState;
+                case DialogueConditionKind.QuestCanStart:
+                    return Quests.CanStart(c.key, player);
+                case DialogueConditionKind.QuestCanDeliver:
+                    return Quests.CanDeliver(c.key, player);
+                case DialogueConditionKind.Remembers:
+                    if (c.byThisPlayer && player == null) return false;
+                    return NpcMemory.Remembers(MemoryNpc(c.text, ctx), c.key, c.byThisPlayer ? player : null);
+                case DialogueConditionKind.Impression:
+                    if (c.byThisPlayer && player == null) return false;
+                    return Compare(NpcMemory.Impression(MemoryNpc(c.key, ctx), c.byThisPlayer ? player : null), c.compare, c.number);
+                case DialogueConditionKind.Coins:
+                    return Compare(Wallet.Get(player, c.key), c.compare, c.number);
                 case DialogueConditionKind.Custom:
                     {
                         Func<DialogueContext, string, bool> fn;
@@ -114,6 +143,13 @@ namespace HorrorFPS
                     }
             }
             return false;
+        }
+
+        static string MemoryNpc(string npcId, DialogueContext ctx)
+        {
+            if (!string.IsNullOrEmpty(npcId)) return npcId;
+            if (ctx == null) return string.Empty;
+            return ctx.Speaker != null ? NpcMemory.IdOf(ctx.Speaker) : ctx.NpcId;
         }
 
         public static bool Compare(float a, DialogueCompare op, float b)

@@ -20,6 +20,8 @@ namespace HorrorFPS
         [SerializeField] bool alwaysShowStats;
         [SerializeField] float statFadeDelay = 2.5f;
 
+        const float HoldBarY = -132f, HintY = -112f;
+
         class StatBar
         {
             public Stat stat;
@@ -36,7 +38,7 @@ namespace HorrorFPS
         Image crosshair, damageFlash;
         RectTransform promptRoot, keyCap, holdBar;
         Image iconImage, keyGlyph, holdFill;
-        Text keyText, labelText;
+        Text keyText, labelText, holdHintText;
         readonly List<StatBar> bars = new List<StatBar>();
         PromptData prompt;
         float flash;
@@ -135,13 +137,21 @@ namespace HorrorFPS
             labelText = UIFactory.Label(promptRoot, "Label", string.Empty, 30, TextAnchor.MiddleLeft, UIFactory.TextColor);
 
             holdBar = UIFactory.Anchored("HoldBar", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -132f), new Vector2(240f, 8f));
+                new Vector2(0f, HoldBarY), new Vector2(240f, 8f));
             UIFactory.AddImage(holdBar.gameObject, UISprites.RoundedRect, new Color(0f, 0f, 0f, 0.6f));
             RectTransform fillRt = UIFactory.Stretch("Fill", holdBar);
             holdFill = UIFactory.AddImage(fillRt.gameObject, UISprites.RoundedRect, UIFactory.AccentColor);
             holdFill.type = Image.Type.Filled;
             holdFill.fillMethod = Image.FillMethod.Horizontal;
             holdBar.gameObject.SetActive(false);
+            holdHintText = UIFactory.Label(root, "HoldHint", string.Empty, 20, TextAnchor.MiddleCenter, UIFactory.DimTextColor);
+            RectTransform hintRt = holdHintText.rectTransform;
+            hintRt.anchorMin = hintRt.anchorMax = new Vector2(0.5f, 0.5f);
+            hintRt.pivot = new Vector2(0.5f, 1f);
+            hintRt.anchoredPosition = new Vector2(0f, HintY);
+            hintRt.sizeDelta = new Vector2(600f, 24f);
+            holdHintText.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+            holdHintText.gameObject.SetActive(false);
             promptRoot.gameObject.SetActive(false);
         }
 
@@ -223,7 +233,11 @@ namespace HorrorFPS
             PromptData p = prompt;
 
             promptRoot.gameObject.SetActive(p.visible);
-            if (!p.visible) return;
+            if (!p.visible)
+            {
+                ShowHoldHint(null);
+                return;
+            }
 
             PromptMode mode = p.mode.HasValue ? p.mode.Value : GameSettings.PromptStyle;
             bool buttonMode = mode == PromptMode.ButtonPrompt;
@@ -249,7 +263,17 @@ namespace HorrorFPS
                     : (p.hintOnly ? UIFactory.DimTextColor : UIFactory.TextColor);
             }
 
+            ShowHoldHint(buttonMode && !p.blocked && !p.hintOnly ? p.holdHint : null);
             LayoutRebuilder.ForceRebuildLayoutImmediate(promptRoot);
+        }
+
+        /// <summary>Segunda linha da dica ("segure para..."); a barra de segurar desce para não ficar por cima dela.</summary>
+        void ShowHoldHint(string text)
+        {
+            bool show = !string.IsNullOrEmpty(text);
+            holdHintText.gameObject.SetActive(show);
+            if (show) holdHintText.text = text;
+            holdBar.anchoredPosition = new Vector2(0f, show ? HintY - 30f : HoldBarY);
         }
 
         void ApplyKey(string actionName)

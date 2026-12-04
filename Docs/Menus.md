@@ -8,8 +8,7 @@ Os menus ficam agrupados por área, **sem números**. O caminho de cada área e 
 
 | Menu | Arquivo |
 |---|---|
-| `Tools > Horror FPS > Player > Create Player Prefab` | `Editor/HorrorFPSSetup.cs` |
-| `Tools > Horror FPS > Player > Add Item, Sanity and Body Modules To Player Prefab` | `Editor/PlayerPrefabInstaller.cs` |
+| `Tools > Horror FPS > Player > Player Builder (corpo + braços + clipes)` | `Editor/Animation/PlayerBuilderWindow.cs` |
 | `Tools > Horror FPS > Player > Starting Inventory` | `Editor/PlayerInventoryWindow.cs` |
 | `Tools > Horror FPS > Player > Character Catalog` | `Editor/CharacterCatalogUtil.cs` |
 | `Tools > Horror FPS > Player > Add Selected Player Prefab(s) As Characters` | `Editor/CharacterCatalogUtil.cs` |
@@ -32,16 +31,9 @@ As duas de zona e piso (furtividade): [`HorrorFPS-Visibilidade.md`](HorrorFPS-Vi
 |---|---|
 | `Tools > Horror FPS > Dialogue > Dialogue Editor` | `Editor/Dialogue/DialogueGraphWindow.cs` |
 
-### Animation — corpo animado, Animator Controller e Mixamo
+### Animation — (sem menus)
 
-| Menu | Arquivo |
-|---|---|
-| `Tools > Horror FPS > Animation > Add Animation Rig To Player Prefab (placeholder body)` | `Editor/Animation/PlaceholderBodyBuilder.cs` |
-| `Tools > Horror FPS > Animation > Create Player Animator Controller` | `Editor/Animation/PlayerAnimatorControllerBuilder.cs` |
-| `Tools > Horror FPS > Animation > Setup Selected Model As Player Body` | `Editor/Animation/ModelBodySetup.cs` |
-| `Tools > Horror FPS > Animation > Mixamo: Humanoid + Locomotion Controller` | `Editor/Animation/MixamoSetupWindow.cs` |
-| `Tools > Horror FPS > Animation > Split Head From Selected Player Body` | `Editor/Animation/BodyMeshSplitter.cs` |
-| `Tools > Horror FPS > Animation > Setup Selected Model As First Person Arms` | `Editor/Animation/FirstPersonArmsSetup.cs` |
+Os setups de animação (prefab, módulos, corpo, Mixamo, cabeça, braços de primeira pessoa e Animator Controllers) viraram a janela **Player > Player Builder**. Os menus antigos e o que os substitui: [`HorrorFPS-PlayerBuilder.md`](HorrorFPS-PlayerBuilder.md), seção 4.
 
 ### Stalker — perseguidor, árvore de comportamento e rotas
 
@@ -64,6 +56,38 @@ As duas de zona e piso (furtividade): [`HorrorFPS-Visibilidade.md`](HorrorFPS-Vi
 | `Tools > Horror FPS > Stalker > Open Stalker Profile Graph Canvas` | `Editor/Stalker/Graph/StalkerGraphMenu.cs` |
 | `Tools > Horror FPS > Stalker > Open Stalker Tree Canvas` | `Editor/Stalker/Graph/StalkerGraphMenu.cs` |
 | `Tools > Horror FPS > Stalker > Check All Stalker Trees` | `Editor/Stalker/StalkerTreeCheckMenu.cs` |
+
+### Quests — missões, recompensas e memória dos NPCs
+
+| Menu | Arquivo |
+|---|---|
+| `Tools > Horror FPS > Quests > Create Quest` | `Editor/Quests/QuestMenu.cs` |
+| `Tools > Horror FPS > Quests > Create Memory Catalog` | `Editor/Quests/QuestMenu.cs` |
+| `Tools > Horror FPS > Quests > Add Quest Actions To Selected` · `Add NPC Witness To Selected` · `Add Memory Reporter To Selected` | `Editor/Quests/QuestMenu.cs` |
+| `Tools > Horror FPS > Quests > Log Quest And Memory State` | `Editor/Quests/QuestMenu.cs` |
+| `Tools > Horror FPS > Demo > Create Quest Sample (Nurse)` | `Editor/Quests/QuestSample.cs` |
+
+Detalhes: [`HorrorFPS-Missoes-Memoria.md`](HorrorFPS-Missoes-Memoria.md).
+
+### Shops — comércio (troca e compra)
+
+| Menu | Arquivo |
+|---|---|
+| `Tools > Horror FPS > Shops > Create Barter Shop` · `Create Buy Shop` · `Create Counter Payment` | `Editor/Shops/ShopMenu.cs` |
+| `Tools > Horror FPS > Shops > Add Shop Interactable To Selected` | `Editor/Shops/ShopMenu.cs` |
+| `Tools > Horror FPS > Shops > Check Shops And Stock` · `Restock All Shops` (em Play) | `Editor/Shops/ShopMenu.cs` |
+| `Tools > Horror FPS > Demo > Create Shop Sample (Barter And Vendor)` | `Editor/Shops/ShopSample.cs` |
+
+Detalhes: [`HorrorFPS-Comercio.md`](HorrorFPS-Comercio.md).
+
+### Demo com história — roteiro para testar o jogo de ponta a ponta
+
+| Menu | Arquivo |
+|---|---|
+| `Tools > Horror FPS > Demo > Create Story Demo (testar todas as funções)` | `Editor/HorrorFPSSetup.Story.cs` |
+| `Tools > Horror FPS > Demo > Story Skip > Para a ala das portas` · `Para o porão` · `Para a fuga (com o ursinho)` (em Play) | `Editor/HorrorFPSSetup.Story.cs` |
+
+Detalhes: [`HorrorFPS-Demo-Historia.md`](HorrorFPS-Demo-Historia.md).
 
 ## De onde veio cada menu (número antigo → caminho novo)
 
@@ -104,6 +128,11 @@ Os docs e o histórico do Git antigos citam os menus pelo número. A tabela trad
 | 43. Remove Hurtboxes From Selected | `Hurtbox > Remove Hurtboxes From Selected` |
 | 44. Create Hurtbox Test Dummy | `Hurtbox > Create Hurtbox Test Dummy` |
 | 45. Create 'Hurtbox' Physics Layer | `Hurtbox > Create 'Hurtbox' Physics Layer` |
+
+### Performance
+
+`Tools > Horror FPS > Performance`: **Add LOD To Selected**, **Scene Performance Report** e **Show Performance Meter**
+(ver [`HorrorFPS-Desempenho.md`](HorrorFPS-Desempenho.md)).
 
 ### Menus que não existem mais
 

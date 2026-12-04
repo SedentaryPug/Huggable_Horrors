@@ -1,5 +1,7 @@
 # Horror FPS Framework — Animação e Corpo do Jogador
 
+> **Atualização:** os menus de setup citados neste doc foram trocados pela janela **Tools ▸ Horror FPS ▸ Player ▸ Player Builder (corpo + braços + clipes)**, que gera o prefab completo. Veja `HorrorFPS-PlayerBuilder.md` (seção 4 traduz cada menu antigo).
+
 Módulo que dá **corpo** ao jogador: o próprio jogador vê **torso, braços e pernas** (sem a cabeça), os outros jogadores no split-screen veem o **corpo inteiro**, e tudo isso funciona com **animação de clipes e animação procedural** (respiração, coice, tranco de pouso, recuo de parede), pronto para receber modelo e clipes de verdade. Encaixado nos módulos já documentados (Arquitetura, Itens/Sanidade/Corpo e Diálogos).
 
 > **Aviso importante:** este módulo foi escrito **sem compilar** e **sem ter o código real do framework** à mão — só a documentação. Tudo o que depende de nomes do framework (`FirstPersonController`, `PlayerClimber`, `PlayerDragger`, eventos de dano, inventário) é lido **por reflexão com nomes alternativos** ou **estimado**, e vira um aviso no Console em vez de erro. Se algo não compilar ou não animar, mande a mensagem do Console (ver seção 12).
@@ -176,6 +178,7 @@ Dicas:
 | `warpLegs`, `warpWhenCrouched`, `maxLegTurn` (65°), `legTurnSpeed`, `legTurnMinSpeed`, `warpBodyWeight` | direção do movimento com poucos clipes: as **pernas viram** para onde o jogador anda (o tronco gira de volta pelo IK de olhar) e andar de costas toca o clipe de frente **ao contrário** (`Dir` = −1). Desligue `warpLegs` se o seu controller tem clipes para os lados |
 | `stopRunFrom` (3,8), `stopRunTo` (1,2), `landMinMagnitude` (0,5), `climbRefSpeed` (1,2) | dispara `StopRun` ao parar depois de correr; só quedas acima de ~1 m disparam `Land`; velocidade de escalada que equivale ao clipe tocando normal |
 | `handIK`, `rightHandTarget`/`leftHandTarget` | alvos das mãos. Vazios = o rig cria `[HandTarget R/L]` como filhos da câmera, nas posições `rightHandLocalPosition`/`leftHandLocalPosition` (+ Euler). **Ajuste a posição/rotação até a mão ficar certa no seu modelo** |
+| `AddFollower(Animator)` / `RemoveFollower` (código) | outro Animator recebe os **mesmos parâmetros e gatilhos no mesmo quadro** (os braços de primeira pessoa usam isso; ver `HorrorFPS-BracosPrimeiraPessoa.md`, seção 4b) |
 | (herdados do `PlayerBodyPresenter`) | `followCameraYaw`, `lookDownPullback` (0,2 m), `lookUpPullback` (0,05), `pullbackSmoothing`, `maxPitch` (80°), `fitEyeHeightOnStart` + `eyeAnchor` + `eyeDrop` (alinha a altura do osso da cabeça à câmera) |
 
 **IK extra (pés, escada...):** implemente `IBodyIK` (`BodyIK.cs`) num MonoBehaviour do corpo ou de qualquer filho do jogador; o rig o acha no `Start` e o chama de dentro do `OnAnimatorIK`, depois do olhar e das mãos (em tempo de execução: `rig.AddIK(modulo)`). A chamada vem **uma vez por layer com IK Pass**: trabalhe quando `layerIndex == 0` ou seja idempotente.

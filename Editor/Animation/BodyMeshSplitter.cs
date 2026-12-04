@@ -22,7 +22,7 @@ namespace HorrorFPS
         /// <summary>Fração mínima (média dos 3 vértices) do peso do skin em ossos da cabeça para o triângulo ser "cabeça".</summary>
         const float HeadWeightThreshold = 0.5f;
 
-        [MenuItem(HorrorFPSMenu.Animation + "Split Head From Selected Player Body", false, HorrorFPSMenu.AnimationOrder + 4)]
+        // Sem menu próprio: o Player Builder separa a cabeça sozinho ao instalar o corpo.
         public static void Run()
         {
             GameObject sel = Selection.activeGameObject;
@@ -39,7 +39,7 @@ namespace HorrorFPS
             if (anim == null || !anim.isHuman)
             {
                 EditorUtility.DisplayDialog("Precisa de um corpo Humanoid",
-                    "Não achei um Animator Humanoid em '" + sel.name + "'. Importe o FBX como Humanoid (menu Animation > Mixamo: Humanoid + Locomotion Controller, passo 1) e instale-o no jogador (menu Animation > Setup Selected Model As Player Body).", "OK");
+                    "Não achei um Animator Humanoid em '" + sel.name + "'. Importe o FBX como Humanoid (a janela Player > Player Builder converte sozinha) e instale-o no jogador (menu Animation > Setup Selected Model As Player Body).", "OK");
                 return;
             }
 

@@ -89,7 +89,8 @@ namespace HorrorFPS
                 case "Objectives": return items.Objectives;
                 case "Reload": return items.Reload;
                 case "Flashlight": return items.UseRight;      // antigo: a lanterna agora liga com o botão da mão em que está
-                case "Aim": return items.TwoHand;              // antigo: a mira vem de segurar a arma com as duas mãos
+                case "Aim": return items.Aim;                  // focar com a arma de fogo nas duas mãos
+                case "Fire": return items.Fire;                // atirar com a arma de fogo nas duas mãos
                 case "HoldBreath": return items.HoldBreath;
                 case "TwoHand": return items.TwoHand;
                 case "Inspect": return items.Inspect;

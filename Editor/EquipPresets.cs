@@ -48,14 +48,14 @@ namespace HorrorFPS.ItemsEditor
                 case EquipPreset.Pistol:
                     Gun(e, 35f, 60f, 55f, 3f, false, 1, 0.6f, 9, 1.6f, 0.7f);
                     Precision(e, 0.7f, 2.5f, 4f, 1.4f, 1f, 1f, 0f);            // leve: uma mão só sem penalidade
-                    ButtStroke(e, "Coronhada", 18f, 1.6f, 0.5f, 0.1f, new Vector3(0f, 0f, 35f));     // revólver/pistola: golpe com o cabo, 10% de disparar
+                    RevolverButt(e);
                     d.equipSlot = "mao";
                     break;
 
                 case EquipPreset.Shotgun:
                     Gun(e, 12f, 25f, 80f, 0.9f, false, 8, 5f, 6, 2.8f, 1f);
                     Precision(e, 1f, 2f, 3f, 1.5f, 1.8f, 2f, 0.25f);            // pesada: uma mão só = dispersão x1,8, coice x2 e 25% de a arma escapar
-                    ButtStroke(e, "Coronhada", 30f, 2f, 0.7f, 0.2f, new Vector3(0f, 180f, 0f));      // vira a arma: coronha para a frente, 20% de disparar
+                    ShotgunButt(e);
                     d.equipSlot = "mao";
                     break;
 
@@ -109,8 +109,26 @@ namespace HorrorFPS.ItemsEditor
             e.oneHandSpreadMultiplier = oneHandSpread; e.oneHandRecoilMultiplier = oneHandRecoil; e.oneHandDropChance = oneHandDropChance;
         }
 
-        /// <summary>Estilo "coronhada": a arma de fogo vira arma de golpe e, carregada, pode disparar sozinha (tiro para trás).</summary>
-        static void ButtStroke(ItemEquip e, string label, float damage, float range, float swing, float misfire, Vector3 eulerOffset)
+        /// <summary>
+        /// Acrescenta a coronhada a uma arma de fogo que ainda não tem estilos, sem mexer nos outros valores dela (vários projéteis =
+        /// valores de espingarda; um = revólver/pistola). False se o item não é arma de fogo ou já tem estilos.
+        /// </summary>
+        public static bool AddButtStroke(ItemData d)
+        {
+            if (d == null || d.equip == null || d.equip.kind != EquipKind.Firearm || d.equip.HasStyles) return false;
+            if (d.equip.pellets > 1) ShotgunButt(d.equip); else RevolverButt(d.equip);
+            d.equip.ClearStyleCache();
+            return true;
+        }
+
+        // revólver/pistola: golpe com o cabo; 10% de disparar e, disparando, 25% de acertar quem segura (60% do dano)
+        static void RevolverButt(ItemEquip e) { ButtStroke(e, "Coronhada", 18f, 1.6f, 0.5f, 0.1f, 0.25f, 0.6f, new Vector3(0f, 0f, 35f)); }
+
+        // espingarda: vira a arma (coronha para a frente); 20% de disparar e, disparando, 35% de acertar quem segura (metade do dano)
+        static void ShotgunButt(ItemEquip e) { ButtStroke(e, "Coronhada", 30f, 2f, 0.7f, 0.2f, 0.35f, 0.5f, new Vector3(0f, 180f, 0f)); }
+
+        /// <summary>Estilo "coronhada": a arma de fogo vira arma de golpe e, carregada, pode disparar sozinha (tiro para trás ou em quem segura).</summary>
+        static void ButtStroke(ItemEquip e, string label, float damage, float range, float swing, float misfire, float selfHit, float selfDamage, Vector3 eulerOffset)
         {
             EquipStyle s = new EquipStyle();
             s.label = label;
@@ -123,6 +141,8 @@ namespace HorrorFPS.ItemsEditor
             s.heldPositionOffset = new Vector3(0f, -0.04f, 0.02f);
             s.misfireChance = misfire;
             s.misfireBackward = true;
+            s.selfHitChance = selfHit;
+            s.selfDamageMultiplier = selfDamage;
             e.baseStyleLabel = "Tiro";
             e.styles = new EquipStyle[] { s };
         }

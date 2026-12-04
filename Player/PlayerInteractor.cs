@@ -5,7 +5,7 @@ namespace HorrorFPS
 {
     /// <summary>
     /// Descobre o que o jogador está olhando (raio do centro da câmera), dispara a interação com o botão certo
-    /// (apertar ou segurar) e publica os dados da dica visual (PromptData) que o PlayerHUD desenha.
+    /// (apertar, segurar, ou os dois com ações diferentes) e publica os dados da dica visual (PromptData) que o PlayerHUD desenha.
     /// Também gera as dicas de escalada e de objeto agarrado, para o HUD ter uma única fonte de verdade.
     /// </summary>
     [RequireComponent(typeof(PlayerContext))]
@@ -22,6 +22,10 @@ namespace HorrorFPS
         Interactable focus;
         float holdTimer;
         bool requireRelease;
+        Interactable pressTarget;           // aperto em andamento num objeto com duas ações (toque ou segurar)
+        string pressAction;
+        TapOrHold press;
+        string waitRelease;                 // depois de segurar até o fim: o botão não vale mais nada até ser solto
         PromptData prompt;
 
         public Interactable Focus { get { return focus; } }
@@ -45,6 +49,7 @@ namespace HorrorFPS
 
             if (ctx.IsDead || Suspended || PauseManager.IsPaused)
             {
+                CancelPress();
                 SetFocus(null);
                 Publish(default(PromptData));
                 return;
@@ -52,6 +57,7 @@ namespace HorrorFPS
 
             if (ctx.Climber != null && ctx.Climber.IsClimbing)
             {
+                CancelPress();
                 SetFocus(null);
                 Publish(BuildClimbPrompt());
                 return;
@@ -59,6 +65,7 @@ namespace HorrorFPS
 
             if (ctx.Dragger != null && ctx.Dragger.IsDragging)
             {
+                CancelPress();
                 SetFocus(null);
                 Publish(ctx.Dragger.BuildHeldPrompt());
                 return;
@@ -74,7 +81,8 @@ namespace HorrorFPS
             }
 
             PromptData p = focus.BuildPrompt(ctx);
-            p.progress = focus.HoldDuration > 0f && !p.blocked ? Mathf.Clamp01(holdTimer / focus.HoldDuration) : -1f;
+            if (pressTarget == focus) p.progress = press.Progress(focus.AlternateHoldSeconds(ctx));
+            else p.progress = focus.HoldDuration > 0f && !p.blocked ? Mathf.Clamp01(holdTimer / focus.HoldDuration) : -1f;
             Publish(p);
         }
 
@@ -106,6 +114,15 @@ namespace HorrorFPS
 
         void HandleInput()
         {
+            if (pressTarget != null) { TickPress(Time.deltaTime); return; }
+
+            // vale mesmo que o foco mude (o item sumiu e atrás dele há uma porta de "segurar")
+            if (waitRelease != null)
+            {
+                if (!input.IsHeld(waitRelease)) waitRelease = null;
+                else if (focus == null || focus.ActionName == waitRelease) { holdTimer = 0f; return; }
+            }
+
             if (focus == null)
             {
                 holdTimer = 0f;
@@ -127,8 +144,9 @@ namespace HorrorFPS
             {
                 if (input.WasPressed(action))
                 {
-                    if (can) focus.Interact(ctx);
-                    else focus.OnInteractBlocked(ctx);
+                    if (!can) focus.OnInteractBlocked(ctx);
+                    else if (focus.AlternateHoldSeconds(ctx) > 0f) StartPress(focus, action);
+                    else focus.Interact(ctx);
                 }
                 return;
             }
@@ -147,6 +165,40 @@ namespace HorrorFPS
             {
                 holdTimer = 0f;
             }
+        }
+
+        // ------------------------------------------------------------------ toque ou segurar
+        void StartPress(Interactable target, string action)
+        {
+            pressTarget = target;
+            pressAction = action;
+            press.Restart();
+            TickPress(0f);                  // apertou e soltou no mesmo quadro: já é um toque
+        }
+
+        /// <summary>Soltar antes do tempo = Interact; segurar até o fim = InteractAlternate.</summary>
+        void TickPress(float deltaTime)
+        {
+            Interactable target = pressTarget;
+            // sumiu (outro jogador pegou), desligou ou os controles foram travados: o aperto não conta
+            if (target == null || !target.IsFocusable(ctx) || !input.IsActive) { CancelPress(); return; }
+
+            PressOutcome outcome = press.Tick(deltaTime, input.IsHeld(pressAction), focus == target, target.AlternateHoldSeconds(ctx));
+            if (outcome == PressOutcome.Waiting) return;
+
+            string action = pressAction;
+            CancelPress();                  // antes de agir: a ação pode destruir o objeto ou abrir uma tela
+            if (outcome == PressOutcome.Cancelled) return;
+            if (outcome == PressOutcome.Hold) waitRelease = action;
+            if (!target.CanInteract(ctx)) target.OnInteractBlocked(ctx);
+            else if (outcome == PressOutcome.Hold) target.InteractAlternate(ctx);
+            else target.Interact(ctx);
+        }
+
+        void CancelPress()
+        {
+            pressTarget = null;
+            pressAction = null;
         }
 
         void SetFocus(Interactable next)
@@ -189,7 +241,7 @@ namespace HorrorFPS
             bool changed = next.visible != prompt.visible || next.label != prompt.label
                            || next.actionName != prompt.actionName || next.icon != prompt.icon
                            || next.iconKind != prompt.iconKind || next.mode != prompt.mode
-                           || next.blocked != prompt.blocked || next.hintOnly != prompt.hintOnly;
+                           || next.blocked != prompt.blocked || next.hintOnly != prompt.hintOnly || next.holdHint != prompt.holdHint;
             prompt = next;
             if (changed && PromptChanged != null) PromptChanged(next);
         }

@@ -132,7 +132,7 @@ namespace HorrorFPS
                 if (!warnedController)
                 {
                     warnedController = true;
-                    Debug.Log("[Anim] '" + name + "' ainda não tem Animator Controller: use Tools > Horror FPS > Animation > Create Player Animator Controller e arraste no Animator.", this);
+                    Debug.Log("[Anim] '" + name + "' ainda não tem Animator Controller: monte o jogador pela janela Tools > Horror FPS > Player > Player Builder (ou arraste o PlayerBody.controller no Animator).", this);
                 }
                 return;
             }
@@ -161,12 +161,82 @@ namespace HorrorFPS
             return null;
         }
 
+        // ------------------------------------------------------------- seguidores (outros Animators que recebem os mesmos parâmetros)
+        sealed class Follower
+        {
+            public Animator animator;
+            public readonly HashSet<int> has = new HashSet<int>();
+            public RuntimeAnimatorController cached;
+        }
+        readonly List<Follower> followers = new List<Follower>();
+
+        /// <summary>
+        /// Faz outro Animator (os braços de primeira pessoa, por exemplo) receber os MESMOS valores de parâmetro e os mesmos gatilhos
+        /// deste corpo, no mesmo quadro. Os floats suavizados são copiados já suavizados (valores idênticos). Parâmetros que o
+        /// controller do seguidor não tem são ignorados.
+        /// </summary>
+        public void AddFollower(Animator follower)
+        {
+            if (follower == null || follower == animator) return;
+            for (int i = 0; i < followers.Count; i++) if (followers[i].animator == follower) return;
+            followers.Add(new Follower { animator = follower });
+        }
+
+        public void RemoveFollower(Animator follower)
+        {
+            for (int i = followers.Count - 1; i >= 0; i--) if (followers[i].animator == follower) followers.RemoveAt(i);
+        }
+
+        /// <summary>O Animator do corpo tem Animator Controller (dá para seguir os parâmetros dele).</summary>
+        public bool HasController { get { return animator != null && animator.runtimeAnimatorController != null; } }
+
+        bool Ready(Follower f)
+        {
+            Animator a = f.animator;
+            if (a == null || !a.isActiveAndEnabled || a.runtimeAnimatorController == null) return false;
+            if (f.cached != a.runtimeAnimatorController)
+            {
+                f.cached = a.runtimeAnimatorController;
+                f.has.Clear();
+                AnimatorControllerParameter[] ps = a.parameters;
+                for (int i = 0; i < ps.Length; i++) f.has.Add(ps[i].nameHash);
+            }
+            return true;
+        }
+
+        void MirrorF(int h, float v)
+        {
+            for (int i = 0; i < followers.Count; i++) { Follower f = followers[i]; if (Ready(f) && f.has.Contains(h)) f.animator.SetFloat(h, v); }
+        }
+        void MirrorB(int h, bool v)
+        {
+            for (int i = 0; i < followers.Count; i++) { Follower f = followers[i]; if (Ready(f) && f.has.Contains(h)) f.animator.SetBool(h, v); }
+        }
+        void MirrorI(int h, int v)
+        {
+            for (int i = 0; i < followers.Count; i++) { Follower f = followers[i]; if (Ready(f) && f.has.Contains(h)) f.animator.SetInteger(h, v); }
+        }
+        void MirrorT(int h, bool set)
+        {
+            for (int i = 0; i < followers.Count; i++)
+            {
+                Follower f = followers[i];
+                if (!Ready(f) || !f.has.Contains(h)) continue;
+                if (set) f.animator.SetTrigger(h); else f.animator.ResetTrigger(h);
+            }
+        }
+
         // ------------------------------------------------------------- estado -> Animator
-        void SetF(int h, float v, float damp, float dt) { if (has.Contains(h)) animator.SetFloat(h, v, damp, dt); }
-        void SetF(int h, float v) { if (has.Contains(h)) animator.SetFloat(h, v); }
-        void SetB(int h, bool v) { if (has.Contains(h)) animator.SetBool(h, v); }
-        void SetI(int h, int v) { if (has.Contains(h)) animator.SetInteger(h, v); }
-        void Trig(int h) { if (has.Contains(h)) animator.SetTrigger(h); }
+        void SetF(int h, float v, float damp, float dt)
+        {
+            if (!has.Contains(h)) return;
+            animator.SetFloat(h, v, damp, dt);
+            if (followers.Count > 0) MirrorF(h, animator.GetFloat(h));      // o valor já suavizado: corpo e seguidores ficam iguais
+        }
+        void SetF(int h, float v) { if (has.Contains(h)) { animator.SetFloat(h, v); MirrorF(h, v); } }
+        void SetB(int h, bool v) { if (has.Contains(h)) { animator.SetBool(h, v); MirrorB(h, v); } }
+        void SetI(int h, int v) { if (has.Contains(h)) { animator.SetInteger(h, v); MirrorI(h, v); } }
+        void Trig(int h) { if (has.Contains(h)) { animator.SetTrigger(h); MirrorT(h, true); } }
 
         protected override void Present(PlayerAnimState s, PoseDelta d, float dt)
         {
@@ -248,7 +318,7 @@ namespace HorrorFPS
             if (stopTrigTimer > 0f)
             {
                 stopTrigTimer -= dt;
-                if (stopTrigTimer <= 0f && has.Contains(PlayerAnimParams.HStopRun)) animator.ResetTrigger(PlayerAnimParams.HStopRun);   // não deixa o gatilho esperando
+                if (stopTrigTimer <= 0f && has.Contains(PlayerAnimParams.HStopRun)) { animator.ResetTrigger(PlayerAnimParams.HStopRun); MirrorT(PlayerAnimParams.HStopRun, false); }   // não deixa o gatilho esperando
             }
         }
 

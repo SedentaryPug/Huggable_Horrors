@@ -21,7 +21,7 @@ namespace HorrorFPS
         [Header("Reflexo")]
         [SerializeField] int resolution = 512;
         [SerializeField] float maxDistance = 10f;
-        [Tooltip("1 = atualiza todo quadro. 2 ou 3 economiza com vários jogadores.")]
+        [Tooltip("1 = atualiza todo quadro. Com vários jogadores ou de longe o PerfBudget espaça mais, mesmo com 1 aqui.")]
         [SerializeField] int renderEveryNFrames = 1;
         [SerializeField] LayerMask reflectMask = ~0;
 
@@ -201,10 +201,12 @@ namespace HorrorFPS
                 v.tint = tintByInsanity.Evaluate(1f - sanity);
                 UpdateBlackout(v, sanity);
 
-                bool due = renderEveryNFrames <= 1 || v.rt == null || ((frame + i) % renderEveryNFrames) == 0;
-                if (due) RenderFor(cam, v, SmoothEye(v, cam.transform.position, sanity), sanity);
-
                 float dist = Vector3.Distance(cam.transform.position, transform.position);
+                int every = PerfBudget.MirrorInterval(renderEveryNFrames, players.Length, dist, maxDistance);
+                Vector3 eye = SmoothEye(v, cam.transform.position, sanity);   // todo quadro: o atraso não pode depender de 'every'
+                bool due = every <= 1 || v.rt == null || ((frame + i) % every) == 0;
+                if (due) RenderFor(cam, v, eye, sanity);
+
                 SetDrain(p, v, v.phantomShown && dist <= drainDistance);
             }
             if ((frame & 255) == 0) PurgeViews();

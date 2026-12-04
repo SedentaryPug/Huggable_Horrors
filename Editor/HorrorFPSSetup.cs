@@ -18,7 +18,7 @@ namespace HorrorFPS.EditorTools
         static string InputPath { get { return Root + "/Input/HorrorControls.inputactions"; } }
         static string PrefabPath { get { return Root + "/Prefabs/Player.prefab"; } }
 
-        [MenuItem(HorrorFPSMenu.Player + "Create Player Prefab", false, HorrorFPSMenu.PlayerOrder + 0)]
+        // Sem menu próprio: o prefab do jogador é criado pela janela Player > Player Builder (PlayerBuilderWindow).
         public static void CreatePlayerPrefabMenu()
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null
@@ -40,6 +40,15 @@ namespace HorrorFPS.EditorTools
                 if (existing != null) return existing;
             }
 
+            return CreatePlayerPrefabAt(PrefabPath);
+        }
+
+        /// <summary>Caminho padrão do prefab do jogador (Prefabs/Player.prefab dentro da pasta do framework).</summary>
+        internal static string DefaultPlayerPrefabPath { get { return PrefabPath; } }
+
+        /// <summary>Cria (ou sobrescreve) o prefab BÁSICO do jogador no caminho dado: controller, câmera, input, interação, HUD, atributos.</summary>
+        internal static GameObject CreatePlayerPrefabAt(string path)
+        {
             InputActionAsset actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
             if (actions == null)
             {
@@ -47,8 +56,8 @@ namespace HorrorFPS.EditorTools
                 return null;
             }
 
-            EnsureFolder(Root + "/Prefabs");
-            GameObject root = new GameObject("Player");
+            EnsureFolder(System.IO.Path.GetDirectoryName(path).Replace('\\', '/'));
+            GameObject root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(path));
 
             CharacterController cc = GetOrAdd<CharacterController>(root);
             cc.height = 1.8f;
@@ -88,10 +97,10 @@ namespace HorrorFPS.EditorTools
             SetObject(context, "audioListener", listener);
             SetObject(fpc, "cameraPivot", pivot.transform);
 
-            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
-            Debug.Log("[HorrorFPS] Prefab do jogador criado em " + PrefabPath);
+            Debug.Log("[HorrorFPS] Prefab do jogador criado em " + path);
             return saved;
         }
 

@@ -30,6 +30,7 @@ namespace HorrorFPS
         readonly float width, bodyH, cell;
         readonly Text header;
         readonly Text hint;
+        string caption = "Bandeja";
         readonly List<Body> bodies = new List<Body>();
 
         bool hasSpawn;
@@ -63,6 +64,14 @@ namespace HorrorFPS
             hint = InvUI.Label(body, "hint", "Solte aqui as peças que estão atrapalhando.\nElas voltam para a mochila ao fechar.", 11, TextAnchor.MiddleCenter, InvUI.TextDim);
             InvUI.Stretch(hint.rectTransform, 8f, 8f, 8f, 8f);
 
+            Rebuild();
+        }
+
+        /// <summary>Troca o título e a dica de bandeja vazia (as lojas usam a mesma física com outros textos).</summary>
+        public void SetTexts(string title, string emptyHint)
+        {
+            if (!string.IsNullOrEmpty(title)) caption = title;
+            if (emptyHint != null) hint.text = emptyHint;
             Rebuild();
         }
 
@@ -101,7 +110,7 @@ namespace HorrorFPS
                 ApplyPos(b);
             }
 
-            header.text = "Bandeja  <color=#8a8a80>" + bodies.Count + (bodies.Count == 1 ? " peça" : " peças") + "</color>";
+            header.text = caption + "  <color=#8a8a80>" + bodies.Count + (bodies.Count == 1 ? " peça" : " peças") + "</color>";
             hint.gameObject.SetActive(bodies.Count == 0);
         }
 

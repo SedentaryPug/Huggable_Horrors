@@ -16,7 +16,7 @@ namespace HorrorFPS
             return AssetDatabase.LoadAssetAtPath<JournalCatalog>(AssetDatabase.GUIDToAssetPath(guids[0]));
         }
 
-        static JournalCatalog FindOrCreate(out bool created)
+        public static JournalCatalog FindOrCreate(out bool created)
         {
             JournalCatalog c = Find();
             created = c == null;

@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Canto inferior direito da tela do jogador: o item de cada mão (balas / durabilidade / bateria da lanterna, "[2 mãos]" quando
     /// segura com as duas) e a barra de recarga. Só aparece quando há algo equipado e o inventário está fechado.
     /// Também desenha a MIRA na tela quando há arma de fogo na mão: quatro traços cuja abertura é o cone real do próximo tiro
-    /// (abre andando e atirando em sequência, fecha com a arma nas duas mãos, que é quando ela mira) e que acompanham a deriva da mão trêmula.
+    /// (abre andando e atirando em sequência, fecha com a arma nas duas mãos e mais ainda ao focar) e que acompanham a deriva da mão trêmula.
     /// </summary>
     [AddComponentMenu("HorrorFPS/Equipment/Equipment HUD")]
     [PlayerModule("Equipamento", 1)]
@@ -17,7 +17,7 @@ namespace HorrorFPS
         public enum CrosshairMode { Always, OnlyWhileAiming, Off }
 
         [Header("Mira na tela (arma de fogo)")]
-        [Tooltip("Sempre = aparece com arma de fogo na mão; Só mirando = só com a arma nas duas mãos (G), que é quando ela mira; Desligada = nunca (o tiro continua com a mesma dispersão).")]
+        [Tooltip("Sempre = aparece com arma de fogo na mão; Só mirando = só enquanto foca (arma nas duas mãos, botão direito / LT segurado); Desligada = nunca (o tiro continua com a mesma dispersão).")]
         [SerializeField] CrosshairMode crosshair = CrosshairMode.Always;
         [Tooltip("Afastamento mínimo dos traços do centro (pixels lógicos, tela de 720 de altura): a mira nunca fecha mais que isto.")]
         [SerializeField] float crosshairMinGap = 4f;

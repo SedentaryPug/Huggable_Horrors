@@ -29,6 +29,8 @@ namespace HorrorFPS
         public PlayerContext Player;
         public DialogueActor Speaker;
         public DialogueSession Session;
+        /// <summary>NPC de referência quando não há conversa (condições para aceitar uma missão).</summary>
+        public string NpcId;
 
         DialogueGraph graph;
         public DialogueGraph Graph

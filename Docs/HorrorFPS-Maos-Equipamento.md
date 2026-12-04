@@ -13,10 +13,12 @@ Plano (em fases): (1) mãos + escolha ao equipar + tecla G **[feita]**; (2) golp
 | Usar o item da mão direita | botão direito do mouse | RT |
 | **Golpe fraco** (arma branca) | **toque** no botão da mão | toque no gatilho |
 | **Golpe forte** (arma branca) | **segurar** o botão da mão e **soltar** | segurar e soltar o gatilho |
-| Duas mãos com o item da mão **direita** | **G** (toque) | RB (toque) |
-| Duas mãos com o item da mão **esquerda** | **G segurado** (0,3 s) | RB segurado |
+| Duas mãos com **um item só** (qualquer mão) | **G** (toque ou segurado) | RB |
+| Duas mãos com o item da mão **direita** (um item em cada mão) | **G** (toque) | RB (toque) |
+| Duas mãos com o item da mão **esquerda** (um item em cada mão) | **G segurado** (0,3 s) | RB segurado |
 | Voltar para uma mão | G de novo | RB |
-| Mirar (zoom) | **não há tecla**: a arma de fogo mira sozinha quando está nas **duas mãos** (G) | idem (RB) |
+| **Focar** (arma de fogo nas duas mãos) | **segurar** o botão direito do mouse | segurar LT |
+| **Atirar** (arma de fogo nas duas mãos) | botão esquerdo do mouse | RT |
 | Ligar / desligar a lanterna | o **botão da mão** em que ela está (esquerdo = mão esquerda, direito = mão direita) | LT / RT da mão dela |
 | Largar o item equipado | **Q** (toque = mão direita, segurar = mão esquerda; nas duas mãos, larga esse item) | D-pad cima |
 | Recarregar | R | D-pad baixo |
@@ -26,7 +28,7 @@ No menu do item (inventário) há "Equipar na mão esquerda / direita", "Passar 
 ## Fase 1 — regras das mãos
 
 - O slot `mao` é a mão **direita** (itens e saves antigos continuam valendo); a esquerda é o slot novo `mao_esq`. A **lanterna** também é item de mão (Fase 4): ocupa uma das duas mãos, como qualquer outro item.
-- Com **duas mãos**, o item vai para perto do centro, qualquer botão do mouse o usa e o item da outra mão fica "guardado" (modelo escondido, sem ação) até voltar para uma mão.
+- Com **duas mãos**, o item vai para perto do centro, qualquer botão do mouse o usa (menos arma de fogo: direito foca, esquerdo atira) e o item da outra mão fica "guardado" (modelo escondido, sem ação) até voltar para uma mão.
 - `ItemEquip.grip` (Auto / Light / Heavy): Auto = arma de fogo com vários projéteis ou automática conta como **pesada**. Arma pesada em uma mão só **não recarrega** ("Precisa das duas mãos para recarregar (G)"); soltar para uma mão no meio da recarga cancela.
 - R recarrega a arma da mão direita; se ela não precisa, a da esquerda.
 - O clique que escolhe a mão não ataca nem agarra objeto (`InventoryOwner.HandPickBlocksInput`, `BlocksGrab`).
@@ -61,7 +63,7 @@ No menu do item (inventário) há "Equipar na mão esquerda / direita", "Passar 
 
 Valores novos em `ItemEquip` (Inspector, arma de fogo, seção "Precisão e arma pesada"): `aimSpreadMultiplier` (já existia, agora aparece), `bloomPerShot`, `bloomMax`, `bloomRecover`, `moveSpread`, `oneHandSpreadMultiplier`, `oneHandRecoilMultiplier`, `oneHandDropChance`. Os botões Pistola / Espingarda / Automática já trazem valores prontos (pistola: sem penalidade com uma mão; espingarda: dispersão × 1,8, coice × 2, 25% de escapar; automática: × 1,8 de dispersão, × 1,8 de coice, 12% de escapar). Itens já existentes ganham os padrões dos campos sozinhos (dispersão × 2, coice × 2, 20% de escapar nas armas pesadas), então confira as armas que você já ajustou. No `EquipmentController`: `twoHandSpreadFactor`, `twoHandRecoilFactor`, `moveSpreadFollow`, `oneHandHintSeconds`.
 
-Para testar: espingarda numa mão só (clique escolhe a mão ao equipar), atirar várias vezes; depois G para segurar com as duas mãos (aí ela mira sozinha: zoom e mira fechada) e comparar; correr e atirar.
+Para testar: espingarda numa mão só (clique escolhe a mão ao equipar), atirar várias vezes; depois G para segurar com as duas mãos, segurar o botão direito para focar (zoom e mira fechada) e atirar com o esquerdo, e comparar; correr e atirar.
 
 ## Fase 4 — lanterna como item de mão, mira só com duas mãos
 
@@ -78,7 +80,7 @@ Para testar: espingarda numa mão só (clique escolhe a mão ao equipar), atirar
 
 **Feixe que denuncia (só alguns monstros).** Campo novo no `StalkerProfile`, grupo *Lanterna do jogador*: `detectsFlashlightBeam` (desligado por padrão). Ligado, o monstro **enxerga a luz da lanterna acesa** e descobre onde o jogador está por ela: precisa da lanterna dentro do cone de visão dele, até `beamDetectRange` (40 m, bem além da visão normal), sem parede no caminho. A suspeita enche numa taxa `beamDetectStrength` (0,7) que cai um pouco com a distância e sobe × `beamLitBonus` (1,6) quando o feixe aponta para o monstro. Vale o maior entre essa visão e a visão normal do corpo, e jogador escondido continua invisível. Para dar a habilidade a um monstro, duplique o `StalkerProfile` dele e marque `detectsFlashlightBeam`; os que não marcarem só sentem a lanterna pelo fator de visibilidade, como antes. O dado do feixe vem de `EquipmentController.TryGetBeam(player, out BeamInfo)`.
 
-**Mira só com duas mãos.** A ação `Aim` (Q / Select) foi **removida**. A arma de fogo só mira (zoom `aimFov`, dispersão `aimSpreadMultiplier`, arma no centro) enquanto está nas duas mãos (G); com uma mão não há zoom. A mira na tela continua aparecendo com a arma em uma ou duas mãos; o modo "Só mirando" do `EquipmentHUD` agora significa "só com as duas mãos". Tutoriais antigos com `{Aim}` mostram o botão do G e `{Flashlight}` o botão da mão direita.
+**Mira só com duas mãos, segurando o botão de focar.** A arma de fogo só mira (zoom `aimFov`, dispersão `aimSpreadMultiplier`, arma no centro) enquanto está nas duas mãos **e** o botão de focar está segurado (`ItemInput.Aim`: botão direito / LT). O tiro nas duas mãos é `ItemInput.Fire` (botão esquerdo / RT), não importa em qual mão a arma estava. Numa mão só não há zoom e o tiro é o botão daquela mão. O modo "Só mirando" do `EquipmentHUD` significa "só enquanto foca". Nos tutoriais, `{Aim}` mostra o botão de focar e `{Fire}` o de atirar.
 
 **Modo deus.** `Player/GodMode.cs` (instalado sozinho, só no Editor e em Development Build; nasce tudo desligado): F1 / Select liga ou desliga tudo, F2 invencível, F3 invisível para os monstros, F4 estamina infinita, F5 recursos infinitos (munição sem recarregar, bateria da lanterna, durabilidade). Um aviso no canto da tela do jogador mostra o que está ligado. Invencível usa `StatsComponent.Immortal` (não leva dano e `Kill()` não mata); invisível usa `PlayerCheats` (`StalkerBridge.IsHidden` passa a valer verdadeiro e o barulho dele não chega ao monstro). Detalhes em `HorrorFPS-Lanterna-Mira-ModoDeus`.
 
@@ -116,7 +118,7 @@ O tipo de equipamento `Throwable` usa o mesmo botão de mão: **tocar** joga per
 - As duas mãos compartilham o mesmo tremor (ItemTremor) e o zoom da mira vale só para a arma de fogo nas duas mãos; a mira na tela acompanha a arma "principal" (duas mãos, senão direita, senão esquerda); o bloom é de cada mão.
 - A arma que escapa não tem animação própria no corpo: some da mão e aparece no chão.
 - Só arma de fogo escapa da mão: arma branca pesada (taco) com uma mão só não tem penalidade de coice ou de queda.
-- Com a arma em uma mão só não há zoom de mira (de propósito); quem quiser mirar segura com as duas mãos (G).
+- Com a arma em uma mão só não há zoom de mira (de propósito); quem quiser mirar segura com as duas mãos (G) e segura o botão de focar.
 - Duas lanternas, uma em cada mão, funcionam, mas `PlayerVisibility` e a animação consideram só a acesa (ou a da direita).
 - O golpe forte não gasta stamina e não tem bônus por segurar a arma com duas mãos (dá para somar depois).
 - A mira na tela usa o campo de visão da câmera do jogador; em telas divididas ela segue o viewport de cada jogador.

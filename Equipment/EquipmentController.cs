@@ -12,12 +12,15 @@ namespace HorrorFPS
     /// Controles (só com o inventário fechado):
     ///  • botão ESQUERDO do mouse / LT usa o item da mão esquerda; botão DIREITO / RT usa o da mão direita (golpeia, atira, joga ou liga a lanterna);
     ///    arremessável (garrafa, sinalizador, rádio): segurar o botão carrega a força, soltar joga UMA unidade (ver ThrownDistraction);
-    ///  • G (toque) segura o item da mão direita com as duas mãos; G (segurar) o da esquerda; com as duas mãos, qualquer botão usa o item
-    ///    e o item da outra mão fica guardado até voltar para uma mão só (apertar G de novo);
-    ///  • NÃO há tecla de mirar: a arma de fogo só mira (zoom, menos dispersão, arma no centro) enquanto está nas DUAS mãos (G);
+    ///  • G com um item só (toque ou segurar) passa esse item para as duas mãos; com um item em cada mão, toque = o da direita e
+    ///    segurar = o da esquerda. O item da outra mão fica guardado até voltar para uma mão só (apertar G de novo);
+    ///  • nas duas mãos, arma de fogo: SEGURAR o botão direito / LT foca (zoom, menos dispersão, arma no centro) e o esquerdo / RT atira.
+    ///    Arma branca e arremessável nas duas mãos: qualquer um dos dois botões usa o item. Numa mão só não há mira;
     ///    a dispersão abre andando/correndo e atirando em sequência (a mira na tela, EquipmentHUD, mostra a abertura); com as duas mãos fica menor;
     ///    arma PESADA com uma mão só: dispersão e coice bem maiores e a arma pode escapar da mão (vira item no chão);
     ///  • R / D-pad baixo recarrega (arma pesada, como espingarda, só recarrega com as duas mãos);
+    ///  • V (ou segurar R / D-pad baixo) muda o estilo de uso (tiro <-> coronhada). Com dois itens que têm estilos, o botão da mão indica qual.
+    ///    Golpear com a arma carregada pode fazê-la disparar, e o tiro pode acertar quem a segura;
     ///  • lanterna: equipe numa mão (atalho + clique esquerdo/direito) e use o botão dessa mão para ligar e desligar. O feixe de luz
     ///    pode denunciar o jogador a perseguidores com StalkerProfile.detectsFlashlightBeam (ver TryGetBeam).
     /// Quem está em qual mão é decidido pelo InventoryOwner (EquipToHand): este componente só mostra e executa.
@@ -37,7 +40,7 @@ namespace HorrorFPS
         [SerializeField] bool heartTremor = true;
 
         [Header("Duas mãos (tecla G)")]
-        [Tooltip("Segundos segurando G para escolher a mão ESQUERDA (um toque rápido escolhe a direita).")]
+        [Tooltip("Com um item em CADA mão: segundos segurando G para escolher a mão ESQUERDA (um toque rápido escolhe a direita). Com um item só não há espera.")]
         [SerializeField] float twoHandHoldSeconds = 0.3f;
         [Tooltip("Com as duas mãos, o item vai para perto do centro da tela: esta fração do afastamento lateral normal (0 = no meio).")]
         [SerializeField, Range(0f, 1f)] float twoHandSideFactor = 0.25f;
@@ -108,6 +111,8 @@ namespace HorrorFPS
         bool twoHoldDone;
         float dropPickUntil = -1f;  // enquanto no futuro: com itens nas duas mãos, esperando o jogador escolher qual largar
         int dropPickFrame = -1;     // quadro em que a escolha foi resolvida (esse clique não é ataque)
+        float stylePickUntil = -1f; // enquanto no futuro: dois itens com estilos nas mãos, esperando o jogador indicar qual muda
+        int stylePickFrame = -1;    // quadro em que essa escolha foi resolvida
         readonly List<ItemInstance> buffer = new List<ItemInstance>();
         float reloadDown = -1f;     // instante em que Recarregar foi apertado, quando segurar troca o estilo (-1 = solto)
         bool reloadHoldDone;
@@ -141,7 +146,7 @@ namespace HorrorFPS
             public float spreadDegrees;
             /// <summary>Para onde a arma realmente aponta em relação ao centro da câmera (tangentes: x direita, y cima). Zero sem tremor.</summary>
             public Vector2 driftTan;
-            /// <summary>0..1: quanto o jogador já está mirando (arma nas duas mãos).</summary>
+            /// <summary>0..1: quanto o jogador já está mirando (arma nas duas mãos, segurando o botão de focar).</summary>
             public float aim;
             public bool empty, reloading;
         }
@@ -319,12 +324,13 @@ namespace HorrorFPS
             TickMuzzle(left);
             TickCarrySpeed();
 
-            if (dead || !Allowed()) { twoDown = -1f; dropPickUntil = -1f; reloadDown = -1f; CancelCharge(right); CancelCharge(left); return; }
+            if (dead || !Allowed()) { twoDown = -1f; dropPickUntil = -1f; stylePickUntil = -1f; reloadDown = -1f; CancelCharge(right); CancelCharge(left); return; }
 
             TickTwoHandKey();
             bool dropBusy = TickDropKey();          // escolhendo qual item largar: o clique é a escolha, não um ataque
+            bool styleBusy = TickStylePick();       // escolhendo qual item muda de estilo: idem
 
-            if (!dropBusy)
+            if (!dropBusy && !styleBusy)
             {
                 UpdateHand(right);
                 UpdateHand(left);
@@ -347,13 +353,13 @@ namespace HorrorFPS
             else if (eq.kind == EquipKind.Flashlight) { if (UsePressed(h)) ToggleLamp(h); }
             else if (eq.kind == EquipKind.Firearm)
             {
-                bool fire = eq.automatic ? UseHeld(h) : UsePressed(h);
+                bool fire = eq.automatic ? FireHeld(h) : FirePressed(h);
                 if (fire) TryFire(h);
             }
             else if (eq.kind == EquipKind.None && UsePressed(h)) UseCarried(h);
         }
 
-        /// <summary>Botão da mão: esquerdo do mouse / LT = mão esquerda, direito / RT = mão direita. Com as duas mãos, qualquer um dos dois.</summary>
+        /// <summary>Botão da mão: esquerdo do mouse / LT = mão esquerda, direito / RT = mão direita. Com as duas mãos, qualquer um dos dois (arma de fogo usa FirePressed).</summary>
         bool UsePressed(HandState h)
         {
             if (TwoHanded(h)) return ItemInput.Pressed(input.UseLeft) || ItemInput.Pressed(input.UseRight);
@@ -366,10 +372,25 @@ namespace HorrorFPS
             return ItemInput.Held(h.side == HandSide.Left ? input.UseLeft : input.UseRight);
         }
 
-        /// <summary>G: toque = item da mão direita nas duas mãos; segurar um tempinho = o da mão esquerda (como no Dark Souls). De novo volta para uma mão.</summary>
+        /// <summary>Gatilho da arma de fogo: nas duas mãos é o botão de atirar (esquerdo do mouse / RT); numa mão só, o botão daquela mão.</summary>
+        bool FirePressed(HandState h) { return TwoHanded(h) ? ItemInput.Pressed(input.Fire) : UsePressed(h); }
+
+        bool FireHeld(HandState h) { return TwoHanded(h) ? ItemInput.Held(input.Fire) : UseHeld(h); }
+
+        /// <summary>
+        /// G: com um item só, toque ou segurar passa esse item para as duas mãos, esteja ele na mão que for. Com um item em cada mão,
+        /// toque = o da direita; segurar um tempinho = o da esquerda (como no Dark Souls). De novo volta para uma mão.
+        /// </summary>
         void TickTwoHandKey()
         {
-            if (ItemInput.Pressed(input.TwoHand)) { twoDown = Time.unscaledTime; twoHoldDone = false; }
+            if (ItemInput.Pressed(input.TwoHand))
+            {
+                // um item só nas mãos: não há o que escolher, toque ou botão segurado vale para ele (na hora, uma vez por aperto)
+                HandSide only = OnlyHand();
+                if (only != HandSide.None) { twoDown = -1f; ToggleTwoHands(only); return; }
+                twoDown = Time.unscaledTime;
+                twoHoldDone = false;
+            }
             if (twoDown < 0f) return;
 
             if (!ItemInput.Held(input.TwoHand))
@@ -383,6 +404,14 @@ namespace HorrorFPS
                 twoHoldDone = true;
                 ToggleTwoHands(HandSide.Left);
             }
+        }
+
+        /// <summary>A mão do único item equipado. None com as mãos vazias ou com um item em cada uma.</summary>
+        HandSide OnlyHand()
+        {
+            bool r = owner.GetHandItem(HandSide.Right) != null, l = owner.GetHandItem(HandSide.Left) != null;
+            if (r == l) return HandSide.None;
+            return r ? HandSide.Right : HandSide.Left;
         }
 
         /// <summary>
@@ -422,6 +451,7 @@ namespace HorrorFPS
             if (right.item != null && left.item != null)
             {
                 dropPickUntil = Time.unscaledTime + 5f;
+                stylePickUntil = -1f;               // uma pergunta de cada vez
                 string l = InvUI.Truncate(left.item.GetName(this), 18), r = InvUI.Truncate(right.item.GetName(this), 18);
                 string msg = input.UsesMouse
                     ? "Largar qual?  clique ESQUERDO: " + l + "  •  DIREITO: " + r
@@ -452,11 +482,12 @@ namespace HorrorFPS
 
         void ToggleTwoHands(HandSide side)
         {
+            stylePickUntil = -1f;                   // mudou a pegada: a pergunta do estilo não vale mais
             Say(owner.ToggleTwoHanded(side));
             Play(ProceduralAudio.DryClick(), 0.35f);
         }
 
-        /// <summary>A mão que MIRA (zoom, dispersão menor): só a arma de fogo segurada com as duas mãos. Uma mão só nunca mira.</summary>
+        /// <summary>A mão que PODE mirar (zoom, dispersão menor): só a arma de fogo segurada com as duas mãos. Uma mão só nunca mira.</summary>
         HandState AimHand()
         {
             HandSide two = TwoSide;
@@ -500,7 +531,7 @@ namespace HorrorFPS
 
         float AimFor(HandState h) { return h == AimHand() ? aimT : 0f; }
 
-        /// <summary>Arma de fogo nas duas mãos (G): mira sozinha, sem outra tecla. Entra e sai da mira suavemente.</summary>
+        /// <summary>Arma de fogo nas duas mãos (G): mira só enquanto o botão de focar está segurado (direito do mouse / LT). Entra e sai suavemente.</summary>
         void TickAim(float dt)
         {
             float target = 0f;
@@ -509,7 +540,7 @@ namespace HorrorFPS
             if (a != null)
             {
                 seconds = Mathf.Max(0.01f, Eq(a).aimSeconds);
-                if (!a.reloading && Allowed() && Usable(a)) target = 1f;
+                if (!a.reloading && Allowed() && Usable(a) && ItemInput.Held(input.Aim)) target = 1f;
             }
             aimT = Mathf.MoveTowards(aimT, target, dt / seconds);
         }
@@ -1494,7 +1525,7 @@ namespace HorrorFPS
             h.nextAttack = Time.time + 0.15f;
         }
 
-        // ------------------------------------------------------------------ estilos de uso (V): espingarda <-> coronhada
+        // ------------------------------------------------------------------ estilos de uso (V): tiro <-> coronhada
         /// <summary>
         /// R / D-pad baixo e V. Sem item com estilos na mão, R recarrega na hora (como sempre). Com estilos: o toque recarrega ao soltar e
         /// SEGURAR troca o estilo (é o único jeito no controle, que não tem botão livre). V troca direto.
@@ -1535,28 +1566,71 @@ namespace HorrorFPS
             return h.item != null && h.item.data != null && h.item.data.equip != null && h.item.data.equip.HasStyles;
         }
 
+        /// <summary>A mão pode trocar de estilo: o item dela tem outro estilo e ela não está guardada.</summary>
+        bool CanStyle(HandState h) { return Usable(h) && HasStyles(h); }
+
         /// <summary>
-        /// Troca o estilo de uso. O jogador NÃO escolhe o item: trocam juntos todos os itens com estilos que estão nas mãos e podem agir
-        /// (com um item nas duas mãos, só ele). Cada um passa para o próximo estilo da lista (depois do último, volta ao normal).
+        /// V (ou segurar Recarregar). Só um item pode trocar de estilo (um item só, um item nas duas mãos, ou o outro não tem estilos):
+        /// troca na hora. Os dois podem: o jogador indica qual, com o botão da mão (esquerdo / LT ou direito / RT). V de novo ou Voltar cancela.
         /// </summary>
         public void BeginStyleSwitch()
         {
             if (!ready) return;
-            bool any = false, blocked = false;
-            HandState[] hands = { right, left };
-            for (int i = 0; i < hands.Length; i++)
-            {
-                HandState h = hands[i];
-                if (!Usable(h) || !HasStyles(h)) continue;
-                if (h.busy || h.styleT >= 0f) { blocked = true; continue; }       // golpeando, recarregando ou já trocando
-                CancelCharge(h);
-                h.releaseT = -1f; h.windT = 0f;
-                h.action = StartCoroutine(StyleRoutine(h, h.item));
-                any = true;
-            }
-            if (any) return;
-            if (blocked) return;            // terminou o que fazia: o jogador aperta de novo
+            if (Time.unscaledTime < stylePickUntil) { CancelStylePick(); return; }
+            bool r = CanStyle(right), l = CanStyle(left);
+            if (r && l) { OpenStylePick(); return; }
+            if (r || l) { StartStyle(r ? right : left); return; }       // mão ocupada: nada acontece, o jogador aperta de novo
             if (right.item != null || left.item != null) Say("Não há outro jeito de usar isto.");
+        }
+
+        void OpenStylePick()
+        {
+            stylePickUntil = Time.unscaledTime + 5f;
+            dropPickUntil = -1f;                    // uma pergunta de cada vez
+            CancelCharge(right); CancelCharge(left);
+            string l = InvUI.Truncate(left.item.GetName(this), 18), r = InvUI.Truncate(right.item.GetName(this), 18);
+            string msg = input.UsesMouse
+                ? "Mudar o estilo de qual?  clique ESQUERDO: " + l + "  •  DIREITO: " + r
+                : "Mudar o estilo de qual?  LT: " + l + "  •  RT: " + r;
+            if (hud != null) hud.Notify(msg, 5f);
+        }
+
+        void CancelStylePick()
+        {
+            stylePickUntil = -1f;
+            stylePickFrame = Time.frameCount;
+            Say("Escolha cancelada.");
+        }
+
+        /// <summary>
+        /// Espera o jogador indicar qual item muda de estilo. Devolve true enquanto a pergunta está aberta (e no quadro em que foi
+        /// respondida): quem chama não deve tratar o clique como ataque.
+        /// </summary>
+        bool TickStylePick()
+        {
+            if (Time.unscaledTime >= stylePickUntil) return stylePickFrame == Time.frameCount;
+            if (!CanStyle(right) || !CanStyle(left)) { stylePickUntil = -1f; return false; }       // um dos itens saiu da mão
+            HandState chosen = null;
+            if (ItemInput.Pressed(input.UseLeft)) chosen = left;
+            else if (ItemInput.Pressed(input.UseRight)) chosen = right;
+            if (chosen != null)
+            {
+                stylePickUntil = -1f;
+                stylePickFrame = Time.frameCount;
+                if (!StartStyle(chosen)) Say("Essa mão está ocupada.");
+            }
+            else if (ItemInput.Pressed(input.Cancel)) CancelStylePick();
+            return true;
+        }
+
+        /// <summary>Começa a troca de estilo na mão 'h'. False se ela está golpeando, recarregando ou já trocando.</summary>
+        bool StartStyle(HandState h)
+        {
+            if (h.busy || h.styleT >= 0f) return false;
+            CancelCharge(h);
+            h.releaseT = -1f; h.windT = 0f;
+            h.action = StartCoroutine(StyleRoutine(h, h.item));
+            return true;
         }
 
         IEnumerator StyleRoutine(HandState h, ItemInstance weapon)
@@ -1619,8 +1693,9 @@ namespace HorrorFPS
         }
 
         /// <summary>
-        /// O tiro acidental: gasta uma bala do carregador e sai com o dano e os projéteis da arma, para TRÁS (o cano aponta para trás na coronhada)
-        /// ou para a frente, num cone bem aberto. Acerta o que estiver no caminho, inclusive outros jogadores. Barulho e coice de um tiro de verdade.
+        /// O tiro acidental: gasta uma bala do carregador. Pode acertar QUEM SEGURA a arma (EquipStyle.selfHitChance); senão sai com o dano e
+        /// os projéteis da arma para TRÁS (o cano aponta para trás na coronhada) ou para a frente, num cone bem aberto, e acerta o que estiver
+        /// no caminho, inclusive outros jogadores. Barulho e coice de um tiro de verdade.
         /// </summary>
         void Misfire(HandState h, ItemInstance weapon, EquipStyle s)
         {
@@ -1645,7 +1720,8 @@ namespace HorrorFPS
             int pellets = Mathf.Max(1, b.pellets);
             float spread = Mathf.Max(1f, b.spread * 1.5f);
             Vector3 from = ct.position - ct.up * 0.15f;
-            for (int i = 0; i < pellets; i++)
+            bool selfHit = Random.value < Mathf.Clamp01(s.selfHitChance);
+            for (int i = 0; i < pellets && !selfHit; i++)
             {
                 Quaternion cone = Quaternion.AngleAxis(Random.Range(0f, 360f), aim) * Quaternion.AngleAxis(Random.Range(0f, spread), up);
                 Vector3 dir = cone * aim;
@@ -1668,7 +1744,18 @@ namespace HorrorFPS
                 if (san != null) san.Add(-misfireSanityLoss, "misfire");
             }
             Emit(b.noise, NoiseKind.Gunshot);
-            Say(weapon.GetName(this) + " disparou sozinha!");
+            Say(weapon.GetName(this) + (selfHit ? " disparou e acertou você!" : " disparou sozinha!"));
+            if (selfHit) HurtSelf(b.damage * pellets * Mathf.Max(0f, s.selfDamageMultiplier), s.misfireBackward ? aim : -aim);      // por último: pode matar
+        }
+
+        /// <summary>Dano do disparo acidental em quem segura a arma. Vale armadura, invulnerabilidade e o modo deus, como qualquer dano.</summary>
+        void HurtSelf(float amount, Vector3 shotDirection)
+        {
+            if (amount <= 0f) return;
+            IDamageable me = player.Stats != null ? player.Stats : PlayerRef.Find<StatsComponent>(this);
+            if (me == null || !me.IsAlive) return;
+            // sem 'source': não há atacante; a direção do tiro serve para a reação do corpo e a tela de morte
+            me.ApplyDamage(new DamageInfo(amount, DamageType.Physical, null, cam.transform.position, shotDirection));
         }
 
         // ------------------------------------------------------------------ itens carregados (sem mochila)

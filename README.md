@@ -31,6 +31,8 @@ Também dá para dar Play direto em `Level_Hall` ou `Level_Cellar`: o jogo se mo
 | `Revive/` | estado "caído" cooperativo |
 | `Objectives/`, `Tutorials/` | objetivos da partida (lista, faixa, página no menu) e dicas de tutorial que aparecem uma vez por jogador (página "Como jogar") |
 | `Journal/` | diário: notas, páginas de diário e gravações que o grupo achou, com leitor na tela e lista na aba Registros do inventário |
+| `Quests/`, `Rewards/`, `Memory/` | missões, recompensas e moedas do grupo, memória dos NPCs |
+| `Shops/` | comércio: lojas de troca e de compra (telas em `UI/Shops/`) |
 | `Editor/` (e `SmartEvents/Editor/`) | **todo** código que usa `UnityEditor`: menus, janelas e inspetores |
 | `Scenes/`, `Prefabs/`, `Materials/`, `Resources/`, `Generated/` | assets: `Core`, `MainMenu` e níveis; prefab do jogador; catálogo em `Resources/HorrorFPS` |
 | `Docs/` | documentação |
@@ -48,9 +50,12 @@ Os menus são agrupados por área, sem números:
 | **Stalker** | perseguidor, editor da árvore de comportamento, rotas e emboscadas |
 | **Hurtbox** | zonas de dano nos inimigos |
 | **Revive** | perfil e diagnóstico da reanimação |
+| **Quests** | criar missão e catálogo de memória, componentes para NPCs e objetos, estado no Play |
+| **Shops** | criar lojas e formas de pagamento, vendedor na cena, conferir e repor estoque |
 | **Objectives** | catálogo de objetivos e ações para eventos |
 | **Journal** | catálogo do diário, nota na cena e ações para eventos |
 | **Tutorials** | catálogo de dicas, volume de dica, reiniciar dicas vistas |
+| **Performance** | criar LOD, relatório da cena, medidor de FPS |
 | **Demo** | jogo completo de demonstração e itens/diálogos/objetivos/registros de exemplo |
 
 Lista completa, e a tabela "número antigo → caminho novo", em [`Docs/Menus.md`](Docs/Menus.md).
@@ -78,6 +83,7 @@ Tudo é remapeável em **Controles** (menu de pausa e menu principal > Opções)
 | Doc | Assunto |
 |---|---|
 | [`HorrorFPS-Arquitetura`](Docs/HorrorFPS-Arquitetura.md) | base: input, movimento, interação, status, split-screen, fluxo de cenas, save, cutscenes |
+| [`HorrorFPS-Demo-Historia`](Docs/HorrorFPS-Demo-Historia.md) | demo com história: como criar e o roteiro para testar o jogo de ponta a ponta |
 | [`HorrorFPS-Maos-Equipamento`](Docs/HorrorFPS-Maos-Equipamento.md) | duas mãos, escolha da mão, tecla G, golpe fraco/forte |
 | [`HorrorFPS-Itens-Sanidade-Corpo`](Docs/HorrorFPS-Itens-Sanidade-Corpo.md) | itens, inventário, sanidade, corpo, personagens, Item Studio, armas e lanterna |
 | [`HorrorFPS-Animacao-Corpo`](Docs/HorrorFPS-Animacao-Corpo.md) · [`Locomocao-Mixamo`](Docs/HorrorFPS-Locomocao-Mixamo.md) | corpo visível aos outros jogadores, Animator, Mixamo |
@@ -87,12 +93,15 @@ Tudo é remapeável em **Controles** (menu de pausa e menu principal > Opções)
 | [`HorrorFPS-Reanimacao`](Docs/HorrorFPS-Reanimacao.md) | reanimação em co-op |
 | [`HorrorFPS-Contexto-Scripts`](Docs/HorrorFPS-Contexto-Scripts.md) | guia de referência do código (receitas, armadilhas, índice de classes) |
 | [`HorrorFPS-Objetivos-Tutorial`](Docs/HorrorFPS-Objetivos-Tutorial.md) | objetivos (lista, faixa, eventos, save) e dicas de tutorial de uma vez só + página "Como jogar" |
+| [`HorrorFPS-Missoes-Memoria`](Docs/HorrorFPS-Missoes-Memoria.md) | missões com etapas, recompensas e moedas, memória dos NPCs sobre o que os jogadores fizeram |
+| [`HorrorFPS-Comercio`](Docs/HorrorFPS-Comercio.md) | lojas de troca (bandeja e botão de efetivar) e de compra (moedas, vida, sanidade ou pagamento próprio) |
 | [`HorrorFPS-Diario-Ruido`](Docs/HorrorFPS-Diario-Ruido.md) | diário (notas, gravações, leitor na tela, aba Registros do inventário) e ruído do jogador (agachar silencioso, pisos, medidor) |
 | [`HorrorFPS-Visibilidade`](Docs/HorrorFPS-Visibilidade.md) | visibilidade do jogador para o Perseguidor: agachar, sombra e lanterna, zonas de visibilidade, indicador na tela |
 | [`HorrorFPS-Audio`](Docs/HorrorFPS-Audio.md) | música e ambiente por área (zonas de áudio), camada de tensão, passos por tipo de piso, rádio com legenda, volumes nas Opções |
 | [`HorrorFPS-Iluminacao-Niveis`](Docs/HorrorFPS-Iluminacao-Niveis.md) | luz que falha (sanidade, medo, roteiro), atalhos que se abrem, alavanca, níveis Túneis e Casa de força, menu para criar um nível novo |
 | [`HorrorFPS-Distracoes`](Docs/HorrorFPS-Distracoes.md) | garrafa, sinalizador e rádio que o jogador joga para atrair o monstro (barulho do objeto, não do jogador); o monstro aprende iscas repetidas |
 | [`HorrorFPS-MorteDano`](Docs/HorrorFPS-MorteDano.md) | cena de morte (câmera cai, corpo tomba), marcas de dano na tela (vida baixa, direção do golpe), "como morreu" e tela de morte mais forte; opção de efeitos suaves |
+| [`HorrorFPS-Desempenho`](Docs/HorrorFPS-Desempenho.md) | orçamento de sombras, LOD, espelhos em tela dividida, relatório e medidor |
 | [`Menus`](Docs/Menus.md) | todos os menus do Editor |
 | [`Contribuindo`](Docs/Contribuindo.md) | convenções e cuidados antes de mexer no código |
 
