@@ -24,6 +24,9 @@ MonoBehaviour:
       lanterna no arm\xE1rio e desci sem ela. N\xE3o fa\xE7a isso. N\xE3o fa\xE7a
       isso nunca mais.\n\n<i>(a letra fica mais apertada daqui para baixo)</i> Ela
       s\xF3 anda quando eu paro de olhar."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
     itemId: 
     unlockVariable: 
     notify: 1
@@ -34,6 +37,9 @@ MonoBehaviour:
     date: 
     text: "N\xE3o abra a porta do por\xE3o depois das tr\xEAs.\n\nSe ouvir algu\xE9m
       chamando seu nome, n\xE3o responda."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
     itemId: 
     unlockVariable: 
     notify: 1
@@ -45,6 +51,103 @@ MonoBehaviour:
     text: "[chiado]\n\n\xC9 a fita sete. Ele continua repetindo a mesma frase, mas
       hoje a voz n\xE3o era a dele.\n\nVou parar a grava\xE7\xE3o. Se algu\xE9m ouvir
       isto: saia pela escada de servi\xE7o, n\xE3o pelo elevador."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
     itemId: 
     unlockVariable: 
     notify: 1
+  - id: sample_relatorio
+    title: "Relat\xF3rio da ala leste"
+    kind: 3
+    author: Enf. Okafor
+    date: 21 de outubro
+    text: "Paciente do quarto 12 recusou a medica\xE7\xE3o de novo. Diz que \"a mo\xE7a
+      do corredor\" n\xE3o deixa.\n---\nN\xE3o h\xE1 mo\xE7a nenhuma no corredor.
+      Conferi as c\xE2meras: s\xF3 eu, fazendo a ronda.\n---\n<i>(letra tremida)</i>
+      Nas c\xE2meras, eu estava parada. Por quarenta minutos. Olhando para a porta
+      do 12."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
+    itemId: 
+    unlockVariable: 
+    notify: 1
+  - id: demo_nota_vigia
+    title: Caderno do vigia
+    kind: 0
+    author: Vigia da noite
+    date: 
+    text: "A energia caiu de novo. A L\xFAcia ficou na enfermaria.\n\nSe algu\xE9m
+      precisar do dep\xF3sito: ela sabe o c\xF3digo. Guarda tudo naquela caixinha
+      de m\xFAsica."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
+    itemId: 
+    unlockVariable: 
+    notify: 1
+  - id: demo_prontuario
+    title: "Prontu\xE1rio"
+    kind: 3
+    author: Enfermaria
+    date: 
+    text: "Ferimentos por aperto. Terceiro caso na semana.\n\nPacientes relatam um
+      \"abra\xE7o\" no escuro. Nenhum viu o rosto."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
+    itemId: 
+    unlockVariable: 
+    notify: 1
+  - id: demo_carta_dono
+    title: Carta do dono
+    kind: 1
+    author: "R. Abra\xE7o"
+    date: 
+    text: "Fizemos o primeiro para nunca largar ningu\xE9m. Foi o \xFAnico pedido.\n\nEnquanto
+      o Primeiro Ursinho estiver aqui dentro, o grande n\xE3o sai. Levem ele embora."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
+    itemId: 
+    unlockVariable: 
+    notify: 1
+  - id: demo_gravacao_porao
+    title: Fita do gerador
+    kind: 2
+    author: "Manuten\xE7\xE3o"
+    date: 
+    text: "...troquei o fus\xEDvel duas vezes. Quando o gerador liga, ele vem. Liguem
+      e se escondam. Prendam a respira\xE7\xE3o."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
+    itemId: 
+    unlockVariable: 
+    notify: 1
+  - id: demo_epilogo
+    title: "O \xFAltimo turno"
+    kind: 0
+    author: "L\xFAcia"
+    date: 
+    text: "Voc\xEAs levaram o ursinho. A f\xE1brica ficou em sil\xEAncio pela primeira
+      vez em anos."
+    pages: []
+    openOnText: 0
+    pageTurn: 0
+    itemId: 
+    unlockVariable: 
+    notify: 1
+  diaryImage: {fileID: 0}
+  noteImage: {fileID: 0}
+  recordingImage: {fileID: 0}
+  documentImage: {fileID: 0}
+  howToImage: {fileID: 0}
+  paperTurn: 1
+  recordingTurn: 3
+  turnDuration: 0.45
+  pageTurnSound: {fileID: 0}
+  pageTurnVolume: 0.6
+  paperSprite: {fileID: 0}
+  inkColor: {r: 0.16, g: 0.12, b: 0.09, a: 1}

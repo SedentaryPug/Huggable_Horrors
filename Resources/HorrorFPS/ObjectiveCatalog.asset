@@ -16,7 +16,7 @@ MonoBehaviour:
   - id: sample_explore
     title: Explorar o local
     description: "Olhe ao redor e procure uma sa\xEDda."
-    autoStart: 1
+    autoStart: 0
     startAfter: []
     completeVariable: sample.explored
     counterVariable: 
@@ -48,10 +48,120 @@ MonoBehaviour:
   - id: sample_note
     title: Ler o bilhete
     description: "Objetivo opcional: some quando voc\xEA terminar de ler."
-    autoStart: 1
+    autoStart: 0
     startAfter: []
     completeVariable: sample.note_read
     counterVariable: 
     target: 1
+    optional: 1
+    notify: 1
+  - id: demo_obj_lanterna
+    title: Pegue a lanterna na guarita
+    description: "Toque em Interagir para ir para um atalho; segure para ir direto
+      \xE0 mochila."
+    autoStart: 0
+    startAfter: []
+    completeVariable: demo_tem_lanterna
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_lucia
+    title: "Encontre quem pede ajuda no r\xE1dio"
+    description: A enfermaria fica pela porta da esquerda.
+    autoStart: 0
+    startAfter:
+    - demo_obj_lanterna
+    completeVariable: demo_falou_lucia
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_bandagens
+    title: "Leve 2 bandagens para Dona L\xFAcia"
+    description: Gaveta da guarita, maca da enfermaria ou a loja.
+    autoStart: 0
+    startAfter:
+    - demo_obj_lucia
+    completeVariable: demo_chave_ala
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_deposito
+    title: "Abra o dep\xF3sito na ala das portas"
+    description: "O c\xF3digo est\xE1 na caixinha de m\xFAsica da enfermaria."
+    autoStart: 0
+    startAfter:
+    - demo_obj_bandagens
+    completeVariable: demo_deposito
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_fusivel
+    title: "Troque o gal\xE3o por um fus\xEDvel"
+    description: "O gal\xE3o est\xE1 no dep\xF3sito. O Catador fica no mercado."
+    autoStart: 0
+    startAfter:
+    - demo_obj_deposito
+    completeVariable: demo_tem_fusivel
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_porao
+    title: "Destrave a escada e des\xE7a ao por\xE3o"
+    description: "Os dois bot\xF5es precisam ser apertados quase juntos."
+    autoStart: 0
+    startAfter:
+    - demo_obj_fusivel
+    completeVariable: demo_no_porao
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_gerador
+    title: "Instale o fus\xEDvel e ligue o gerador"
+    description: "A sala do gerador fica no fundo, \xE0 esquerda."
+    autoStart: 0
+    startAfter:
+    - demo_obj_porao
+    completeVariable: demo_gerador
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_ursinho
+    title: Pegue o Primeiro Ursinho
+    description: A grade do outro lado abre com o gerador ligado.
+    autoStart: 0
+    startAfter:
+    - demo_obj_gerador
+    completeVariable: demo_ursinho
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_fugir
+    title: "Fuja pelo port\xE3o principal"
+    description: "Suba pelo elevador e volte \xE0 guarita."
+    autoStart: 0
+    startAfter:
+    - demo_obj_ursinho
+    completeVariable: demo_fim
+    counterVariable: 
+    target: 1
+    optional: 0
+    notify: 1
+  - id: demo_obj_botoes
+    title: "Junte 3 bot\xF5es para a Vendedora"
+    description: "H\xE1 uma estatueta no mezanino da guarita."
+    autoStart: 0
+    startAfter:
+    - demo_obj_lucia
+    completeVariable: 
+    counterVariable: demo_botoes
+    target: 3
     optional: 1
     notify: 1

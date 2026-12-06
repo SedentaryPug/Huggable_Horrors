@@ -240,6 +240,7 @@ namespace HorrorFPS
                 glow.range = spec.flareRange;
                 glow.intensity = spec.flareIntensity;
                 glow.shadows = LightShadows.None;
+                ItemFx.Flare(transform, spec.flareColor, seconds);
                 SoundEmitter.PlayAt(ProceduralAudio.FlareIgnite(), transform.position, 0f, NoiseKind.Distraction, gameObject, 0.9f, 35f);
             }
             else if (spec.throwEffect == ThrowEffect.Radio)
@@ -326,6 +327,7 @@ namespace HorrorFPS
         void Clink(Vector3 point, float k, float volume)
         {
             EmitImpact(point, Mathf.Lerp(0.3f, 0.75f, k));
+            ItemFx.Dust(point, Vector3.up, Mathf.Lerp(0.5f, 1f, k));
             AudioClip clip = spec.throwImpactSound != null ? spec.throwImpactSound : ProceduralAudio.Thud();
             SoundEmitter.PlayAt(clip, point, 0f, NoiseKind.Distraction, gameObject, Mathf.Lerp(0.3f, 1f, k) * volume, 30f);
         }
@@ -342,6 +344,7 @@ namespace HorrorFPS
             AudioClip clip = spec.throwImpactSound != null ? spec.throwImpactSound : ProceduralAudio.GlassBreak();
             SoundEmitter.PlayAt(clip, point, 0f, NoiseKind.Distraction, gameObject, Mathf.Lerp(0.65f, 1f, k), 45f);
             SpawnShards(point, k);
+            ItemFx.GlassBreak(point);
             Destroy(gameObject);
         }
 

@@ -173,6 +173,7 @@ namespace HorrorFPS
             activeTab = t;
             if (other == null) soloTab = t;                 // Tab abre de novo nesta aba
             RebuildContent();
+            UpdateFocusCamera();
         }
 
         // ------------------------------------------------------------------ conteúdo da aba

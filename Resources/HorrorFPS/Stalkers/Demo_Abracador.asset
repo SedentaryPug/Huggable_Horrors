@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d48bccd1f348334408b728089fadb3de, type: 3}
+  m_Name: Demo_Abracador
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.StalkerDefinition
+  id: demo_abracador
+  displayName: "O Abra\xE7ador"
+  prefab: {fileID: 2448797823503934583, guid: e83b7948b23e8f94aa2562a59160c4a0, type: 3}
+  profile: {fileID: 0}
+  tree: {fileID: 0}
+  profileGraph: {fileID: 0}
+  group: 
+  memoryGroup: 
+  allowedLevels:
+  - demo_fabrica
+  - demo_porao
+  forbiddenLevels: []
+  homeLevel: demo_porao
+  follow:
+    enabled: 1
+    maxDistance: 40
+    minAttention: 1
+    onlyIfChasing: 0
+    chance: 1
+    delay: {x: 6, y: 10}
+    minPlayerDistance: 6
+    requireUnseen: 1
+    leadRadius: 10
+    arrivalNoise: 14
+    arriveAttention: 0.6
+  summon:
+    byTime: 0
+    firstDelay: 90
+    rollInterval: 30
+    baseChance: 0.08
+    pityPerRoll: 0.04
+    maxChance: 0.6
+    byNoise: 1
+    noiseRadius: 30
+    noiseChance: 0.7
+    noiseCooldown: 60
+    delay: {x: 4, y: 8}
+    minPlayerDistance: 10
+    leadRadius: 18
+    arrivalNoise: 10
+    arriveAttention: 0.5
+    cooldownAfterRetreat: 45
+  retreat:
+    enabled: 1
+    calmSeconds: 45
+    minPlayerDistance: 12
+    minLifetime: 60

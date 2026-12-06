@@ -152,13 +152,25 @@ namespace HorrorFPS
             lastMouse = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
             dirty = true;
             Play(InvSound.Open);
+            UpdateFocusCamera();
             return true;
+        }
+
+        /// <summary>Enquadramento da câmera conforme a aba. Com um baú aberto a câmera fica onde está.</summary>
+        void UpdateFocusCamera()
+        {
+            PlayerFocusCamera focus = PlayerFocusCamera.For(player);
+            if (focus == null || !open || other != null) return;
+            if (activeTab == InventoryTab.Records || activeTab == InventoryTab.Objectives) focus.ShowRecords(this);
+            else focus.ShowInventory(this);
         }
 
         public void Close()
         {
             if (!open) return;
             open = false;
+            PlayerFocusCamera focus = PlayerFocusCamera.For(player);
+            if (focus != null) focus.Release(this);
             Play(InvSound.Close);
             CancelPress();
             mouseDragging = false;
@@ -247,6 +259,7 @@ namespace HorrorFPS
         void HandleClosed()
         {
             if (FrameworkBridge.IsLockedByOthers(player)) return;
+            if (KeypadFocusInput.IsTyping(player)) return;      // digitando: números e D-pad são do teclado do cenário
             if (ItemInput.Pressed(input.Toggle)) { owner.CancelHandPick(); Open(); return; }                 // Tab / Y: na última aba usada
             if (ItemInput.Pressed(input.ToggleBag)) { owner.CancelHandPick(); OpenTab(InventoryTab.Bag); return; }   // I: na mochila
             if (ItemInput.Pressed(input.Objectives) && !HidingSpot.IsHidden(player))       // J: abre direto nos Registros (escondido, o botão segura o fôlego)

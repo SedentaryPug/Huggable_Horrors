@@ -1,0 +1,151 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38cf1aaf1d4841e28eceaa3b15682b1c, type: 3}
+  m_Name: Sample_Vendedora
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.ShopData
+  id: vendedora_exemplo
+  merchantName: Vendedora
+  mode: 0
+  greeting: Aceito moedas. E outras coisas.
+  npcId: 
+  minHealthLeft: 15
+  minSanityLeft: 20
+  attitudes:
+  - label: Agredida
+    conditions:
+    - kind: 13
+      negate: 0
+      key: me_agrediu
+      compare: 3
+      number: 1
+      text: 
+      expected: 1
+      questState: 1
+      byThisPlayer: 0
+    refuse: 1
+    priceChange: 0
+    line: "Voc\xEA me bateu. N\xE3o vendo nada para voc\xEA."
+  offers:
+  - id: bandagens
+    title: 
+    description: 
+    gives:
+    - item: {fileID: 11400000, guid: 1e8f35643914c8d45b19b08190ce834b, type: 2}
+      count: 2
+    extras:
+      label: 
+      rewards: []
+    wants: []
+    price:
+    - kind: 0
+      amount: 10
+      currency: 
+      payment: {fileID: 0}
+    stock: 0
+    conditions: []
+    lockedText: 
+    questSignal: 
+  - id: kit
+    title: 
+    description: 
+    gives:
+    - item: {fileID: 11400000, guid: 9d30d5a64ceea9e4993438411b2bdebb, type: 2}
+      count: 1
+    extras:
+      label: 
+      rewards: []
+    wants: []
+    price:
+    - kind: 0
+      amount: 25
+      currency: 
+      payment: {fileID: 0}
+    stock: 2
+    conditions: []
+    lockedText: 
+    questSignal: 
+  - id: municao
+    title: 
+    description: 
+    gives:
+    - item: {fileID: 11400000, guid: d3675c15f7d791d4596e5cc3653a37eb, type: 2}
+      count: 6
+    extras:
+      label: 
+      rewards: []
+    wants: []
+    price:
+    - kind: 0
+      amount: 15
+      currency: 
+      payment: {fileID: 0}
+    stock: 0
+    conditions: []
+    lockedText: 
+    questSignal: 
+  - id: calmantes
+    title: 
+    description: 
+    gives:
+    - item: {fileID: 11400000, guid: bfd13188d3b9f4740842607bc5c01b98, type: 2}
+      count: 2
+    extras:
+      label: 
+      rewards: []
+    wants: []
+    price:
+    - kind: 1
+      amount: 20
+      currency: 
+      payment: {fileID: 0}
+    stock: 0
+    conditions: []
+    lockedText: 
+    questSignal: 
+  - id: pilhas
+    title: 
+    description: 
+    gives:
+    - item: {fileID: 11400000, guid: 2b307f48173cc62408e367f6532a779f, type: 2}
+      count: 8
+    extras:
+      label: 
+      rewards: []
+    wants: []
+    price:
+    - kind: 2
+      amount: 15
+      currency: 
+      payment: {fileID: 0}
+    stock: 0
+    conditions: []
+    lockedText: 
+    questSignal: 
+  - id: ursinho
+    title: 
+    description: 
+    gives:
+    - item: {fileID: 11400000, guid: d8fb6a9db7135784eb2468c3f048bdc7, type: 2}
+      count: 1
+    extras:
+      label: 
+      rewards: []
+    wants: []
+    price:
+    - kind: 3
+      amount: 2
+      currency: 
+      payment: {fileID: 11400000, guid: 75926c4364e29d14da26a00268c1bffa, type: 2}
+    stock: 1
+    conditions: []
+    lockedText: 
+    questSignal: 

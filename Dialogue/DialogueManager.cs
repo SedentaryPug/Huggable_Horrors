@@ -187,6 +187,8 @@ namespace HorrorFPS
                 if (opt.faceSpeaker) opt.speaker.BeginFacing(player.transform);
             }
             if (full && opt.faceSpeaker && DialogueStyle.LookAtSpeaker)
+                s.focus = DialogueFocus.Create(transform, s.Viewers, opt.speaker);       // Cinemachine: enquadra quem fala
+            if (full && opt.faceSpeaker && DialogueStyle.LookAtSpeaker && s.focus == null)
             {
                 Camera cam = DialogueBridge.CameraOf(player);
                 if (cam != null)
@@ -226,6 +228,7 @@ namespace HorrorFPS
             }
             for (int i = 0; i < s.Views.Count; i++) if (s.Views[i] != null) s.Views[i].Close();
             if (s.look != null) s.look.Release();
+            if (s.focus != null) s.focus.Release();
             if (s.Actor != null) { s.Actor.IsBusy = false; s.Actor.SetTalking(false); s.Actor.EndFacing(); }
             if (s.CurrentSpeaker != null) s.CurrentSpeaker.SetTalking(false);
             active.Remove(s);
@@ -376,6 +379,7 @@ namespace HorrorFPS
             DialogueActor speaker = ResolveSpeaker(s, n.speakerId);
             s.CurrentSpeaker = speaker;
             if (s.look != null) s.look.SetActor(speaker);
+            if (s.focus != null) s.focus.SetActor(speaker);
             string name = SpeakerName(n, speaker);
             Color color = speaker != null ? speaker.nameColor
                 : (n.speakerId == DialogueIds.Player ? DialogueStyle.PlayerColor : DialogueStyle.NarratorColor);

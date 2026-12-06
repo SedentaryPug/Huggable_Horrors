@@ -603,6 +603,7 @@ namespace HorrorFPS
         {
             if (input.Paused || Time.timeScale <= 0f) return false;
             if (screen != null && screen.IsOpen) return false;
+            if (KeypadFocusInput.IsTyping(player)) return false;      // o clique aperta tecla, não usa o item da mão
             if (owner.HandPickBlocksInput) return false;        // o clique está escolhendo a mão de um item novo: não é ataque
             return !FrameworkBridge.IsLockedByOthers(player);
         }
@@ -1126,25 +1127,7 @@ namespace HorrorFPS
             Rigidbody rb = c.attachedRigidbody;
             if (rb != null && !rb.isKinematic) rb.AddForceAtPosition(dir * damage * hitImpulsePerDamage, point, ForceMode.Impulse);
 
-            Spark(point, hit.distance <= 0f ? -dir : hit.normal);
-        }
-
-        /// <summary>Faísca rápida no ponto do acerto (uma bolinha que some), para ver onde o golpe/tiro caiu.</summary>
-        void Spark(Vector3 point, Vector3 normal)
-        {
-            GameObject s = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Collider col = s.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            s.transform.position = point + normal * 0.02f;
-            s.transform.localScale = Vector3.one * 0.07f;
-            Renderer r = s.GetComponent<Renderer>();
-            if (r != null)
-            {
-                r.material.color = new Color(1f, 0.82f, 0.4f, 1f);
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                r.receiveShadows = false;
-            }
-            Destroy(s, 0.12f);
+            ItemFx.Impact(c, point, hit.distance <= 0f ? -dir : hit.normal, ranged, heavy);
         }
 
         void Emit(float radius, NoiseKind kind)
@@ -1414,7 +1397,7 @@ namespace HorrorFPS
 
             bool heavy = pellets > 1;
             Play(eq.useSound != null ? eq.useSound : (heavy ? ProceduralAudio.ShotgunShot() : ProceduralAudio.Gunshot()), 1f);
-            if (h.muzzle != null) { h.muzzle.enabled = true; h.muzzleOffAt = Time.time + muzzleFlashSeconds; }
+            if (h.muzzle != null) { h.muzzle.enabled = true; h.muzzleOffAt = Time.time + muzzleFlashSeconds; ItemFx.Muzzle(h.muzzle.transform.position, baseDir, pellets > 1); }
 
             // coice: duas mãos seguram melhor; arma pesada com uma mão só tem o coice exagerado (passa de 1, a câmera e o modelo sobem mais)
             float recoilMul = two ? twoHandRecoilFactor : (oneHandHeavy ? Mathf.Max(1f, eq.oneHandRecoilMultiplier) : 1f);
@@ -1731,7 +1714,7 @@ namespace HorrorFPS
             }
 
             Play(b.useSound != null ? b.useSound : (pellets > 1 ? ProceduralAudio.ShotgunShot() : ProceduralAudio.Gunshot()), 1f);
-            if (h.muzzle != null) { h.muzzle.enabled = true; h.muzzleOffAt = Time.time + muzzleFlashSeconds; }
+            if (h.muzzle != null) { h.muzzle.enabled = true; h.muzzleOffAt = Time.time + muzzleFlashSeconds; ItemFx.Muzzle(h.muzzle.transform.position, aim, pellets > 1); }
             h.kick = 1.6f;
             CameraImpulse.Recoil(this, Mathf.Clamp(b.recoil * 1.5f, 0.3f, 2f), 0.8f);
             DynamicHeadBob bob = PlayerRef.Find<DynamicHeadBob>(this);

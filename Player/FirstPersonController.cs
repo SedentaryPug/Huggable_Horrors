@@ -73,6 +73,8 @@ namespace HorrorFPS
         public bool IsSprinting { get; private set; }
         /// <summary>Trava o movimento (cutscene, QTE...). A câmera continua livre.</summary>
         public bool MovementLocked { get; set; }
+        /// <summary>Trava só o olhar (câmera presa num teclado, por exemplo).</summary>
+        public bool LookLocked { get; set; }
         /// <summary>Trava por sistemas externos (loading, cutscene). Use PlayerContext.AddControlLock em vez de mexer aqui.</summary>
         public bool ExternallyLocked { get; set; }
 
@@ -145,6 +147,7 @@ namespace HorrorFPS
 
         void HandleLook()
         {
+            if (LookLocked) return;
             Vector2 d = input.LookDelta;
             yaw += d.x;
             pitch = Mathf.Clamp(pitch - d.y, -maxPitch, maxPitch);

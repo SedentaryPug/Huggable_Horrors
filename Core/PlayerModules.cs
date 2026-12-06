@@ -51,6 +51,8 @@ namespace HorrorFPS
             Ensure<JournalReader>(player);            // lê notas na tela e põe documentos pegos no diário
             Ensure<ItemPickupInspector>(player);      // item novo no cenário: inspeção com Pegar / Deixar
             Ensure<ObjectInspector>(player);          // examinar objetos do cenário (InspectableObject + SceneHotspot)
+            Ensure<PlayerFocusCamera>(player);        // câmeras cinematográficas (Cinemachine): teclado, inventário, registros
+            Ensure<KeypadFocusInput>(player);         // digitar no teclado do cenário com a câmera presa nele
 
             // corpo (a sonda de movimento primeiro: os outros dependem dela)
             Ensure<PlayerMotionProbe>(player);

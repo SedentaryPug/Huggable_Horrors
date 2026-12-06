@@ -153,6 +153,10 @@ namespace HorrorFPS
 
             GameSession.Import(save, slot);
 
+            // carregou no meio do jogo: jogadores novos, para nada da partida abandonada continuar neles (tremor de câmera,
+            // batimento, desmaio, travas...). Vindo do menu principal eles ainda nem existem.
+            if (coreLoaded) PlayerRebuild.RebuildAll();
+
             if (!coreLoaded) yield return EnterCore();
             yield return LoadLevel(save.levelId);
             yield return PlacePlayers(GameSession.CurrentSpawnId, save);

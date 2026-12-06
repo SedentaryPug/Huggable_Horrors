@@ -72,6 +72,7 @@ namespace HorrorFPS
         internal Coroutine routine;
         internal AudioSource voiceSource;
         internal DialogueCameraLook look;
+        internal DialogueFocus focus;
 
         readonly Dictionary<PlayerContext, DialogueContext> contexts = new Dictionary<PlayerContext, DialogueContext>();
 

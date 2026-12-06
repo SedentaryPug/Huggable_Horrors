@@ -15,6 +15,8 @@ namespace HorrorFPS
     /// componente no painel (com um Collider), uma KeypadKey em cada tecla (cada uma com Collider, Z azul para FORA do painel) e, se quiser,
     /// um TextMesh no campo 'Display'.
     ///
+    /// Com Cinemachine ('Cinematic Focus') a câmera fica presa no teclado e dá para clicar nas teclas ou digitar os números (KeypadFocusInput).
+    ///
     /// Saída do teclado: tecla de Voltar (Backspace / B), apertar Interagir no painel de novo, afastar-se, levar dano, morrer, abrir a mochila
     /// ou começar uma cutscene.
     /// </summary>
@@ -47,6 +49,17 @@ namespace HorrorFPS
         [Tooltip("Altura (m) em que o dedo paira sobre a tecla antes de apertar.")]
         [SerializeField] float hoverHeight = 0.06f;
         [SerializeField] KeypadHand hand = KeypadHand.Auto;
+
+        [Header("Câmera de foco (Cinemachine)")]
+        [Tooltip("Ao usar o teclado a câmera se aproxima e fica presa nele. Desligado (ou sem Cinemachine), a câmera continua livre.")]
+        [SerializeField] bool cinematicFocus = true;
+        [Tooltip("Pose da câmera (posição e rotação). Vazio = calculada na frente das teclas.")]
+        [SerializeField] Transform focusView;
+        [Tooltip("Distância (m) da câmera às teclas, quando 'Focus View' está vazio.")]
+        [SerializeField] float focusDistance = 0.42f;
+        [SerializeField] float focusFov = 40f;
+        [Tooltip("Segundos da transição.")]
+        [SerializeField] float focusBlend = 0.45f;
 
         [Header("Visor")]
         [Tooltip("TextMesh que mostra o que foi digitado (opcional).")]
@@ -88,6 +101,8 @@ namespace HorrorFPS
         bool prevMovementLocked;
         float usedAt, lastPressTime;
         Coroutine routine;
+        readonly System.Collections.Generic.Queue<KeypadKey> pending = new System.Collections.Generic.Queue<KeypadKey>();
+        KeypadFocusInput focusInput;
         string resultText = "";
         Color resultColor;
         float resultUntil;
@@ -100,6 +115,37 @@ namespace HorrorFPS
         public bool IsUnlocked { get { return unlocked; } }
         public string Entry { get { return entry; } }
         public PlayerContext User { get { return user; } }
+        public bool CinematicFocus { get { return cinematicFocus; } }
+
+        /// <summary>Pose da câmera de foco: de frente para o meio das teclas e do visor.</summary>
+        public void GetFocusView(out Vector3 position, out Quaternion rotation, out float fov, out float blend)
+        {
+            fov = focusFov;
+            blend = focusBlend;
+            if (focusView != null)
+            {
+                position = focusView.position;
+                rotation = focusView.rotation;
+                return;
+            }
+            KeypadKey[] all = GetComponentsInChildren<KeypadKey>();
+            Vector3 center = transform.position;
+            Vector3 normal = transform.forward;
+            if (all.Length > 0)
+            {
+                Bounds b = new Bounds(all[0].TouchPoint, Vector3.zero);
+                Vector3 sum = Vector3.zero;
+                for (int i = 0; i < all.Length; i++) { b.Encapsulate(all[i].TouchPoint); sum += all[i].Normal; }
+                if (display != null) b.Encapsulate(display.transform.position);
+                center = b.center;
+                if (sum.sqrMagnitude > 0.01f) normal = sum.normalized;
+            }
+            position = center + normal * focusDistance;
+            rotation = Quaternion.LookRotation(-normal, transform.up);
+        }
+
+        /// <summary>Faz o jogador atual sair do teclado.</summary>
+        public void StopUsing() { EndUse(); }
 
         protected override string DefaultVerb { get { return UIText.KeypadUse; } }
 
@@ -176,6 +222,9 @@ namespace HorrorFPS
             entry = "";
             usedAt = Time.time;
             lastPressTime = Time.time;
+            pending.Clear();
+            focusInput = KeypadFocusInput.For(p);
+            if (focusInput != null && !focusInput.Begin(this)) focusInput = null;
             RefreshDisplay();
         }
 
@@ -183,6 +232,8 @@ namespace HorrorFPS
         {
             if (user == null) return;
             if (routine != null) { StopCoroutine(routine); routine = null; }
+            pending.Clear();
+            if (focusInput != null) { focusInput.End(this); focusInput = null; }
             if (userStats != null) userStats.Damaged -= OnUserDamaged;
             if (user.Controller != null) user.Controller.MovementLocked = prevMovementLocked;
             if (ik != null) ik.Release();
@@ -209,10 +260,15 @@ namespace HorrorFPS
         }
 
         // ------------------------------------------------------------------ apertar
-        /// <summary>Chamado pela KeypadKey. Um aperto por vez: a mão leva um instante para ir e voltar.</summary>
+        /// <summary>Chamado pela KeypadKey. Um aperto por vez: a mão leva um instante para ir e voltar; quem digita rápido entra na fila.</summary>
         public void Press(KeypadKey key, PlayerContext p)
         {
-            if (key == null || !CanPress(p) || routine != null) return;
+            if (key == null || !CanPress(p)) return;
+            if (routine != null)
+            {
+                if (pending.Count <= code.Length) pending.Enqueue(key);
+                return;
+            }
             routine = StartCoroutine(PressRoutine(key));
         }
 
@@ -274,6 +330,11 @@ namespace HorrorFPS
             }
             lastPressTime = Time.time;
             routine = null;
+            if (pending.Count > 0)
+            {
+                KeypadKey next = pending.Dequeue();
+                if (next != null) Press(next, user);
+            }
         }
 
         void Apply(KeypadKey key)
@@ -302,6 +363,7 @@ namespace HorrorFPS
 
         void Succeed()
         {
+            pending.Clear();
             attempts = 0;
             entry = "";
             if (!reusable) unlocked = true;
@@ -318,6 +380,7 @@ namespace HorrorFPS
 
         void Fail()
         {
+            pending.Clear();
             attempts++;
             entry = "";
             Play(errorSound != null ? errorSound : ProceduralAudio.KeypadError(), transform.position);

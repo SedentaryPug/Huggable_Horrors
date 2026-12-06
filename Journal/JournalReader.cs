@@ -140,6 +140,8 @@ namespace HorrorFPS
                 openedAt = Time.unscaledTime;
                 group.alpha = 0f;
                 layer.gameObject.SetActive(true);
+                PlayerFocusCamera focus = PlayerFocusCamera.For(player);
+                if (focus != null) focus.ShowRecords(this);
             }
             return true;
         }
@@ -148,6 +150,8 @@ namespace HorrorFPS
         {
             if (!open) return;
             open = false;
+            PlayerFocusCamera focus = PlayerFocusCamera.For(player);
+            if (focus != null) focus.Release(this);
             if (stats != null) stats.Damaged -= OnDamaged;
             if (layer != null) layer.gameObject.SetActive(false);
             // o jogador volta a se mexer um instante DEPOIS: o mesmo aperto de E que fecha não pode reabrir a nota que está sendo olhada

@@ -32,6 +32,8 @@ namespace HorrorFPS
         public PromptData Prompt { get { return prompt; } }
         /// <summary>Desliga a interação (cutscene, inventário aberto...).</summary>
         public bool Suspended { get; set; }
+        /// <summary>Mira alternativa (cursor sobre um teclado em foco). Nulo = centro da câmera.</summary>
+        public Ray? AimRay { get; set; }
 
         /// <summary>Disparado quando algo na dica muda (texto, botão, ícone...). O progresso de "segurar" não dispara: leia Prompt.progress.</summary>
         public event Action<PromptData> PromptChanged;
@@ -89,7 +91,9 @@ namespace HorrorFPS
         Interactable Probe()
         {
             Transform t = ctx.Camera.transform;
-            int n = Physics.SphereCastNonAlloc(t.position, probeRadius, t.forward, hits, probeDistance, mask,
+            Ray ray = AimRay.HasValue ? AimRay.Value : new Ray(t.position, t.forward);
+            float radius = AimRay.HasValue ? 0.002f : probeRadius;       // com cursor a mira é fina: as teclas são pequenas e juntas
+            int n = Physics.SphereCastNonAlloc(ray.origin, radius, ray.direction, hits, probeDistance, mask,
                 QueryTriggerInteraction.Collide);
 
             float bestDistance = float.MaxValue;

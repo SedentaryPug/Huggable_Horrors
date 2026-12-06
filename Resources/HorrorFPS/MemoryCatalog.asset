@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b902e1276d0487abb073b74c0ecc362, type: 3}
+  m_Name: MemoryCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.MemoryCatalog
+  memories:
+  - id: ajudou_enfermeira
+    description: "O jogador cumpriu a miss\xE3o da enfermeira."
+    tone: 1
+    weight: 2
+    forgetAfterMinutes: 0
+    spreads: 0
+    spreadDelaySeconds: 60
+    silent: 0
+    announceText: 
+  - id: abandonou_enfermeira
+    description: O jogador desistiu de ajudar a enfermeira.
+    tone: 2
+    weight: 1
+    forgetAfterMinutes: 0
+    spreads: 0
+    spreadDelaySeconds: 60
+    silent: 0
+    announceText: 
+  - id: me_agrediu
+    description: O jogador acertou o NPC.
+    tone: 2
+    weight: 3
+    forgetAfterMinutes: 0
+    spreads: 0
+    spreadDelaySeconds: 60
+    silent: 0
+    announceText: 
+  - id: pediu_desculpa
+    description: O jogador pediu desculpa.
+    tone: 1
+    weight: 1
+    forgetAfterMinutes: 0
+    spreads: 0
+    spreadDelaySeconds: 60
+    silent: 0
+    announceText: '{0} aceitou a desculpa. Por enquanto.'
+  - id: mexeu_no_armario
+    description: "O jogador mexeu no arm\xE1rio na frente de algu\xE9m."
+    tone: 2
+    weight: 1
+    forgetAfterMinutes: 0
+    spreads: 1
+    spreadDelaySeconds: 30
+    silent: 0
+    announceText: "{0} viu voc\xEA mexer no arm\xE1rio."
+  - id: demo_agrediu_catador
+    description: O jogador acertou o Catador (ele esquece depois de um tempo).
+    tone: 2
+    weight: 3
+    forgetAfterMinutes: 2
+    spreads: 0
+    spreadDelaySeconds: 60
+    silent: 0
+    announceText: 

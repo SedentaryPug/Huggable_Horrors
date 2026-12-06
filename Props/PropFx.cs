@@ -31,10 +31,10 @@ namespace HorrorFPS
             }
             string[] names =
             {
+                "Sprites/Default",      // respeita a transparência no URP (o Particles/Unlit criado por código fica opaco)
                 "Universal Render Pipeline/Particles/Unlit",
                 "Particles/Standard Unlit",
-                "Legacy Shaders/Particles/Alpha Blended",
-                "Sprites/Default"
+                "Legacy Shaders/Particles/Alpha Blended"
             };
             Shader shader = null;
             for (int i = 0; i < names.Length && shader == null; i++) shader = Shader.Find(names[i]);

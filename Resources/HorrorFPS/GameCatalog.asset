@@ -16,8 +16,9 @@ MonoBehaviour:
   coreScene: Core
   noPlayerScenes: []
   hotbarSlots: 9
+  pickupHoldSeconds: 1
   gameTitle: Huggable Horrors
-  firstLevel: hall
+  firstLevel: demo_fabrica
   levels:
   - id: hall
     displayName: "Sal\xE3o"
@@ -44,6 +45,26 @@ MonoBehaviour:
     - Level_Power
     defaultSpawn: start
     loadingTip: 'Um atalho aberto fica aberto: volte por ele e poupe o caminho.'
+  - id: demo_fabrica
+    displayName: "F\xE1brica Abra\xE7o Quente"
+    scenes:
+    - Demo_Fabrica
+    defaultSpawn: start
+    loadingTip: Toque em Interagir para pegar para um atalho; segure para mandar
+      direto para a mochila.
+  - id: demo_porao
+    displayName: "Por\xE3o da f\xE1brica"
+    scenes:
+    - Demo_Porao
+    defaultSpawn: start
+    loadingTip: "Ele escuta. Correr no metal e na \xE1gua faz muito mais barulho
+      que andar agachado no tapete."
+  - id: demo_patio
+    displayName: "P\xE1tio"
+    scenes:
+    - Demo_Patio
+    defaultSpawn: start
+    loadingTip: Fim da linha.
   loadingTips:
   - "Dois jogadores? Aperte um bot\xE3o no segundo controle para entrar."
   - "Objetos que voc\xEA move continuam onde voc\xEA deixou, mesmo depois de trocar

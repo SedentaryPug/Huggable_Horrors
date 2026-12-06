@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70f17b7b97184cdcb7bd9886ea510beb, type: 3}
+  m_Name: Demo_Curativos
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.QuestData
+  id: demo_curativos
+  title: "Curativos para L\xFAcia"
+  description: "A enfermeira do turno da noite est\xE1 ferida. Ela guarda a chave
+    da ala das portas."
+  npcId: demo_lucia
+  requiresQuests: []
+  availableWhen: []
+  autoStart: 0
+  repeatable: 0
+  stages:
+  - description: "H\xE1 uma bandagem na gaveta da guarita e outra na enfermaria.
+      A Vendedora tamb\xE9m vende."
+    goals:
+    - text: levar 2 bandagens
+      kind: 3
+      key: 
+      item: {fileID: 11400000, guid: 1e8f35643914c8d45b19b08190ce834b, type: 2}
+      count: 2
+      seconds: 60
+      optional: 0
+      bonus:
+        label: 
+        rewards: []
+  turnInRequired: 1
+  turnInText: "volte para a L\xFAcia"
+  timeLimit: 0
+  failWhenVariable: 
+  reward:
+    label: Chave da ala e moedas
+    rewards:
+    - kind: 1
+      item: {fileID: 0}
+      key: 
+      npc: 
+      amount: 20
+    - kind: 6
+      item: {fileID: 0}
+      key: demo_chave_ala
+      npc: 
+      amount: 1
+  choices:
+  - label: "Kit m\xE9dico"
+    rewards:
+    - kind: 0
+      item: {fileID: 11400000, guid: 9d30d5a64ceea9e4993438411b2bdebb, type: 2}
+      key: 
+      npc: 
+      amount: 1
+  - label: Pilhas
+    rewards:
+    - kind: 0
+      item: {fileID: 11400000, guid: 2b307f48173cc62408e367f6532a779f, type: 2}
+      key: 
+      npc: 
+      amount: 6
+  failure:
+    label: 
+    rewards: []
+  deedOnAccept: 
+  deedOnComplete: ajudou_enfermeira
+  deedOnFail: 
+  deedOnAbandon: abandonou_enfermeira
+  notify: 1

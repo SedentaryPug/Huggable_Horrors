@@ -43,6 +43,15 @@ namespace HorrorFPS
         public Transform lookPoint;
         public Vector3 lookOffset = new Vector3(0f, 1.6f, 0f);
 
+        [Header("Câmera de foco (Cinemachine)")]
+        [Tooltip("Durante o diálogo completo a câmera enquadra este ator. Desligado (ou sem Cinemachine), só o olhar de relance.")]
+        public bool cinematicFocus = true;
+        [Tooltip("Distância (m) da câmera ao ponto de olhar. A câmera só aproxima: se o jogador já está mais perto, fica onde está.")]
+        public float focusDistance = 1.3f;
+        public float focusFov = 42f;
+        [Tooltip("Segundos da transição.")]
+        public float focusBlend = 0.6f;
+
         static readonly Dictionary<string, DialogueActor> registry = new Dictionary<string, DialogueActor>();
 
         Transform facingTarget;

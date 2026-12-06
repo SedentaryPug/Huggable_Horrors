@@ -115,6 +115,12 @@ inclusive as que já foram descarregadas. É isso que faz uma caixa mexida no Po
 com escrita segura (arquivo temporário + cópia `.bak`) e leitura que tolera arquivo corrompido (aparece como "Save corrompido"). O autosave acontece em **checkpoints** e em **trocas de nível**.
 `SaveSystem.CanSave` é falso durante trocas de cena, cutscenes, com alguém morto ou fora de partida.
 
+**Carregar no meio do jogo** (pausa ou Game Over): os jogadores são **recriados** (`PlayerRebuild`), cada um com o mesmo índice, a mesma parte da
+tela e o mesmo controle, e só então recebem o que está no save. Assim nada da partida abandonada continua neles: tremor de câmera, batimento
+acelerado, desmaio, travas de controle, velocidade reduzida, cena de morte. Se um sistema seu guarda no jogador algo que precisa voltar,
+grave em `GameSession` no `SaveSystem.BeforeSave` e leia no `Start` e no `SaveSystem.AfterLoad` (como faz o `SanityComponent`); e não guarde
+referência a um jogador de uma partida para a outra (use `PlayerContext.PlayerSpawned` ou procure em `PlayerContext.All`).
+
 ### Variáveis (flags, contadores, textos)
 ```csharp
 GameSession.SetBool("tem_chave", true);   bool ok = GameSession.GetBool("tem_chave");

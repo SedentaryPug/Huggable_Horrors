@@ -101,7 +101,6 @@ namespace HorrorFPS.EditorTools
                 plank.carrySpeed = 0.9f;
                 plank.equip.damage = 22f;
                 plank.equip.durability = 6;
-                plank.equip.staminaCost = 12f;
                 plank.inspectOnFirstPickup = false;
                 EditorUtility.SetDirty(plank);
             }

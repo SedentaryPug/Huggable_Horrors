@@ -1,0 +1,960 @@
+diff --git a/Cameras/KeypadFocusInput.cs b/Cameras/KeypadFocusInput.cs
+new file mode 100644
+index 0000000..64ea6e2
+--- /dev/null
++++ b/Cameras/KeypadFocusInput.cs
+@@ -0,0 +1,285 @@
++using System.Collections.Generic;
++using UnityEngine;
++using UnityEngine.InputSystem;
++using UnityEngine.UI;
++
++namespace HorrorFPS
++{
++    /// <summary>
++    /// Modo "digitando" de um jogador: a câmera fica presa no teclado (PlayerFocusCamera), o olhar trava e as teclas são escolhidas por
++    ///   mouse (apontar e clicar) • números do teclado, Enter = OK, Delete ou C = apagar •
++    ///   controle: D-pad / analógico escolhem a tecla e A (ou o botão de Interagir) aperta.
++    /// Voltar (Backspace / B), Tab ou I saem. Enquanto digita, atalhos, mãos e inventário ficam desligados.
++    /// Sem Cinemachine, Begin devolve falso e o teclado funciona como antes (mirar com a câmera livre).
++    /// </summary>
++    [AddComponentMenu("HorrorFPS/Camera/Keypad Focus Input")]
++    [PlayerModule("Câmera", 2)]
++    [DefaultExecutionOrder(600)]    // depois do InventoryScreen: no quadro em que Tab sai do teclado a mochila não abre junto
++    public class KeypadFocusInput : MonoBehaviour
++    {
++        const float OpenGuard = 0.15f;
++        const float StickRepeat = 0.22f;
++        const float MarkerSize = 26f;
++
++        static readonly RaycastHit[] hits = new RaycastHit[16];
++
++        PlayerContext player;
++        PlayerInput playerInput;
++        ItemInput input;
++        PlayerOverlay overlay;
++        PlayerFocusCamera focusCamera;
++        KeypadPanel panel;
++        readonly List<KeypadKey> keys = new List<KeypadKey>();
++        KeypadKey selected;
++        RectTransform layer, marker;
++        Vector2 cursor, lastMouse;
++        bool mouseMode, prevLookLocked, prevVisible;
++        CursorLockMode prevLock;
++        bool cursorTaken;
++        float startedAt, nextStick;
++
++        public bool IsActive { get { return panel != null; } }
++
++        public static KeypadFocusInput For(PlayerContext player)
++        {
++            return player != null ? player.GetComponentInChildren<KeypadFocusInput>(true) : null;
++        }
++
++        public static bool IsTyping(PlayerContext player)
++        {
++            KeypadFocusInput f = For(player);
++            return f != null && f.IsActive;
++        }
++
++        public bool Begin(KeypadPanel target)
++        {
++            if (target == null || !target.CinematicFocus || !isActiveAndEnabled) return false;
++            player = PlayerRef.ContextOf(this);
++            playerInput = PlayerRef.InputOf(this);
++            input = PlayerRef.Find<ItemInput>(this);
++            overlay = PlayerRef.Find<PlayerOverlay>(this);
++            focusCamera = PlayerFocusCamera.For(player);
++            if (player == null || input == null || focusCamera == null) return false;
++
++            Vector3 position;
++            Quaternion rotation;
++            float fov, blend;
++            target.GetFocusView(out position, out rotation, out fov, out blend);
++            if (!focusCamera.Focus(this, position, rotation, fov, blend)) return false;
++
++            panel = target;
++            keys.Clear();
++            target.GetComponentsInChildren<KeypadKey>(false, keys);
++            selected = FindKey("5");
++            if (selected == null && keys.Count > 0) selected = keys[0];
++
++            if (player.Controller != null)
++            {
++                prevLookLocked = player.Controller.LookLocked;
++                player.Controller.LookLocked = true;
++            }
++            mouseMode = input.UsesMouse;
++            lastMouse = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
++            if (input.UsesMouse)
++            {
++                prevLock = Cursor.lockState;
++                prevVisible = Cursor.visible;
++                cursorTaken = true;
++            }
++            cursor = overlay != null ? overlay.ViewportCenter : lastMouse;
++            startedAt = Time.unscaledTime;
++            return true;
++        }
++
++        public void End(KeypadPanel target)
++        {
++            if (panel == null || !ReferenceEquals(panel, target)) return;
++            Stop();
++        }
++
++        void Stop()
++        {
++            panel = null;
++            selected = null;
++            keys.Clear();
++            if (focusCamera != null) focusCamera.Release(this);
++            if (player != null)
++            {
++                if (player.Controller != null) player.Controller.LookLocked = prevLookLocked;
++                if (player.Interactor != null) player.Interactor.AimRay = null;
++            }
++            if (cursorTaken)
++            {
++                cursorTaken = false;
++                Cursor.lockState = prevLock;
++                Cursor.visible = prevVisible;
++            }
++            if (layer != null) layer.gameObject.SetActive(false);
++        }
++
++        void OnDisable() { if (IsActive) Stop(); }
++
++        void Update()
++        {
++            if (ReferenceEquals(panel, null)) return;
++            if (panel == null) { Stop(); return; }                  // o teclado foi destruído
++            if (input.Paused)
++            {
++                if (layer != null) layer.gameObject.SetActive(false);
++                return;
++            }
++            Camera cam = player.Camera;
++            if (cam == null) return;
++            bool ready = Time.unscaledTime - startedAt > OpenGuard;
++
++            if (ready && (ItemInput.Pressed(input.Toggle) || ItemInput.Pressed(input.ToggleBag) || ItemInput.Pressed(input.Objectives)))
++            {
++                panel.StopUsing();
++                return;
++            }
++
++            MovePointer(cam);
++            Ray ray = cam.ScreenPointToRay(cursor);
++            if (player.Interactor != null) player.Interactor.AimRay = ray;
++            UpdateMarker();
++            if (!ready) return;
++
++            Mouse mouse = input.UsesMouse ? Mouse.current : null;
++            if (mouse != null && mouse.leftButton.wasPressedThisFrame) Press(KeyUnder(ray));
++
++            Gamepad pad = Device<Gamepad>();
++            if (pad != null && pad.buttonSouth.wasPressedThisFrame) Press(selected);
++
++            Keyboard keyboard = Device<Keyboard>();
++            if (keyboard != null) Type(keyboard);
++        }
++
++        void LateUpdate()
++        {
++            if (!cursorTaken || input == null || input.Paused) return;
++            Cursor.lockState = CursorLockMode.None;
++            Cursor.visible = true;
++        }
++
++        void MovePointer(Camera cam)
++        {
++            if (input.UsesMouse && Mouse.current != null)
++            {
++                Vector2 mp = Mouse.current.position.ReadValue();
++                if ((mp - lastMouse).sqrMagnitude > 0.25f) mouseMode = true;
++                lastMouse = mp;
++            }
++
++            Vector2 dir = Vector2.zero;
++            if (ItemInput.Pressed(input.NavUp)) dir = Vector2.up;
++            else if (ItemInput.Pressed(input.NavDown)) dir = Vector2.down;
++            else if (ItemInput.Pressed(input.NavLeft)) dir = Vector2.left;
++            else if (ItemInput.Pressed(input.NavRight)) dir = Vector2.right;
++
++            Vector2 stick = ItemInput.Vec(input.Stick);
++            if (stick.sqrMagnitude < 0.25f) nextStick = 0f;
++            else if (dir == Vector2.zero && Time.unscaledTime >= nextStick)
++            {
++                nextStick = Time.unscaledTime + StickRepeat;
++                dir = Mathf.Abs(stick.x) > Mathf.Abs(stick.y) ? new Vector2(Mathf.Sign(stick.x), 0f) : new Vector2(0f, Mathf.Sign(stick.y));
++            }
++
++            if (dir != Vector2.zero)
++            {
++                mouseMode = false;
++                Select(cam, dir);
++            }
++
++            if (mouseMode) cursor = overlay != null ? overlay.ClampToViewport(lastMouse) : lastMouse;
++            else if (selected != null) cursor = cam.WorldToScreenPoint(selected.TouchPoint);
++        }
++
++        /// <summary>Vizinha mais próxima na direção pedida, comparando as posições na tela.</summary>
++        void Select(Camera cam, Vector2 dir)
++        {
++            if (selected == null) return;
++            Vector2 from = cam.WorldToScreenPoint(selected.TouchPoint);
++            KeypadKey best = null;
++            float bestScore = float.MaxValue;
++            for (int i = 0; i < keys.Count; i++)
++            {
++                if (keys[i] == selected) continue;
++                Vector2 d = (Vector2)cam.WorldToScreenPoint(keys[i].TouchPoint) - from;
++                float along = Vector2.Dot(d, dir);
++                if (along <= 1f) continue;
++                float side = Mathf.Abs(d.x * dir.y - d.y * dir.x);
++                float score = along + side * 3f;
++                if (score < bestScore) { bestScore = score; best = keys[i]; }
++            }
++            if (best != null) selected = best;
++        }
++
++        KeypadKey KeyUnder(Ray ray)
++        {
++            int n = Physics.RaycastNonAlloc(ray, hits, 3f, ~0, QueryTriggerInteraction.Collide);
++            KeypadKey best = null;
++            float distance = float.MaxValue;
++            for (int i = 0; i < n; i++)
++            {
++                KeypadKey k = hits[i].collider.GetComponentInParent<KeypadKey>();
++                if (k != null && keys.Contains(k) && hits[i].distance < distance) { best = k; distance = hits[i].distance; }
++            }
++            return best;
++        }
++
++        void Type(Keyboard kb)
++        {
++            for (int i = 0; i < 10; i++)
++            {
++                Key top = i == 0 ? Key.Digit0 : (Key)((int)Key.Digit1 + i - 1);      // no enum o 0 vem depois do 9
++                Key pad = (Key)((int)Key.Numpad0 + i);
++                if (kb[top].wasPressedThisFrame || kb[pad].wasPressedThisFrame) Press(FindKey(i.ToString()));
++            }
++            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) Press(FindKey("OK"));
++            if (kb.deleteKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame) Press(FindKey("C"));
++        }
++
++        /// <summary>O dispositivo deste jogador (no split-screen um não digita no teclado do outro).</summary>
++        T Device<T>() where T : InputDevice
++        {
++            if (playerInput == null) return InputSystem.GetDevice<T>();
++            var devices = playerInput.devices;
++            for (int i = 0; i < devices.Count; i++)
++            {
++                T d = devices[i] as T;
++                if (d != null) return d;
++            }
++            return null;
++        }
++
++        KeypadKey FindKey(string symbol)
++        {
++            for (int i = 0; i < keys.Count; i++)
++                if (string.Equals(keys[i].Symbol, symbol, System.StringComparison.OrdinalIgnoreCase)) return keys[i];
++            return null;
++        }
++
++        void Press(KeypadKey key)
++        {
++            if (key == null || panel == null) return;
++            selected = key;
++            panel.Press(key, player);
++        }
++
++        /// <summary>Marcador na tecla escolhida para quem não usa o mouse.</summary>
++        void UpdateMarker()
++        {
++            if (overlay == null) return;
++            if (layer == null)
++            {
++                layer = overlay.NewLayer("KeypadFocus");
++                Image img = InvUI.Img(layer, "Marcador", new Color(1f, 0.85f, 0.35f, 0.35f));
++                marker = img.rectTransform;
++                marker.anchorMin = marker.anchorMax = marker.pivot = new Vector2(0.5f, 0.5f);
++                marker.sizeDelta = new Vector2(MarkerSize, MarkerSize);
++            }
++            layer.gameObject.SetActive(!mouseMode && selected != null);
++            marker.anchoredPosition = (cursor - overlay.ScreenRect.center) / Mathf.Max(0.01f, overlay.Scale);
++        }
++    }
++}
+diff --git a/Cameras/PlayerFocusCamera.cs b/Cameras/PlayerFocusCamera.cs
+new file mode 100644
+index 0000000..c886c8c
+--- /dev/null
++++ b/Cameras/PlayerFocusCamera.cs
+@@ -0,0 +1,283 @@
++using System;
++using System.Collections.Generic;
++using UnityEngine;
++#if HORRORFPS_CINEMACHINE
++using Unity.Cinemachine;
++#endif
++
++namespace HorrorFPS
++{
++    /// <summary>Enquadramento relativo ao jogador (inventário, registros...).</summary>
++    [Serializable]
++    public struct ViewShot
++    {
++        [Tooltip("Deslocamento a partir dos olhos, no espaço do corpo (X direita, Y cima, Z frente), em metros.")]
++        public Vector3 offset;
++        [Tooltip("Inclinação para baixo (graus).")]
++        public float pitch;
++        public float fov;
++        [Tooltip("Segundos da transição.")]
++        public float blend;
++
++        public ViewShot(Vector3 offset, float pitch, float fov, float blend)
++        {
++            this.offset = offset;
++            this.pitch = pitch;
++            this.fov = fov;
++            this.blend = blend;
++        }
++    }
++
++    /// <summary>
++    /// Câmeras cinematográficas (Cinemachine 3) de UM jogador. Quem quer enquadrar algo chama Focus / ShowView com uma chave própria
++    /// e depois Release com a mesma chave; o pedido mais recente vence. Fora do foco o CinemachineBrain fica DESLIGADO, então o
++    /// movimento e a câmera em primeira pessoa continuam exatamente como antes. No split-screen cada jogador usa um canal próprio.
++    /// Sem o pacote Cinemachine (símbolo HORRORFPS_CINEMACHINE) tudo aqui vira "não faz nada" e Focus devolve falso.
++    /// </summary>
++    [AddComponentMenu("HorrorFPS/Camera/Player Focus Camera")]
++    [PlayerModule("Câmera", 1)]
++    public class PlayerFocusCamera : MonoBehaviour
++    {
++        [Header("Inventário")]
++        [SerializeField] bool focusOnInventory = true;
++        [SerializeField] ViewShot inventoryShot = new ViewShot(new Vector3(0.12f, -0.06f, 0.02f), 30f, 62f, 0.35f);
++
++        [Header("Diário e registros")]
++        [SerializeField] bool focusOnRecords = true;
++        [SerializeField] ViewShot recordsShot = new ViewShot(new Vector3(0f, -0.1f, 0.08f), 42f, 52f, 0.45f);
++
++        public static PlayerFocusCamera For(PlayerContext player)
++        {
++            return player != null ? player.GetComponentInChildren<PlayerFocusCamera>(true) : null;
++        }
++
++        public void ShowInventory(object key)
++        {
++            if (focusOnInventory) ShowView(key, inventoryShot);
++            else Release(key);
++        }
++
++        public void ShowRecords(object key)
++        {
++            if (focusOnRecords) ShowView(key, recordsShot);
++            else Release(key);
++        }
++
++#if HORRORFPS_CINEMACHINE
++        class Request
++        {
++            public object key;
++            public Vector3 position;
++            public Quaternion rotation;
++            public float fov, blend;
++        }
++
++        const int OriginPriority = 10;
++        const int FocusPriority = 20;
++        const float ProbeRadius = 0.12f;
++
++        static readonly RaycastHit[] hits = new RaycastHit[16];
++
++        readonly List<Request> requests = new List<Request>();
++        PlayerContext player;
++        Camera cam;
++        CinemachineBrain brain;
++        CinemachineCamera origin;
++        readonly CinemachineCamera[] shots = new CinemachineCamera[2];
++        int slot;
++        bool engaged, dirty;
++        int engagedFrame;
++        float returnAt, lastBlend = 0.35f;
++        Vector3 savedPosition;
++        Quaternion savedRotation;
++        float savedFov;
++
++        /// <summary>Verdadeiro enquanto o Cinemachine controla a câmera (inclui a volta para a primeira pessoa).</summary>
++        public bool IsEngaged { get { return engaged; } }
++
++        /// <summary>Enquadra uma pose no mundo. Falso se o jogador não tem câmera utilizável.</summary>
++        public bool Focus(object key, Vector3 position, Quaternion rotation, float fov, float blend)
++        {
++            if (key == null || !isActiveAndEnabled || !Engage()) return false;
++            Request r = Find(key);
++            if (r != null)
++            {
++                bool same = (r.position - position).sqrMagnitude < 0.0001f && Quaternion.Angle(r.rotation, rotation) < 0.5f
++                            && Mathf.Approximately(r.fov, fov);
++                if (same) return true;
++                requests.Remove(r);
++            }
++            requests.Add(new Request { key = key, position = position, rotation = rotation, fov = fov, blend = Mathf.Max(0f, blend) });
++            dirty = true;
++            return true;
++        }
++
++        public bool ShowView(object key, ViewShot shot)
++        {
++            if (!Engage()) return false;
++            Transform pivot = cam.transform.parent;
++            Vector3 eyes = pivot.TransformPoint(savedPosition);
++            Quaternion yaw = Quaternion.Euler(0f, player.transform.eulerAngles.y, 0f);
++            Vector3 target = Unblocked(eyes, eyes + yaw * shot.offset);
++            return Focus(key, target, yaw * Quaternion.Euler(shot.pitch, 0f, 0f), shot.fov, shot.blend);
++        }
++
++        public void Release(object key)
++        {
++            Request r = Find(key);
++            if (r == null) return;
++            lastBlend = r.blend;
++            requests.Remove(r);
++            dirty = true;
++        }
++
++        /// <summary>Volta para a primeira pessoa na hora, sem transição (morte, cutscene, troca de nível).</summary>
++        public void CutToPlayer()
++        {
++            requests.Clear();
++            Disengage();
++        }
++
++        void OnEnable() { FrameworkBridge.LevelChanging += CutToPlayer; }
++
++        void OnDisable()
++        {
++            FrameworkBridge.LevelChanging -= CutToPlayer;
++            CutToPlayer();
++        }
++
++        void OnDestroy()
++        {
++            if (origin != null) Destroy(origin.gameObject);
++            for (int i = 0; i < shots.Length; i++) if (shots[i] != null) Destroy(shots[i].gameObject);
++        }
++
++        void Update()
++        {
++            if (!engaged) return;
++            if (cam == null || player.IsDead || SceneDirector.IsBusy || CutsceneDirector.IsPlaying)
++            {
++                CutToPlayer();
++                return;
++            }
++            // o brain precisa de um quadro na câmera de origem; sem isso o primeiro enquadramento seria um corte seco
++            if (dirty && Time.frameCount > engagedFrame) Apply();
++            else if (!dirty && requests.Count == 0 && Time.time >= returnAt && !brain.IsBlending) Disengage();
++        }
++
++        bool Engage()
++        {
++            if (engaged) return true;
++            if (player == null) player = PlayerRef.ContextOf(this);
++            if (player == null || player.IsDead) return false;
++            cam = player.Camera;
++            if (cam == null || cam.transform.parent == null) return false;
++
++            savedPosition = cam.transform.localPosition;
++            savedRotation = cam.transform.localRotation;
++            savedFov = cam.fieldOfView;
++
++            OutputChannels channel = (OutputChannels)((int)OutputChannels.Channel01 << Mathf.Clamp(player.PlayerIndex, 0, 14));
++            if (origin == null) origin = NewCamera("[FocusCam origem]", cam.transform.parent, OriginPriority);
++            for (int i = 0; i < shots.Length; i++)
++                if (shots[i] == null) shots[i] = NewCamera("[FocusCam " + i + "]", player.transform, FocusPriority);
++
++            origin.transform.SetParent(cam.transform.parent, false);
++            origin.transform.localPosition = savedPosition;
++            origin.transform.localRotation = savedRotation;
++            origin.Lens = LensSettings.FromCamera(cam);
++            origin.OutputChannel = channel;
++            for (int i = 0; i < shots.Length; i++) shots[i].OutputChannel = channel;
++
++            brain = cam.GetComponent<CinemachineBrain>();
++            if (brain == null) brain = cam.gameObject.AddComponent<CinemachineBrain>();
++            brain.ChannelMask = channel;
++            brain.UpdateMethod = CinemachineBrain.UpdateMethods.LateUpdate;
++
++            origin.gameObject.SetActive(true);
++            brain.enabled = true;
++            engaged = true;
++            engagedFrame = Time.frameCount;
++            return true;
++        }
++
++        void Apply()
++        {
++            dirty = false;
++            if (requests.Count == 0)
++            {
++                brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, lastBlend);
++                for (int i = 0; i < shots.Length; i++) shots[i].gameObject.SetActive(false);
++                returnAt = Time.time + lastBlend + 0.05f;
++                return;
++            }
++            Request r = requests[requests.Count - 1];
++            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, r.blend);
++            int previous = slot;
++            slot = 1 - slot;
++            CinemachineCamera next = shots[slot];
++            next.transform.SetPositionAndRotation(r.position, r.rotation);
++            LensSettings lens = LensSettings.FromCamera(cam);
++            lens.FieldOfView = Mathf.Clamp(r.fov, 20f, 110f);
++            next.Lens = lens;
++            next.gameObject.SetActive(true);
++            shots[previous].gameObject.SetActive(false);
++        }
++
++        void Disengage()
++        {
++            if (!engaged) return;
++            engaged = false;
++            dirty = false;
++            if (brain != null) brain.enabled = false;
++            for (int i = 0; i < shots.Length; i++) if (shots[i] != null) shots[i].gameObject.SetActive(false);
++            if (origin != null) origin.gameObject.SetActive(false);
++            if (cam != null)
++            {
++                cam.transform.localPosition = savedPosition;
++                cam.transform.localRotation = savedRotation;
++                cam.fieldOfView = savedFov;
++            }
++        }
++
++        static CinemachineCamera NewCamera(string name, Transform parent, int priority)
++        {
++            GameObject go = new GameObject(name);
++            go.SetActive(false);
++            go.transform.SetParent(parent, false);
++            CinemachineCamera c = go.AddComponent<CinemachineCamera>();
++            c.Priority = priority;
++            return c;
++        }
++
++        /// <summary>Puxa o ponto de volta se houver parede entre os olhos e ele.</summary>
++        Vector3 Unblocked(Vector3 from, Vector3 to)
++        {
++            Vector3 d = to - from;
++            float length = d.magnitude;
++            if (length < 0.001f) return to;
++            d /= length;
++            int n = Physics.SphereCastNonAlloc(from, ProbeRadius, d, hits, length, ~0, QueryTriggerInteraction.Ignore);
++            float best = length;
++            for (int i = 0; i < n; i++)
++            {
++                if (hits[i].collider.transform.IsChildOf(player.transform) || hits[i].distance <= 0f) continue;
++                if (hits[i].distance < best) best = hits[i].distance;
++            }
++            return from + d * best;
++        }
++
++        Request Find(object key)
++        {
++            for (int i = 0; i < requests.Count; i++) if (ReferenceEquals(requests[i].key, key)) return requests[i];
++            return null;
++        }
++#else
++        public bool IsEngaged { get { return false; } }
++        public bool Focus(object key, Vector3 position, Quaternion rotation, float fov, float blend) { return false; }
++        public bool ShowView(object key, ViewShot shot) { return false; }
++        public void Release(object key) { }
++        public void CutToPlayer() { }
++#endif
++    }
++}
+diff --git a/Core/PlayerModules.cs b/Core/PlayerModules.cs
+index 56870e2..9f52536 100644
+--- a/Core/PlayerModules.cs
++++ b/Core/PlayerModules.cs
+@@ -51,6 +51,8 @@ namespace HorrorFPS
+             Ensure<JournalReader>(player);            // lê notas na tela e põe documentos pegos no diário
+             Ensure<ItemPickupInspector>(player);      // item novo no cenário: inspeção com Pegar / Deixar
+             Ensure<ObjectInspector>(player);          // examinar objetos do cenário (InspectableObject + SceneHotspot)
++            Ensure<PlayerFocusCamera>(player);        // câmeras cinematográficas (Cinemachine): teclado, inventário, registros
++            Ensure<KeypadFocusInput>(player);         // digitar no teclado do cenário com a câmera presa nele
+ 
+             // corpo (a sonda de movimento primeiro: os outros dependem dela)
+             Ensure<PlayerMotionProbe>(player);
+diff --git a/Docs/HorrorFPS-Camera-Cinemachine.md b/Docs/HorrorFPS-Camera-Cinemachine.md
+new file mode 100644
+index 0000000..82226d3
+--- /dev/null
++++ b/Docs/HorrorFPS-Camera-Cinemachine.md
+@@ -0,0 +1,52 @@
++# HorrorFPS — Câmeras cinematográficas (Cinemachine): teclado, inventário e registros
++
++Status: **escrito e conferido só por sintaxe (parser C#) e contra o código-fonte do Cinemachine 3.1; NÃO compilado nem testado no Unity.**
++Entregue como `cameras-cinemachine.patch`. Arquivos novos precisam do `.meta` gerado pelo Unity.
++
++## Instalar
++
++1. Na pasta `Assets/HorrorFPS`, aplique o patch (`git apply cameras-cinemachine.patch`; se o repositório for o próprio projeto com outra raiz, use `--directory`).
++2. Package Manager ▸ instale **Cinemachine 3.1 ou mais novo** (`com.unity.cinemachine`). A versão 2.x não serve.
++3. `Editor/CinemachineDefine.cs` liga o símbolo `HORRORFPS_CINEMACHINE` sozinho. Sem o pacote, o jogo funciona como antes.
++   Se um dia remover o pacote e der erro de compilação, apague o símbolo em *Player Settings ▸ Scripting Define Symbols*.
++
++Não precisa montar nada na cena nem no prefab: `PlayerFocusCamera` e `KeypadFocusInput` entram pelo `PlayerModules`.
++
++## Como funciona
++
++- Fora do foco o `CinemachineBrain` fica **desligado**: primeira pessoa, head bob e `CameraFx` continuam iguais.
++- No foco o brain liga, mistura da câmera do jogador para o enquadramento e, ao soltar, volta e se desliga.
++- Split-screen: cada jogador usa um canal (`Channel01` + índice).
++- Morte, cutscene e troca de nível cortam direto para a primeira pessoa.
++
++## Teclado numérico
++
++| Ação | Teclado e mouse | Controle |
++|---|---|---|
++| Escolher tecla | apontar com o mouse, ou setas / WASD | D-pad / analógico esquerdo |
++| Apertar | clique, ou E | A ou X |
++| Digitar direto | 0–9, Enter = OK, Delete ou C = apagar | — |
++| Sair | Backspace, Tab, I | B, Y |
++
++Ajustes no `KeypadPanel`: `Cinematic Focus`, `Focus View` (pose manual), `Focus Distance` (0,42 m), `Focus Fov` (40), `Focus Blend` (0,45 s).
++
++## Inventário, diário e registros
++
++Ajustes no `PlayerFocusCamera` (`Inventory Shot`, `Records Shot`: deslocamento, inclinação, FOV, transição; e liga/desliga de cada um).
++A aba Registros e Objetivos e o leitor de notas usam o `Records Shot`; com um baú aberto a câmera não se mexe.
++
++## Usar em outras funções
++
++```csharp
++PlayerFocusCamera cam = PlayerFocusCamera.For(player);
++cam.Focus(this, posicao, rotacao, 45f, 0.5f);   // pose no mundo
++cam.ShowView(this, new ViewShot(new Vector3(0f, -0.1f, 0.1f), 25f, 55f, 0.4f));   // relativa ao jogador
++cam.Release(this);                              // sempre com a mesma chave
++```
++Quem chama deve travar o olhar/movimento enquanto o foco durar (`AddControlLock` ou `FirstPersonController.LookLocked`).
++
++## Conferir no Play
++
++- Item na mão (lanterna, arma) e os braços de primeira pessoa acompanham a câmera e podem tapar o teclado.
++- A mão do corpo (`PokeHandIK`) pode passar na frente da câmera; ajuste `Focus Distance` ou `Hover Height`.
++- Enquanto digita, atalhos, inventário e botões das mãos ficam desligados (inclusive a lanterna).
+diff --git a/Editor/CinemachineDefine.cs b/Editor/CinemachineDefine.cs
+new file mode 100644
+index 0000000..c9c6ad2
+--- /dev/null
++++ b/Editor/CinemachineDefine.cs
+@@ -0,0 +1,31 @@
++using System;
++using System.Collections.Generic;
++using UnityEditor;
++using UnityEditor.Build;
++
++namespace HorrorFPS
++{
++    /// <summary>
++    /// Liga o símbolo HORRORFPS_CINEMACHINE sozinho quando o pacote Cinemachine 3 está no projeto (e desliga quando não está).
++    /// </summary>
++    [InitializeOnLoad]
++    static class CinemachineDefine
++    {
++        const string Symbol = "HORRORFPS_CINEMACHINE";
++
++        static CinemachineDefine() { EditorApplication.delayCall += Sync; }
++
++        static void Sync()
++        {
++            bool present = Type.GetType("Unity.Cinemachine.CinemachineCamera, Unity.Cinemachine") != null;
++            BuildTargetGroup group = BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget);
++            NamedBuildTarget target = NamedBuildTarget.FromBuildTargetGroup(group);
++            string[] current;
++            PlayerSettings.GetScriptingDefineSymbols(target, out current);
++            List<string> symbols = new List<string>(current);
++            if (symbols.Contains(Symbol) == present) return;
++            if (present) symbols.Add(Symbol); else symbols.Remove(Symbol);
++            PlayerSettings.SetScriptingDefineSymbols(target, symbols.ToArray());
++        }
++    }
++}
+diff --git a/Equipment/EquipmentController.cs b/Equipment/EquipmentController.cs
+index e451393..c81527a 100644
+--- a/Equipment/EquipmentController.cs
++++ b/Equipment/EquipmentController.cs
+@@ -572,6 +572,7 @@ namespace HorrorFPS
+         {
+             if (input.Paused || Time.timeScale <= 0f) return false;
+             if (screen != null && screen.IsOpen) return false;
++            if (KeypadFocusInput.IsTyping(player)) return false;      // o clique aperta tecla, não usa o item da mão
+             if (owner.HandPickBlocksInput) return false;        // o clique está escolhendo a mão de um item novo: não é ataque
+             return !FrameworkBridge.IsLockedByOthers(player);
+         }
+diff --git a/Journal/JournalReader.cs b/Journal/JournalReader.cs
+index 59bc143..fc1c4f8 100644
+--- a/Journal/JournalReader.cs
++++ b/Journal/JournalReader.cs
+@@ -140,6 +140,8 @@ namespace HorrorFPS
+                 openedAt = Time.unscaledTime;
+                 group.alpha = 0f;
+                 layer.gameObject.SetActive(true);
++                PlayerFocusCamera focus = PlayerFocusCamera.For(player);
++                if (focus != null) focus.ShowRecords(this);
+             }
+             return true;
+         }
+@@ -148,6 +150,8 @@ namespace HorrorFPS
+         {
+             if (!open) return;
+             open = false;
++            PlayerFocusCamera focus = PlayerFocusCamera.For(player);
++            if (focus != null) focus.Release(this);
+             if (stats != null) stats.Damaged -= OnDamaged;
+             if (layer != null) layer.gameObject.SetActive(false);
+             // o jogador volta a se mexer um instante DEPOIS: o mesmo aperto de E que fecha não pode reabrir a nota que está sendo olhada
+diff --git a/Player/FirstPersonController.cs b/Player/FirstPersonController.cs
+index 919b11a..97f9e3c 100644
+--- a/Player/FirstPersonController.cs
++++ b/Player/FirstPersonController.cs
+@@ -71,6 +71,8 @@ namespace HorrorFPS
+         public bool IsSprinting { get; private set; }
+         /// <summary>Trava o movimento (cutscene, QTE...). A câmera continua livre.</summary>
+         public bool MovementLocked { get; set; }
++        /// <summary>Trava só o olhar (câmera presa num teclado, por exemplo).</summary>
++        public bool LookLocked { get; set; }
+         /// <summary>Trava por sistemas externos (loading, cutscene). Use PlayerContext.AddControlLock em vez de mexer aqui.</summary>
+         public bool ExternallyLocked { get; set; }
+ 
+@@ -143,6 +145,7 @@ namespace HorrorFPS
+ 
+         void HandleLook()
+         {
++            if (LookLocked) return;
+             Vector2 d = input.LookDelta;
+             yaw += d.x;
+             pitch = Mathf.Clamp(pitch - d.y, -maxPitch, maxPitch);
+diff --git a/Player/PlayerInteractor.cs b/Player/PlayerInteractor.cs
+index e8483da..943bd14 100644
+--- a/Player/PlayerInteractor.cs
++++ b/Player/PlayerInteractor.cs
+@@ -28,6 +28,8 @@ namespace HorrorFPS
+         public PromptData Prompt { get { return prompt; } }
+         /// <summary>Desliga a interação (cutscene, inventário aberto...).</summary>
+         public bool Suspended { get; set; }
++        /// <summary>Mira alternativa (cursor sobre um teclado em foco). Nulo = centro da câmera.</summary>
++        public Ray? AimRay { get; set; }
+ 
+         /// <summary>Disparado quando algo na dica muda (texto, botão, ícone...). O progresso de "segurar" não dispara: leia Prompt.progress.</summary>
+         public event Action<PromptData> PromptChanged;
+@@ -81,7 +83,9 @@ namespace HorrorFPS
+         Interactable Probe()
+         {
+             Transform t = ctx.Camera.transform;
+-            int n = Physics.SphereCastNonAlloc(t.position, probeRadius, t.forward, hits, probeDistance, mask,
++            Ray ray = AimRay.HasValue ? AimRay.Value : new Ray(t.position, t.forward);
++            float radius = AimRay.HasValue ? 0.002f : probeRadius;       // com cursor a mira é fina: as teclas são pequenas e juntas
++            int n = Physics.SphereCastNonAlloc(ray.origin, radius, ray.direction, hits, probeDistance, mask,
+                 QueryTriggerInteraction.Collide);
+ 
+             float bestDistance = float.MaxValue;
+diff --git a/UI/Inventory/InventoryScreen.Tabs.cs b/UI/Inventory/InventoryScreen.Tabs.cs
+index 8259aba..b1ed9f2 100644
+--- a/UI/Inventory/InventoryScreen.Tabs.cs
++++ b/UI/Inventory/InventoryScreen.Tabs.cs
+@@ -173,6 +173,7 @@ namespace HorrorFPS
+             activeTab = t;
+             if (other == null) soloTab = t;                 // Tab abre de novo nesta aba
+             RebuildContent();
++            UpdateFocusCamera();
+         }
+ 
+         // ------------------------------------------------------------------ conteúdo da aba
+diff --git a/UI/Inventory/InventoryScreen.cs b/UI/Inventory/InventoryScreen.cs
+index aef4f9c..6400e1c 100644
+--- a/UI/Inventory/InventoryScreen.cs
++++ b/UI/Inventory/InventoryScreen.cs
+@@ -152,13 +152,25 @@ namespace HorrorFPS
+             lastMouse = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+             dirty = true;
+             Play(InvSound.Open);
++            UpdateFocusCamera();
+             return true;
+         }
+ 
++        /// <summary>Enquadramento da câmera conforme a aba. Com um baú aberto a câmera fica onde está.</summary>
++        void UpdateFocusCamera()
++        {
++            PlayerFocusCamera focus = PlayerFocusCamera.For(player);
++            if (focus == null || !open || other != null) return;
++            if (activeTab == InventoryTab.Records || activeTab == InventoryTab.Objectives) focus.ShowRecords(this);
++            else focus.ShowInventory(this);
++        }
++
+         public void Close()
+         {
+             if (!open) return;
+             open = false;
++            PlayerFocusCamera focus = PlayerFocusCamera.For(player);
++            if (focus != null) focus.Release(this);
+             Play(InvSound.Close);
+             CancelPress();
+             mouseDragging = false;
+@@ -237,6 +249,7 @@ namespace HorrorFPS
+         void HandleClosed()
+         {
+             if (FrameworkBridge.IsLockedByOthers(player)) return;
++            if (KeypadFocusInput.IsTyping(player)) return;      // digitando: números e D-pad são do teclado do cenário
+             if (ItemInput.Pressed(input.Toggle)) { owner.CancelHandPick(); Open(); return; }                 // Tab / Y: na última aba usada
+             if (ItemInput.Pressed(input.ToggleBag)) { owner.CancelHandPick(); OpenTab(InventoryTab.Bag); return; }   // I: na mochila
+             if (ItemInput.Pressed(input.Objectives) && !HidingSpot.IsHidden(player))       // J: abre direto nos Registros (escondido, o botão segura o fôlego)
+diff --git a/World/KeypadPanel.cs b/World/KeypadPanel.cs
+index 3383b6b..f497850 100644
+--- a/World/KeypadPanel.cs
++++ b/World/KeypadPanel.cs
+@@ -15,6 +15,8 @@ namespace HorrorFPS
+     /// componente no painel (com um Collider), uma KeypadKey em cada tecla (cada uma com Collider, Z azul para FORA do painel) e, se quiser,
+     /// um TextMesh no campo 'Display'.
+     ///
++    /// Com Cinemachine ('Cinematic Focus') a câmera fica presa no teclado e dá para clicar nas teclas ou digitar os números (KeypadFocusInput).
++    ///
+     /// Saída do teclado: tecla de Voltar (Backspace / B), apertar Interagir no painel de novo, afastar-se, levar dano, morrer, abrir a mochila
+     /// ou começar uma cutscene.
+     /// </summary>
+@@ -48,6 +50,17 @@ namespace HorrorFPS
+         [SerializeField] float hoverHeight = 0.06f;
+         [SerializeField] KeypadHand hand = KeypadHand.Auto;
+ 
++        [Header("Câmera de foco (Cinemachine)")]
++        [Tooltip("Ao usar o teclado a câmera se aproxima e fica presa nele. Desligado (ou sem Cinemachine), a câmera continua livre.")]
++        [SerializeField] bool cinematicFocus = true;
++        [Tooltip("Pose da câmera (posição e rotação). Vazio = calculada na frente das teclas.")]
++        [SerializeField] Transform focusView;
++        [Tooltip("Distância (m) da câmera às teclas, quando 'Focus View' está vazio.")]
++        [SerializeField] float focusDistance = 0.42f;
++        [SerializeField] float focusFov = 40f;
++        [Tooltip("Segundos da transição.")]
++        [SerializeField] float focusBlend = 0.45f;
++
+         [Header("Visor")]
+         [Tooltip("TextMesh que mostra o que foi digitado (opcional).")]
+         [SerializeField] TextMesh display;
+@@ -88,6 +101,8 @@ namespace HorrorFPS
+         bool prevMovementLocked;
+         float usedAt, lastPressTime;
+         Coroutine routine;
++        readonly System.Collections.Generic.Queue<KeypadKey> pending = new System.Collections.Generic.Queue<KeypadKey>();
++        KeypadFocusInput focusInput;
+         string resultText = "";
+         Color resultColor;
+         float resultUntil;
+@@ -100,6 +115,37 @@ namespace HorrorFPS
+         public bool IsUnlocked { get { return unlocked; } }
+         public string Entry { get { return entry; } }
+         public PlayerContext User { get { return user; } }
++        public bool CinematicFocus { get { return cinematicFocus; } }
++
++        /// <summary>Pose da câmera de foco: de frente para o meio das teclas e do visor.</summary>
++        public void GetFocusView(out Vector3 position, out Quaternion rotation, out float fov, out float blend)
++        {
++            fov = focusFov;
++            blend = focusBlend;
++            if (focusView != null)
++            {
++                position = focusView.position;
++                rotation = focusView.rotation;
++                return;
++            }
++            KeypadKey[] all = GetComponentsInChildren<KeypadKey>();
++            Vector3 center = transform.position;
++            Vector3 normal = transform.forward;
++            if (all.Length > 0)
++            {
++                Bounds b = new Bounds(all[0].TouchPoint, Vector3.zero);
++                Vector3 sum = Vector3.zero;
++                for (int i = 0; i < all.Length; i++) { b.Encapsulate(all[i].TouchPoint); sum += all[i].Normal; }
++                if (display != null) b.Encapsulate(display.transform.position);
++                center = b.center;
++                if (sum.sqrMagnitude > 0.01f) normal = sum.normalized;
++            }
++            position = center + normal * focusDistance;
++            rotation = Quaternion.LookRotation(-normal, transform.up);
++        }
++
++        /// <summary>Faz o jogador atual sair do teclado.</summary>
++        public void StopUsing() { EndUse(); }
+ 
+         protected override string DefaultVerb { get { return UIText.KeypadUse; } }
+ 
+@@ -176,6 +222,9 @@ namespace HorrorFPS
+             entry = "";
+             usedAt = Time.time;
+             lastPressTime = Time.time;
++            pending.Clear();
++            focusInput = KeypadFocusInput.For(p);
++            if (focusInput != null && !focusInput.Begin(this)) focusInput = null;
+             RefreshDisplay();
+         }
+ 
+@@ -183,6 +232,8 @@ namespace HorrorFPS
+         {
+             if (user == null) return;
+             if (routine != null) { StopCoroutine(routine); routine = null; }
++            pending.Clear();
++            if (focusInput != null) { focusInput.End(this); focusInput = null; }
+             if (userStats != null) userStats.Damaged -= OnUserDamaged;
+             if (user.Controller != null) user.Controller.MovementLocked = prevMovementLocked;
+             if (ik != null) ik.Release();
+@@ -209,10 +260,15 @@ namespace HorrorFPS
+         }
+ 
+         // ------------------------------------------------------------------ apertar
+-        /// <summary>Chamado pela KeypadKey. Um aperto por vez: a mão leva um instante para ir e voltar.</summary>
++        /// <summary>Chamado pela KeypadKey. Um aperto por vez: a mão leva um instante para ir e voltar; quem digita rápido entra na fila.</summary>
+         public void Press(KeypadKey key, PlayerContext p)
+         {
+-            if (key == null || !CanPress(p) || routine != null) return;
++            if (key == null || !CanPress(p)) return;
++            if (routine != null)
++            {
++                if (pending.Count <= code.Length) pending.Enqueue(key);
++                return;
++            }
+             routine = StartCoroutine(PressRoutine(key));
+         }
+ 
+@@ -274,6 +330,11 @@ namespace HorrorFPS
+             }
+             lastPressTime = Time.time;
+             routine = null;
++            if (pending.Count > 0)
++            {
++                KeypadKey next = pending.Dequeue();
++                if (next != null) Press(next, user);
++            }
+         }
+ 
+         void Apply(KeypadKey key)
+@@ -302,6 +363,7 @@ namespace HorrorFPS
+ 
+         void Succeed()
+         {
++            pending.Clear();
+             attempts = 0;
+             entry = "";
+             if (!reusable) unlocked = true;
+@@ -318,6 +380,7 @@ namespace HorrorFPS
+ 
+         void Fail()
+         {
++            pending.Clear();
+             attempts++;
+             entry = "";
+             Play(errorSound != null ? errorSound : ProceduralAudio.KeypadError(), transform.position);

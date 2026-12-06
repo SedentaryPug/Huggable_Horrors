@@ -1,0 +1,256 @@
+diff --git a/Cameras/DialogueFocus.cs b/Cameras/DialogueFocus.cs
+new file mode 100644
+index 0000000..34446bf
+--- /dev/null
++++ b/Cameras/DialogueFocus.cs
+@@ -0,0 +1,132 @@
++using System.Collections.Generic;
++using UnityEngine;
++
++namespace HorrorFPS
++{
++    /// <summary>
++    /// Enquadra quem fala numa conversa (diálogo completo) para cada jogador que assiste, com o PlayerFocusCamera (Cinemachine).
++    /// Quando o orador muda, a câmera passa de um para o outro; na fala do jogador ou do narrador ela fica onde estava.
++    /// Orador longe demais ou atrás de uma parede (rádio, voz de outra sala) não puxa a câmera. Quem leva dano volta para a
++    /// primeira pessoa e fica assim até o fim da conversa. Criado e encerrado pelo DialogueManager.
++    /// </summary>
++    public sealed class DialogueFocus : MonoBehaviour
++    {
++        const float MaxSpeakerDistance = 6f;
++        const float Recenter = 0.35f;           // o orador andou mais que isto (m): enquadra de novo
++        const float AimBelow = 0.12f;           // mira um pouco abaixo da cabeça: o rosto fica acima da caixa de texto
++
++        static readonly RaycastHit[] hits = new RaycastHit[24];
++
++        class Viewer
++        {
++            public PlayerContext player;
++            public PlayerFocusCamera camera;
++            public StatsComponent stats;
++            public System.Action<StatsComponent, DamageInfo, float> onDamaged;
++            public DialogueActor shown;
++            public Vector3 anchor;
++            public bool hurt;
++        }
++
++        readonly List<Viewer> viewers = new List<Viewer>();
++        DialogueActor owner, speaker;
++
++        /// <summary>Nulo se não há Cinemachine ou o dono da conversa não quer foco: quem chama usa o olhar de relance antigo.</summary>
++        public static DialogueFocus Create(Transform parent, List<PlayerContext> players, DialogueActor actor)
++        {
++            if (!PlayerFocusCamera.Available || actor == null || !actor.cinematicFocus) return null;
++            GameObject go = new GameObject("DialogueFocus");
++            go.transform.SetParent(parent, false);
++            DialogueFocus f = go.AddComponent<DialogueFocus>();
++            f.owner = f.speaker = actor;
++            for (int i = 0; i < players.Count; i++) f.Add(players[i]);
++            f.Refresh();
++            return f;
++        }
++
++        public void SetActor(DialogueActor actor)
++        {
++            if (actor != null) speaker = actor;
++        }
++
++        public void Release()
++        {
++            for (int i = 0; i < viewers.Count; i++)
++            {
++                Viewer v = viewers[i];
++                if (v.stats != null) v.stats.Damaged -= v.onDamaged;
++                if (v.camera != null) v.camera.Release(this);
++            }
++            viewers.Clear();
++            Destroy(gameObject);
++        }
++
++        void Add(PlayerContext player)
++        {
++            PlayerFocusCamera cam = PlayerFocusCamera.For(player);
++            if (cam == null) return;
++            Viewer v = new Viewer { player = player, camera = cam, stats = player.Stats };
++            v.onDamaged = (s, info, applied) =>
++            {
++                if (applied <= 0f) return;
++                v.hurt = true;
++                if (v.camera != null) v.camera.Release(this);
++            };
++            if (v.stats != null) v.stats.Damaged += v.onDamaged;
++            viewers.Add(v);
++        }
++
++        void Update() { Refresh(); }
++
++        void Refresh()
++        {
++            if (CutsceneDirector.IsPlaying || SceneDirector.IsBusy) return;
++            for (int i = 0; i < viewers.Count; i++)
++            {
++                Viewer v = viewers[i];
++                if (v.hurt || v.player == null || v.camera == null || v.player.IsDead) continue;
++
++                DialogueActor wanted = speaker != null ? speaker : owner;
++                bool current = wanted != null && wanted == v.shown && v.camera.Has(this)
++                               && (wanted.LookPosition - v.anchor).sqrMagnitude < Recenter * Recenter;
++                if (current) continue;
++                if (wanted == null || !wanted.cinematicFocus) continue;
++                if (Frame(v, wanted)) continue;
++                // não dá para ver este orador: fica no que já estava; sem nada (corte de cutscene), volta ao dono da conversa
++                if (!v.camera.Has(this) && owner != null && owner != wanted) Frame(v, owner);
++            }
++        }
++
++        bool Frame(Viewer v, DialogueActor actor)
++        {
++            Camera cam = v.player.Camera;
++            if (cam == null || cam.transform.parent == null) return false;
++            Vector3 eyes = cam.transform.parent.position;       // o pivô: o Cinemachine não mexe nele
++            Vector3 head = actor.LookPosition;
++            Vector3 d = head - eyes;
++            float distance = d.magnitude;
++            if (distance < 0.2f || distance > MaxSpeakerDistance || Hidden(eyes, d / distance, distance, actor)) return false;
++
++            // só aproxima (no caminho já conferido); nunca recua, para não atravessar a parede atrás do jogador
++            Vector3 position = head - d / distance * Mathf.Min(distance, actor.focusDistance);
++            Quaternion rotation = Quaternion.LookRotation(head + Vector3.down * AimBelow - position);
++            if (!v.camera.Focus(this, position, rotation, actor.focusFov, actor.focusBlend)) return false;
++            v.shown = actor;
++            v.anchor = head;
++            return true;
++        }
++
++        static bool Hidden(Vector3 from, Vector3 direction, float distance, DialogueActor actor)
++        {
++            Transform body = actor.faceRoot != null ? actor.faceRoot : actor.transform;
++            int n = Physics.RaycastNonAlloc(from, direction, hits, distance, ~0, QueryTriggerInteraction.Ignore);
++            for (int i = 0; i < n; i++)
++            {
++                Transform t = hits[i].collider.transform;
++                if (t.IsChildOf(body) || t.IsChildOf(actor.transform) || t.GetComponentInParent<PlayerContext>() != null) continue;
++                return true;
++            }
++            return false;
++        }
++    }
++}
+diff --git a/Cameras/PlayerFocusCamera.cs b/Cameras/PlayerFocusCamera.cs
+index c886c8c..061fe6e 100644
+--- a/Cameras/PlayerFocusCamera.cs
++++ b/Cameras/PlayerFocusCamera.cs
+@@ -51,6 +51,12 @@ namespace HorrorFPS
+             return player != null ? player.GetComponentInChildren<PlayerFocusCamera>(true) : null;
+         }
+ 
++#if HORRORFPS_CINEMACHINE
++        public static bool Available { get { return true; } }
++#else
++        public static bool Available { get { return false; } }
++#endif
++
+         public void ShowInventory(object key)
+         {
+             if (focusOnInventory) ShowView(key, inventoryShot);
+@@ -122,6 +128,9 @@ namespace HorrorFPS
+             return Focus(key, target, yaw * Quaternion.Euler(shot.pitch, 0f, 0f), shot.fov, shot.blend);
+         }
+ 
++        /// <summary>O pedido desta chave ainda vale? (um corte por morte ou cutscene limpa todos)</summary>
++        public bool Has(object key) { return Find(key) != null; }
++
+         public void Release(object key)
+         {
+             Request r = Find(key);
+@@ -276,6 +285,7 @@ namespace HorrorFPS
+         public bool IsEngaged { get { return false; } }
+         public bool Focus(object key, Vector3 position, Quaternion rotation, float fov, float blend) { return false; }
+         public bool ShowView(object key, ViewShot shot) { return false; }
++        public bool Has(object key) { return false; }
+         public void Release(object key) { }
+         public void CutToPlayer() { }
+ #endif
+diff --git a/Dialogue/DialogueActor.cs b/Dialogue/DialogueActor.cs
+index c3d5878..f21c6ff 100644
+--- a/Dialogue/DialogueActor.cs
++++ b/Dialogue/DialogueActor.cs
+@@ -43,6 +43,15 @@ namespace HorrorFPS
+         public Transform lookPoint;
+         public Vector3 lookOffset = new Vector3(0f, 1.6f, 0f);
+ 
++        [Header("Câmera de foco (Cinemachine)")]
++        [Tooltip("Durante o diálogo completo a câmera enquadra este ator. Desligado (ou sem Cinemachine), só o olhar de relance.")]
++        public bool cinematicFocus = true;
++        [Tooltip("Distância (m) da câmera ao ponto de olhar. A câmera só aproxima: se o jogador já está mais perto, fica onde está.")]
++        public float focusDistance = 1.3f;
++        public float focusFov = 42f;
++        [Tooltip("Segundos da transição.")]
++        public float focusBlend = 0.6f;
++
+         static readonly Dictionary<string, DialogueActor> registry = new Dictionary<string, DialogueActor>();
+ 
+         Transform facingTarget;
+diff --git a/Dialogue/DialogueContext.cs b/Dialogue/DialogueContext.cs
+index ed8d4da..5d1bbb4 100644
+--- a/Dialogue/DialogueContext.cs
++++ b/Dialogue/DialogueContext.cs
+@@ -70,6 +70,7 @@ namespace HorrorFPS
+         internal Coroutine routine;
+         internal AudioSource voiceSource;
+         internal DialogueCameraLook look;
++        internal DialogueFocus focus;
+ 
+         readonly Dictionary<PlayerContext, DialogueContext> contexts = new Dictionary<PlayerContext, DialogueContext>();
+ 
+diff --git a/Dialogue/DialogueManager.cs b/Dialogue/DialogueManager.cs
+index 0fbf62d..917eb93 100644
+--- a/Dialogue/DialogueManager.cs
++++ b/Dialogue/DialogueManager.cs
+@@ -187,6 +187,8 @@ namespace HorrorFPS
+                 if (opt.faceSpeaker) opt.speaker.BeginFacing(player.transform);
+             }
+             if (full && opt.faceSpeaker && DialogueStyle.LookAtSpeaker)
++                s.focus = DialogueFocus.Create(transform, s.Viewers, opt.speaker);       // Cinemachine: enquadra quem fala
++            if (full && opt.faceSpeaker && DialogueStyle.LookAtSpeaker && s.focus == null)
+             {
+                 Camera cam = DialogueBridge.CameraOf(player);
+                 if (cam != null)
+@@ -226,6 +228,7 @@ namespace HorrorFPS
+             }
+             for (int i = 0; i < s.Views.Count; i++) if (s.Views[i] != null) s.Views[i].Close();
+             if (s.look != null) s.look.Release();
++            if (s.focus != null) s.focus.Release();
+             if (s.Actor != null) { s.Actor.IsBusy = false; s.Actor.SetTalking(false); s.Actor.EndFacing(); }
+             if (s.CurrentSpeaker != null) s.CurrentSpeaker.SetTalking(false);
+             active.Remove(s);
+@@ -376,6 +379,7 @@ namespace HorrorFPS
+             DialogueActor speaker = ResolveSpeaker(s, n.speakerId);
+             s.CurrentSpeaker = speaker;
+             if (s.look != null) s.look.SetActor(speaker);
++            if (s.focus != null) s.focus.SetActor(speaker);
+             string name = SpeakerName(n, speaker);
+             Color color = speaker != null ? speaker.nameColor
+                 : (n.speakerId == DialogueIds.Player ? DialogueStyle.PlayerColor : DialogueStyle.NarratorColor);
+diff --git a/Docs/HorrorFPS-Camera-Cinemachine.md b/Docs/HorrorFPS-Camera-Cinemachine.md
+index 82226d3..4fd67de 100644
+--- a/Docs/HorrorFPS-Camera-Cinemachine.md
++++ b/Docs/HorrorFPS-Camera-Cinemachine.md
+@@ -35,6 +35,17 @@ Ajustes no `KeypadPanel`: `Cinematic Focus`, `Focus View` (pose manual), `Focus
+ Ajustes no `PlayerFocusCamera` (`Inventory Shot`, `Records Shot`: deslocamento, inclinação, FOV, transição; e liga/desliga de cada um).
+ A aba Registros e Objetivos e o leitor de notas usam o `Records Shot`; com um baú aberto a câmera não se mexe.
+ 
++## Conversas com NPCs
++
++Entregue em `cameras-dialogo-npc.patch`, **aplicado depois** do `cameras-cinemachine.patch`.
++
++- No diálogo completo a câmera enquadra quem fala e passa de um NPC para outro; nas falas do jogador ou do narrador ela fica onde estava.
++- Em conversa para todos os jogadores, cada um enquadra o orador na própria tela.
++- Orador a mais de 6 m ou atrás de parede não puxa a câmera. Levar dano devolve a primeira pessoa até o fim da conversa.
++- Falas curtas sem travar o jogador, ou com `faceSpeaker` / `LookAtSpeaker` desligados, não mexem na câmera.
++- Ajustes por NPC no `DialogueActor`: `Cinematic Focus`, `Focus Distance` (1,3 m), `Focus Fov` (42), `Focus Blend` (0,6 s). O alvo é o `Look Point` / `Look Offset`.
++- Sem Cinemachine continua o olhar de relance (`DialogueCameraLook`).
++
+ ## Usar em outras funções
+ 
+ ```csharp
