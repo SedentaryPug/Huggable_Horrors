@@ -13,6 +13,7 @@ namespace HorrorFPS
     /// Uso: sequence.Play()  ou  CutsceneDirector.Play(sequence).  CutsceneDirector.IsPlaying diz se há uma tocando.
     /// </summary>
     [DefaultExecutionOrder(100)]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Cutscene Director")]
     public class CutsceneDirector : MonoBehaviour
     {
         enum StepState { Waiting, Running, Done }

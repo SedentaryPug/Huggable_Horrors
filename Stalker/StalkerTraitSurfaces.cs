@@ -15,7 +15,7 @@ namespace HorrorFPS
     /// O escorregão congela o cérebro por 'Slip Seconds' (ele para onde está), toca o trigger do Animator (se houver) e faz
     /// barulho. É uma janela para fugir: corra com ele atrás de você por cima de uma poça.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Traits/Surfaces")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Trait Surfaces")]
     public class StalkerTraitSurfaces : StalkerModule
     {
         [Header("O que este monstro ignora")]

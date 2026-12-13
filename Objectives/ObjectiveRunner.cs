@@ -7,6 +7,7 @@ namespace HorrorFPS
     /// variável do jogo muda e, a cada meio segundo, começa os objetivos de 'Auto Start' (assim que há jogadores em cena) e reconfere os
     /// que dependem de variáveis (por exemplo depois de carregar um save).
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Objectives/Objective Runner")]
     public class ObjectiveRunner : MonoBehaviour
     {
         static ObjectiveRunner instance;

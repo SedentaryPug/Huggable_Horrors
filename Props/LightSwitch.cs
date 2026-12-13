@@ -6,7 +6,7 @@ namespace HorrorFPS
     /// Interruptor: o jogador aperta e liga/desliga um ou mais conjuntos de luz (SwitchableLights).
     /// Se houver uma variável de energia e ela estiver desligada, o interruptor avisa "Sem energia".
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Light Switch")]
+    [AddComponentMenu("Huggable Horrors/Props/Light Switch")]
     public class LightSwitch : Interactable
     {
         [SerializeField] SwitchableLights[] targets;

@@ -14,7 +14,7 @@ namespace HorrorFPS
     /// metal ressoando, vidro estalando...) e, se você preencher 'Footsteps', os seus clipes valem no lugar. Assim o que o jogador ouve
     /// e o que a IA ouve combinam.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Noise Surface")]
+    [AddComponentMenu("Huggable Horrors/Body/Noise Surface")]
     public class NoiseSurface : MonoBehaviour
     {
         public enum Preset

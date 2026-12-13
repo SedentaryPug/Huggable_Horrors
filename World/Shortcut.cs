@@ -17,7 +17,7 @@ namespace HorrorFPS
     /// Perseguidor: um atalho fechado precisa barrar o NavMesh. Gere o NavMesh com o atalho ABERTO e ponha um NavMeshObstacle (Carve) na
     /// passagem, em 'Blocker': o componente liga o obstáculo enquanto fechado e desliga ao abrir.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Level/Shortcut")]
+    [AddComponentMenu("Huggable Horrors/World/Shortcut")]
     public class Shortcut : Interactable, ISaveable
     {
         public enum Motion

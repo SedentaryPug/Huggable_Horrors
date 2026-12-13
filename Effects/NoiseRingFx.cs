@@ -3,7 +3,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Anel no chão que se abre até o raio de um barulho: mostra até onde o som chega (em campo aberto). Criado pelo ItemFxRunner.</summary>
-    [AddComponentMenu("HorrorFPS/Effects/Noise Ring")]
+    [AddComponentMenu("Huggable Horrors/Effects/Noise Ring Fx")]
     public class NoiseRingFx : MonoBehaviour
     {
         const int Segments = 72;

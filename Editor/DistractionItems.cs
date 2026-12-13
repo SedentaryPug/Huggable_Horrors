@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace HorrorFPS.ItemsEditor
 {
     /// <summary>
-    /// Tools > Horror FPS > Items > Create Distraction Items — cria os três itens de distração (garrafa, sinalizador e rádio portátil)
+    /// Cria os três itens de distração (garrafa, sinalizador e rádio portátil)
     /// com o equipamento Arremessável já configurado (ItemEquip, tipo Arremessável) e um modelo simples de cada um.
     ///
     ///  • garrafa      — joga e quebra: UM barulho forte onde bateu (empilha até 4).
@@ -23,18 +23,6 @@ namespace HorrorFPS.ItemsEditor
         public const string RadioId = "radio_portatil";
 
         public static readonly string[] AllIds = { BottleId, FlareId, RadioId };
-
-        [MenuItem(HorrorFPSMenu.Items + "Create Distraction Items", false, HorrorFPSMenu.ItemsOrder + 5)]
-        static void Menu()
-        {
-            int created;
-            Dictionary<string, ItemData> all = EnsureAll(out created);
-            foreach (KeyValuePair<string, ItemData> kv in all) { EditorGUIUtility.PingObject(kv.Value); break; }
-            WizardUtil.Msg(created > 0
-                ? created + " itens de distração criados em " + WizardUtil.ItemsFolder + " (garrafa, sinalizador e rádio portátil).\n\n" +
-                  "Pegue, equipe e segure o botão de usar para jogar mais longe: o monstro vai investigar o barulho. Ele aprende a desconfiar de uma isca repetida."
-                : "Os itens de distração já existem em " + WizardUtil.ItemsFolder + ". O que você ajustou neles foi mantido.");
-        }
 
         /// <summary>Garante os três itens (cria os que faltam, com equipamento e modelo) e devolve todos por id.</summary>
         public static Dictionary<string, ItemData> EnsureAll(out int created)

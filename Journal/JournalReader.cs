@@ -16,7 +16,7 @@ namespace HorrorFPS
     ///
     /// De código: JournalReader.OpenFor(jogador, registro). A nota do mundo (JournalNote) e o passo de cutscene usam isto.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Journal/Journal Reader")]
+    [AddComponentMenu("Huggable Horrors/Journal/Journal Reader")]
     [PlayerModule("Interface", 6)]
     [RequireComponent(typeof(PlayerOverlay))]
     public class JournalReader : MonoBehaviour

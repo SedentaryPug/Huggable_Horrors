@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// ou manualmente (<see cref="Play"/> ligado a um UnityEvent). Bom para pensamentos em voz alta (grafo no modo Legenda),
     /// rádios, sustos e chegadas de personagens.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Dialogue/Dialogue Trigger")]
+    [AddComponentMenu("Huggable Horrors/Dialogue/Dialogue Trigger")]
     public class DialogueTrigger : MonoBehaviour
     {
         public enum Mode { OnEnter, OnLevelStart, Manual }

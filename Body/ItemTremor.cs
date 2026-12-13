@@ -14,7 +14,7 @@ namespace HorrorFPS
     /// Para dificuldade/acessibilidade: ItemTremor.GlobalScale (0 desliga tudo, 1 normal, até 2).
     /// Para um HUD de mira acompanhar a deriva: EulerOffset(Channel.Firearm, aim01) (x = pitch, + para baixo; y = yaw, + para a direita).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Item Tremor")]
+    [AddComponentMenu("Huggable Horrors/Body/Item Tremor")]
     [PlayerModule("Corpo", 3)]
     public class ItemTremor : MonoBehaviour
     {

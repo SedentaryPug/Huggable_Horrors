@@ -10,14 +10,15 @@ namespace HorrorFPS
     ///
     /// O que ele faz:
     ///   - a cada 0,25 s descobre a zona do primeiro jogador vivo (o AudioListener fica nele) e, se mudou, faz o fade de música e ambiente;
-    ///   - camada de TENSÃO: cordas agudas por cima da música, com volume que sobe com o susto (batimento do jogador mais forte);
+    ///   - camada de TENSÃO: cordas agudas por cima da música, com volume que sobe com o susto (batimento do jogador mais forte)
+    ///     ou com a Intensidade do Diretor de Tensão (a que for maior), então a música também respira no Alívio e aperta na caçada;
     ///   - sons ocasionais da área (rangidos, pancadas distantes) a intervalos aleatórios;
     ///   - volume: Geral / Música / Ambiente do menu de opções (GameSettings).
     /// Música e ambiente são sons de tela (2D): no split-screen todos ouvem o mesmo.
     ///
     /// Para cenas especiais (perseguição, chefe): AudioDirector.Push(area, chave) assume o som até AudioDirector.Pop(chave).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Audio/Audio Director")]
+    [AddComponentMenu("Huggable Horrors/Audio/Audio Director")]
     [DefaultExecutionOrder(60)]
     public class AudioDirector : MonoBehaviour
     {
@@ -351,7 +352,7 @@ namespace HorrorFPS
         {
             float target = 0f;
             if (current != null && current.tension > 0f && current.MusicClip != null)
-                target = current.tension * tensionMaxVolume * HorrorUtil.Smooth01(heartThreshold, 1f, heart);
+                target = current.tension * tensionMaxVolume * HorrorUtil.Smooth01(heartThreshold, 1f, Mathf.Max(heart, DiretorDeTensao.Intensidade));
             tensionLevel = Mathf.MoveTowards(tensionLevel, target, dt * (target > tensionLevel ? 0.5f : 0.2f));
 
             if (tensionLevel > 0.002f)

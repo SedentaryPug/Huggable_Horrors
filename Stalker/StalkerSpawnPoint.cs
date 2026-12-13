@@ -17,7 +17,7 @@ namespace HorrorFPS
     /// Ponto do mapa onde um perseguidor pode APARECER. Sem nenhum ponto, o sistema escolhe um lugar do NavMesh longe e fora da
     /// vista dos jogadores, mas pontos feitos à mão dão muito mais controle (a porta certa, o corredor escuro).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Stalker Spawn Point")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Spawn Point")]
     public class StalkerSpawnPoint : MonoBehaviour
     {
         public static readonly List<StalkerSpawnPoint> All = new List<StalkerSpawnPoint>();

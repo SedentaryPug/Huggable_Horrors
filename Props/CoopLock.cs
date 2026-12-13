@@ -13,7 +13,7 @@ namespace HorrorFPS
     /// O resultado vira (1) uma variável da partida (use como Door.unlockVariable / LevelDoor.requiredVariable),
     /// (2) portas OpenablePart abertas direto, e (3) UnityEvents. Ponha SaveableEntity no mesmo objeto para salvar a solução.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Coop Lock")]
+    [AddComponentMenu("Huggable Horrors/Props/Coop Lock")]
     public class CoopLock : MonoBehaviour, ISaveable
     {
         public enum Mode { Timed, Hold, Toggle }

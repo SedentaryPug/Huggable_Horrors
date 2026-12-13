@@ -9,6 +9,7 @@ namespace HorrorFPS
     /// Também gera as dicas de escalada e de objeto agarrado, para o HUD ter uma única fonte de verdade.
     /// </summary>
     [RequireComponent(typeof(PlayerContext))]
+    [AddComponentMenu("Huggable Horrors/Player/Player Interactor")]
     public class PlayerInteractor : MonoBehaviour
     {
         [SerializeField] float probeDistance = 3f;
@@ -83,9 +84,41 @@ namespace HorrorFPS
             }
 
             PromptData p = focus.BuildPrompt(ctx);
+            if (string.IsNullOrEmpty(p.holdHint) && ExtraDraggable(focus) != null)
+                p.holdHint = input.GrabHint + ": agarrar";
             if (pressTarget == focus) p.progress = press.Progress(focus.AlternateHoldSeconds(ctx));
             else p.progress = focus.HoldDuration > 0f && !p.blocked ? Mathf.Clamp01(holdTimer / focus.HoldDuration) : -1f;
+            ItemChaveGate.AjustarDica(focus, ctx, ref p);         // item-chave pendente: a dica vira "Usar item"
             Publish(p);
+        }
+
+        /// <summary>Draggable no mesmo objeto do foco quando o foco é outra coisa (WorldItem com 'World Draggable'), e só se dá para agarrar agora.</summary>
+        Draggable ExtraDraggable(Interactable f)
+        {
+            if (f == null || ctx.Dragger == null || f.ActionName == InputNames.Grab) return null;
+            Draggable d = f.GetComponent<Draggable>();
+            if (d == null || d == f || !d.isActiveAndEnabled || !d.InteractionEnabled) return null;
+            return ctx.Dragger.CanDrag(d) ? d : null;
+        }
+
+        /// <summary>Há algo na mira que usa o botão de Interagir (porta, item, gaveta...). O EquipmentController cede o X ao Interagir quando é verdade.</summary>
+        public bool HasInteractFocus { get { return focus != null && focus.InteractionEnabled && focus.ActionName == InputNames.Interact; } }
+
+        static readonly System.Collections.Generic.List<Interactable> found = new System.Collections.Generic.List<Interactable>();
+
+        /// <summary>
+        /// O Interactable de um collider (do próprio objeto para cima). Quando há mais de um no mesmo lugar (o jogador colega tem o de reanimar
+        /// e o de dar item), vale o primeiro que pode ser focado agora; se nenhum pode, o mais próximo, como antes.
+        /// </summary>
+        Interactable InteractableOf(Collider c)
+        {
+            c.GetComponentsInParent<Interactable>(false, found);
+            if (found.Count == 0) return null;
+            for (int i = 0; i < found.Count; i++)
+                if (found[i] is IInteragivelPrioritario && found[i].IsFocusable(ctx)) return found[i];     // ex.: a Barricada ganha da porta que ela tranca
+            for (int i = 0; i < found.Count; i++)
+                if (found[i].IsFocusable(ctx)) return found[i];
+            return found[0];
         }
 
         Interactable Probe()
@@ -104,7 +137,7 @@ namespace HorrorFPS
                 Collider c = h.collider;
                 if (c == null || c.transform.IsChildOf(transform)) continue; // ignora o próprio corpo
 
-                Interactable it = c.GetComponentInParent<Interactable>();
+                Interactable it = InteractableOf(c);
                 if (it == null && c.isTrigger) continue;                      // zonas/triggers não bloqueiam a visão
                 if (h.distance >= bestDistance) continue;
 
@@ -134,6 +167,18 @@ namespace HorrorFPS
                 return;
             }
 
+            // item no chão que também dá para agarrar e arremessar (cadeira, extintor): o botão de arrastar agarra mesmo com o foco no "Pegar"
+            if (input.GrabPressed)
+            {
+                Draggable extra = ExtraDraggable(focus);
+                if (extra != null)
+                {
+                    holdTimer = 0f;
+                    ctx.Dragger.Begin(extra);
+                    return;
+                }
+            }
+
             string action = focus.ActionName;
             bool held = input.IsHeld(action);
 
@@ -148,12 +193,15 @@ namespace HorrorFPS
             {
                 if (input.WasPressed(action))
                 {
+                    if (ItemChaveGate.Interceptar(focus, ctx)) return;   // abre o seletor de itens-chave
                     if (!can) focus.OnInteractBlocked(ctx);
                     else if (focus.AlternateHoldSeconds(ctx) > 0f) StartPress(focus, action);
                     else focus.Interact(ctx);
                 }
                 return;
             }
+
+            if (held && input.WasPressed(action) && ItemChaveGate.Interceptar(focus, ctx)) { holdTimer = 0f; requireRelease = true; return; }
 
             if (held && can)
             {

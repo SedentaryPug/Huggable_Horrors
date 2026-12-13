@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Faz luzes piscarem e termina com elas acesas ou apagadas. Marque as luzes com SaveableEntity + SaveableActive se o resultado deve ir para o save.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Flicker Lights")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Flicker Lights Step")]
     public class FlickerLightsStep : CutsceneStep
     {
         public enum EndState

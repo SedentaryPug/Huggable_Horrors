@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace HorrorFPS
 {
     /// <summary>
-    /// Página "Opções" (sensibilidade, inverter Y, dica de interação, modo de arrastar/agachar, dicas na tela, botão Controles) e a
-    /// subpágina "Áudio" (volume geral, música, ambiente, efeitos, vozes e interface). Usada no menu de pausa e no menu principal; tudo passa pelo GameSettings,
+    /// Página "Opções" (sensibilidade, inverter Y, dica de interação, modo de arrastar/agachar, botão Controles) e as subpáginas
+    /// "Áudio" (volume geral, música, ambiente, efeitos, vozes e interface) e "Jogo e acessibilidade" (dificuldade, indicadores, efeitos suaves, dicas na tela). Usada no menu de pausa e no menu principal; tudo passa pelo GameSettings,
     /// que persiste sozinho.
     /// </summary>
     public class SettingsPanel
@@ -15,7 +15,9 @@ namespace HorrorFPS
         readonly Action onBack, onControls;
 
         public Selectable FirstSelectable { get; private set; }
-        bool showingAudio;
+        const int PageMain = 0, PageAudio = 1, PageGame = 2;
+        int page;
+        int perfilEditado;                 // qual jogador (0 = J1) as linhas "Perfil do jogador" estão editando
 
         /// <param name="onControls">Se informado, mostra o botão "Controles" ao lado de "Voltar" (pausa e menu principal usam).</param>
         public SettingsPanel(RectTransform pageRoot, Action onBack, Action onControls = null)
@@ -31,14 +33,14 @@ namespace HorrorFPS
         /// <summary>Recria as linhas com os valores atuais (chame ao abrir a página: outro menu pode ter mudado as opções). Abre sempre na página principal.</summary>
         public void Refresh()
         {
-            showingAudio = false;
+            page = PageMain;
             Build();
         }
 
-        /// <summary>Troca entre a página principal e a de áudio sem sair do painel, devolvendo o foco do controle à primeira opção.</summary>
-        void SwitchPage(bool audio)
+        /// <summary>Troca entre a página principal, a de áudio e a de jogo/acessibilidade sem sair do painel, devolvendo o foco do controle à primeira opção.</summary>
+        void SwitchPage(int newPage)
         {
-            showingAudio = audio;
+            page = newPage;
             Build();
             UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
             if (es != null && FirstSelectable != null) es.SetSelectedGameObject(FirstSelectable.gameObject);
@@ -53,9 +55,14 @@ namespace HorrorFPS
                 UnityEngine.Object.Destroy(child.gameObject);
             }
 
-            if (showingAudio)
+            if (page == PageAudio)
             {
                 BuildAudioPage();
+                return;
+            }
+            if (page == PageGame)
+            {
+                BuildGamePage();
                 return;
             }
 
@@ -80,22 +87,20 @@ namespace HorrorFPS
                 delegate { return GameSettings.CrouchMode == HoldMode.Hold ? UIText.ModeHold : UIText.ModeToggle; },
                 delegate { GameSettings.CrouchMode = GameSettings.CrouchMode == HoldMode.Hold ? HoldMode.Toggle : HoldMode.Hold; });
 
-            AddCycleRow(pageRoot, UIText.NoiseIndicator,
-                delegate { return GameSettings.NoiseIndicator ? UIText.On : UIText.Off; },
-                delegate { GameSettings.NoiseIndicator = !GameSettings.NoiseIndicator; });
+            AddCycleRow(pageRoot, UIText.SprintMode,
+                delegate { return GameSettings.SprintMode == HoldMode.Hold ? UIText.ModeHold : UIText.ModeToggle; },
+                delegate { GameSettings.SprintMode = GameSettings.SprintMode == HoldMode.Hold ? HoldMode.Toggle : HoldMode.Hold; });
+            AddCycleRow(pageRoot, UIText.AimMode,
+                delegate { return GameSettings.AimMode == HoldMode.Hold ? UIText.ModeHold : UIText.ModeToggle; },
+                delegate { GameSettings.AimMode = GameSettings.AimMode == HoldMode.Hold ? HoldMode.Toggle : HoldMode.Hold; });
 
-            AddCycleRow(pageRoot, UIText.SoftDamageFx,
-                delegate { return GameSettings.SoftDamageFx ? UIText.On : UIText.Off; },
-                delegate { GameSettings.SoftDamageFx = !GameSettings.SoftDamageFx; });
+            AddCycleRow(pageRoot, UIText.AudioSection,
+                delegate { return UIText.OpenAudio; },
+                delegate { SwitchPage(PageAudio); });
 
-            AddCycleRow(pageRoot, UIText.TipsLabel,
-                delegate { return TipsValue(); },
-                delegate { ToggleTips(); });
-
-            string[] replayText = { UIText.TipsReplayButton };
-            AddCycleRow(pageRoot, UIText.TipsReplay,
-                delegate { return replayText[0]; },
-                delegate { Tutorials.ResetSeen(); replayText[0] = UIText.TipsReplayDone; });
+            AddCycleRow(pageRoot, UIText.GameSection,
+                delegate { return UIText.OpenAudio; },
+                delegate { SwitchPage(PageGame); });
 
             RectTransform buttons = UIFactory.NewRect("Buttons", pageRoot);
             UIFactory.SetLayout(buttons.gameObject, -1f, 64f);
@@ -119,6 +124,14 @@ namespace HorrorFPS
             UIFactory.SetLayout(back.gameObject, 300f, 60f);
         }
 
+        static string NomeInverterY(int jogador)
+        {
+            PerfilDeJogador.ModoInverterY m = PerfilDeJogador.InverterYModo(jogador);
+            if (m == PerfilDeJogador.ModoInverterY.Ligado) return UIText.On;
+            if (m == PerfilDeJogador.ModoInverterY.Desligado) return UIText.Off;
+            return UIText.ProfileInvertGlobal;
+        }
+
         static string TipsValue()
         {
             if (!GameSettings.TipsEnabled) return UIText.TipsValueOff;
@@ -131,6 +144,59 @@ namespace HorrorFPS
             if (!GameSettings.TipsEnabled) { GameSettings.TipsPause = false; GameSettings.TipsEnabled = true; }
             else if (!GameSettings.TipsPause) GameSettings.TipsPause = true;
             else GameSettings.TipsEnabled = false;
+        }
+
+        /// <summary>Página "Jogo e acessibilidade": dificuldade, indicadores, efeitos suaves e dicas na tela.</summary>
+        void BuildGamePage()
+        {
+            FirstSelectable = AddCycleRow(pageRoot, UIText.Difficulty,
+                delegate { return Dificuldade.Nome; },
+                delegate { Dificuldade.Proximo(); });
+
+            AddCycleRow(pageRoot, UIText.ProfileOf,
+                delegate { return UIText.ProfilePlayer + (perfilEditado + 1); },
+                delegate { perfilEditado = (perfilEditado + 1) % PerfilDeJogador.MaxJogadores; SwitchPage(PageGame); });
+            int quem = perfilEditado;
+            AddSliderRow(pageRoot, UIText.ProfileSens, PerfilDeJogador.SensMin, PerfilDeJogador.SensMax, "0.00",
+                delegate { return PerfilDeJogador.Sensibilidade(quem); }, delegate (float v) { PerfilDeJogador.SetSensibilidade(quem, v); });
+            AddCycleRow(pageRoot, UIText.ProfileInvertY,
+                delegate { return NomeInverterY(quem); },
+                delegate { PerfilDeJogador.ProximoModoInverterY(quem); });
+            AddSliderRow(pageRoot, UIText.ProfileFov, PerfilDeJogador.FovMin, PerfilDeJogador.FovMax, "+0;-0;0",
+                delegate { return PerfilDeJogador.FovExtra(quem); }, delegate (float v) { PerfilDeJogador.SetFovExtra(quem, Mathf.Round(v)); });
+
+            AddCycleRow(pageRoot, UIText.AutosaveEvery,
+                delegate { return AutosaveInteligente.Minutos <= 0 ? UIText.AutosaveOff : AutosaveInteligente.Minutos + UIText.AutosaveMinutes; },
+                delegate { AutosaveInteligente.Proximo(); });
+
+            AddCycleRow(pageRoot, UIText.SoundSubtitles,
+                delegate { return GameSettings.SoundSubtitles ? UIText.On : UIText.Off; },
+                delegate { GameSettings.SoundSubtitles = !GameSettings.SoundSubtitles; });
+
+            AddCycleRow(pageRoot, UIText.Photosensitive,
+                delegate { return GameSettings.Photosensitive ? UIText.On : UIText.Off; },
+                delegate { GameSettings.Photosensitive = !GameSettings.Photosensitive; });
+
+            AddCycleRow(pageRoot, UIText.NoiseIndicator,
+                delegate { return GameSettings.NoiseIndicator ? UIText.On : UIText.Off; },
+                delegate { GameSettings.NoiseIndicator = !GameSettings.NoiseIndicator; });
+
+            AddCycleRow(pageRoot, UIText.SoftDamageFx,
+                delegate { return GameSettings.SoftDamageFx ? UIText.On : UIText.Off; },
+                delegate { GameSettings.SoftDamageFx = !GameSettings.SoftDamageFx; });
+
+            AddCycleRow(pageRoot, UIText.TipsLabel,
+                delegate { return TipsValue(); },
+                delegate { ToggleTips(); });
+
+            string[] replayText = { UIText.TipsReplayButton };
+            AddCycleRow(pageRoot, UIText.TipsReplay,
+                delegate { return replayText[0]; },
+                delegate { Tutorials.ResetSeen(); replayText[0] = UIText.TipsReplayDone; });
+
+            Button back = UIFactory.CreateButton(pageRoot, UIText.Back, new Vector2(300f, 64f),
+                delegate { SwitchPage(PageMain); });
+            UIFactory.SetLayout(back.gameObject, 300f, 68f);
         }
 
         void BuildAudioPage()
@@ -149,7 +215,7 @@ namespace HorrorFPS
                 delegate { return GameSettings.InterfaceVolume; }, delegate (float v) { GameSettings.InterfaceVolume = v; });
 
             Button back = UIFactory.CreateButton(pageRoot, UIText.Back, new Vector2(300f, 64f),
-                delegate { SwitchPage(false); });
+                delegate { SwitchPage(PageMain); });
             UIFactory.SetLayout(back.gameObject, 300f, 68f);
         }
 
@@ -192,7 +258,7 @@ namespace HorrorFPS
             return slider;
         }
 
-        static void AddCycleRow(RectTransform parent, string label, Func<string> getText, Action onClick)
+        static Selectable AddCycleRow(RectTransform parent, string label, Func<string> getText, Action onClick)
         {
             RectTransform row = NewSettingsRow(parent, label);
             Text valueLabel;
@@ -207,6 +273,7 @@ namespace HorrorFPS
                 onClick();
                 valueLabel.text = getText();
             });
+            return b;
         }
     }
 }

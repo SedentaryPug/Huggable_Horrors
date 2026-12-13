@@ -131,8 +131,83 @@ namespace HorrorFPS
                 }
             }
 
+            AddFixedControls();
+
             if (lastRowIndex >= 0 && lastRowIndex < rowButtons.Count && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(rowButtons[lastRowIndex].gameObject);
+        }
+
+        // ------------------------------------------------------------------ controles fixos (só leitura)
+
+        /// <summary>
+        /// Lista os controles dos itens, da mochila e do co-op que NÃO dá para remapear aqui (vêm do ItemInput), para o jogador saber
+        /// onde estão. Só texto: não entram na navegação do controle.
+        /// </summary>
+        void AddFixedControls()
+        {
+            bool pad = scheme == InputNames.SchemeGamepad;
+            AddInfoHeader("Outros controles (fixos)");
+            if (pad)
+            {
+                AddInfoRow("Switch mode (itens)", "D-pad cima");
+                AddInfoRow("Roda de itens de uma mão", "Segurar D-pad esq. / dir.");
+                AddInfoRow("Guardar o item da mão", "D-pad esq. / dir. (toque)");
+                AddInfoRow("Diário", "D-pad baixo");
+                AddInfoRow("Mochila", "Back (toque)");
+                AddInfoRow("Mapa rápido", "Back (segurar)");
+                AddInfoRow("No mapa: marcar / apagar ponto", "A / X");
+                AddInfoRow("Usar item: mão esq. / dir.", "LT / RT");
+                AddInfoRow("Ação secundária / mirar", "LB / RB");
+                AddInfoRow("Interagir; sem nada na mira, recarregar", "X");
+                AddInfoRow("Dar o item da mão ao colega", "Segurar X olhando para ele");
+                AddInfoRow("Segurar o fôlego", "R3");
+                AddInfoRow("Trocar de seção na mochila", "LB / RB");
+            }
+            else
+            {
+                AddInfoRow("Mochila (última aba / mochila)", "Tab / I");
+                AddInfoRow("Diário", "J");
+                AddInfoRow("Mapa rápido", "M");
+                AddInfoRow("No mapa: marcar / apagar ponto", "Enter / Delete");
+                AddInfoRow("Usar item: mão esq. / dir.", "Botão esq. / dir. do mouse");
+                AddInfoRow("Roda de itens (mão esq. / dir.)", "Segurar Z / X");
+                AddInfoRow("Switch mode (itens)", "C");
+                AddInfoRow("Dar o item da mão ao colega", "Segurar E olhando para ele");
+                AddInfoRow("Segurar o fôlego", "H");
+                AddInfoRow("Trocar de seção na mochila", "Z / X ou PageUp / PageDown");
+            }
+        }
+
+        void AddInfoHeader(string texto)
+        {
+            RectTransform row = UIFactory.NewRect("InfoHeader", content);
+            UIFactory.SetLayout(row.gameObject, -1f, 54f);
+            Text t = UIFactory.Label(row, "Label", texto, 24, TextAnchor.LowerLeft, UIFactory.DimTextColor);
+            RectTransform rt = t.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(16f, 4f);
+            rt.offsetMax = Vector2.zero;
+        }
+
+        void AddInfoRow(string label, string valor)
+        {
+            RectTransform row = UIFactory.NewRect("InfoRow", content);
+            UIFactory.SetLayout(row.gameObject, -1f, 44f);
+
+            Text name = UIFactory.Label(row, "Label", label, 22, TextAnchor.MiddleLeft, UIFactory.TextColor);
+            RectTransform nameRt = name.rectTransform;
+            nameRt.anchorMin = Vector2.zero;
+            nameRt.anchorMax = new Vector2(0.55f, 1f);
+            nameRt.offsetMin = new Vector2(16f, 0f);
+            nameRt.offsetMax = Vector2.zero;
+
+            Text value = UIFactory.Label(row, "Value", valor, 22, TextAnchor.MiddleLeft, UIFactory.DimTextColor);
+            RectTransform valueRt = value.rectTransform;
+            valueRt.anchorMin = new Vector2(0.58f, 0f);
+            valueRt.anchorMax = Vector2.one;
+            valueRt.offsetMin = Vector2.zero;
+            valueRt.offsetMax = new Vector2(-8f, 0f);
         }
 
         void AddRow(InputAction action, int bindingIndex, string label)

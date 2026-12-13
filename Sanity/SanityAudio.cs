@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// Sem arquivos de áudio: usa ProceduralAudio; ponha seus clipes nas listas para substituir.
     /// Em split-screen o áudio é compartilhado (veja AudioMode): no modo World3D os outros só ouvem se estiverem perto.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Sanity/Sanity Audio")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Audio")]
     [PlayerModule("Sanidade", 3)]
     [RequireComponent(typeof(SanityComponent))]
     public class SanityAudio : MonoBehaviour

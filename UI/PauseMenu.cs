@@ -14,6 +14,7 @@ namespace HorrorFPS
     /// Páginas: principal, salvar, carregar, objetivos, diário, controles (remapeamento), como jogar (dicas), opções e confirmação (menu principal / sair).
     /// Um SavePoint abre direto a página de salvar: PauseMenu.OpenSaveMenu(jogador).
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/UI/Pause Menu")]
     public class PauseMenu : MonoBehaviour
     {
         enum Page { Main, Controls, Settings, Save, Load, Confirm, Exit }

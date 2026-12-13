@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// o jogador 1 usa o de menor "slot", o jogador 2 o seguinte, e assim por diante (sobrando jogadores, os pontos se repetem).
     /// O destino é escolhido por quem muda de nível (LevelDoor, LevelTrigger, GoToLevelStep) ou pelo save.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Spawn Point")]
+    [AddComponentMenu("Huggable Horrors/Flow/Spawn Point")]
     public class SpawnPoint : MonoBehaviour
     {
         public const string DefaultId = "start";

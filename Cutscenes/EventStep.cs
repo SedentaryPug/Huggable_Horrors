@@ -5,7 +5,7 @@ using UnityEngine.Events;
 namespace HorrorFPS
 {
     /// <summary>Dispara um UnityEvent: liga um monstro, toca um método de qualquer script, abre uma porta.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Event")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Event Step")]
     public class EventStep : CutsceneStep
     {
         [Header("Evento")]

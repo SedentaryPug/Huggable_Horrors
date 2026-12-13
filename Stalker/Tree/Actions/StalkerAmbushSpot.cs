@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// O monstro entra, some de vista e espera um jogador chegar perto (de preferência de costas); então sai de uma vez.
     /// Quem executa é o <see cref="StalkerRouteRunner"/>, pelo nó "Emboscada".
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Scenery/Ambush Spot")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Tree/Stalker Ambush Spot")]
     public class StalkerAmbushSpot : MonoBehaviour
     {
         static readonly List<StalkerAmbushSpot> all = new List<StalkerAmbushSpot>();

@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// Z azul da tecla = PARA FORA do painel (para quem olha). A tecla só pode ser mirada enquanto o jogador está usando o teclado.
     /// 'Symbol': "0".."9" (dígito), "C" (apagar tudo) ou "OK" (confirmar).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/World/Keypad Key")]
+    [AddComponentMenu("Huggable Horrors/World/Keypad Key")]
     public class KeypadKey : Interactable
     {
         [Header("Tecla")]

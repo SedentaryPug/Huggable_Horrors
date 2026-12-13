@@ -12,7 +12,7 @@ namespace HorrorFPS
     ///     depois acorda com um pouco de lucidez. Há um tempo mínimo entre desmaios.
     /// Os efeitos de tela e áudio ficam em SanityFX e SanityAudio; textos e cenário, em SanityString / SanityVisibility / SanityLight.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Sanity/Sanity Effects")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Effects")]
     [PlayerModule("Sanidade", 2)]
     [RequireComponent(typeof(SanityComponent))]
     public class SanityEffects : MonoBehaviour

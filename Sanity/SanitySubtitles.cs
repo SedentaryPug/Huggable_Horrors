@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// Legendas/falas na tela de UM jogador, em fila. Cada jogador recebe o texto já resolvido pela SUA sanidade, então no
     /// split-screen duas pessoas olhando a mesma coisa podem ler descrições diferentes.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Sanity/Subtitles")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Subtitles")]
     [PlayerModule("Sanidade", 4)]
     [RequireComponent(typeof(SanityComponent), typeof(PlayerOverlay))]
     public class SanitySubtitles : MonoBehaviour

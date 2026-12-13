@@ -9,9 +9,9 @@ namespace HorrorFPS
     /// Fluxo por quadro: sentidos -> (o que ele notou/ouviu vira pista ou atenção) -> atenção -> envelhece as pistas -> árvore.
     /// A árvore (StalkerActions) só lê o quadro de conhecimento, nunca os jogadores. Precisa de NavMesh.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Stalker Brain")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Brain")]
     [RequireComponent(typeof(NavMeshAgent))]
-    public class StalkerBrain : MonoBehaviour
+    public class StalkerBrain : MonoBehaviour, IStunnable
     {
         [Tooltip("Vazio = o perfil da Definição, ou os números padrão (StalkerProfile.Default). Create > HorrorFPS > Stalker Profile para ajustar.")]
         public StalkerProfile profile;
@@ -147,6 +147,23 @@ namespace HorrorFPS
 
         /// <summary>Parado por uma cutscene própria (ver Freeze). Enquanto durar, o cérebro não pensa nem se move.</summary>
         public bool Frozen { get; private set; }
+
+        float stunUntil = -1f;
+
+        /// <summary>Atordoado (fumaça do extintor...): parado, sem pensar nem enxergar, até o tempo acabar.</summary>
+        public bool IsStunned { get { return Time.time < stunUntil; } }
+
+        /// <summary>Disparado ao ser atordoado (segundos). Use para tocar uma animação ou um som.</summary>
+        public event System.Action<float> Stunned;
+
+        /// <summary>IStunnable: fica parado e "cego" por 'seconds' (um atordoamento novo só estende, nunca encurta).</summary>
+        public void Stun(float seconds, GameObject from)
+        {
+            if (seconds <= 0f) return;
+            float until = Time.time + seconds;
+            if (until > stunUntil) stunUntil = until;
+            if (Stunned != null) Stunned(seconds);
+        }
 
         public float SecondsSinceStimulus { get { return Time.time - lastStimulus; } }
 
@@ -337,7 +354,7 @@ namespace HorrorFPS
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
-            if (Frozen || StalkerManager.Cinematic)     // cutscene própria ou de outro perseguidor: todos prendem a respiração
+            if (Frozen || StalkerManager.Cinematic || Time.time < stunUntil)     // cutscene própria ou de outro perseguidor (todos prendem a respiração) ou atordoado
             {
                 if (!held) { held = true; EnterHold(); }
                 return;
@@ -518,7 +535,8 @@ namespace HorrorFPS
                 && Vector3.Distance(Knowledge.leadOrigin, pos) < p.baitHitRadius)
                 Memory.NoteBaitHit(Knowledge.leadKey, p.baitSuspicionOnHit);
             Knowledge.Clear();
-            StalkerBridge.FrightNear(transform.position + Vector3.up, 25f, 0.7f);
+            float susto = Capabilities.GetFloat(StalkerSignalCap.Fright, 1f);       // característica "Sinais da perseguição": 0 = avista sem assustar ninguém
+            if (susto > 0.001f) StalkerBridge.FrightNear(transform.position + Vector3.up, 25f, 0.7f * Mathf.Clamp01(susto));
             if (Spotted != null) Spotted(t);
             Modules.Spotted(t);
             if (p.shareRadius > 0f && director != null) director.Share(this, t, pos);     // avisa os colegas do grupo
@@ -627,7 +645,7 @@ namespace HorrorFPS
                 float level = 0f;
                 if (Knowledge.hasVisual && Knowledge.focus == t) level = Mathf.Lerp(1f, 0.4f, Mathf.Clamp01(d / 25f));
                 else if (Level >= StalkerAttention.Hunting && d < 14f) level = 0.25f * (1f - d / 14f);
-                StalkerBridge.SetThreat(t, level, ThreatKey);
+                StalkerBridge.SetThreat(t, level * Capabilities.GetFloat(StalkerSignalCap.Heart, 1f), ThreatKey);
             }
         }
 

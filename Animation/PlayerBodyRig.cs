@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// </summary>
     [DefaultExecutionOrder(200)]
     [RequireComponent(typeof(Animator))]
-    [AddComponentMenu("HorrorFPS/Animation/Player Body Rig")]
+    [AddComponentMenu("Huggable Horrors/Animation/Player Body Rig")]
     public class PlayerBodyRig : PlayerBodyPresenter
     {
         [Header("Animator")]

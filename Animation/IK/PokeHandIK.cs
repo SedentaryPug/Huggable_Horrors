@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// e 'Curl Angle' (eixo local em que os ossos dos dedos dobram: o padrão (0,0,1) vale para a maioria dos rigs Humanoid / Mixamo;
     /// se dobrarem para trás, use um ângulo negativo). Com braços de primeira pessoa (FirstPersonArms) o dono vê o toque neles; os outros jogadores, no corpo.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Animation/Poke Hand IK")]
+    [AddComponentMenu("Huggable Horrors/Animation/IK/Poke Hand IK")]
     public class PokeHandIK : MonoBehaviour, IBodyIK
     {
         [Header("Movimento")]

@@ -4,6 +4,7 @@ using UnityEngine.UI;
 namespace HorrorFPS
 {
     /// <summary>Aviso curto no canto da tela ("Jogo salvo", "Você pegou: Chave"). Toast.Show("texto") de qualquer lugar.</summary>
+    [AddComponentMenu("Huggable Horrors/UI/Toast")]
     public class Toast : MonoBehaviour
     {
         static Toast instance;

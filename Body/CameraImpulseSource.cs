@@ -6,7 +6,7 @@ namespace HorrorFPS
     /// Fonte de força externa colocada no cenário: barril explosivo, trovão, porta que bate, passo do monstro gigante.
     /// Chame Fire() (UnityEvent, animação, script) e todos os jogadores no alcance sentem na cabeça, no coração e (opcional) na sanidade.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Camera Impulse Source")]
+    [AddComponentMenu("Huggable Horrors/Body/Camera Impulse Source")]
     public class CameraImpulseSource : MonoBehaviour
     {
         public enum Kind { Explosion, Shake }

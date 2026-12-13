@@ -12,6 +12,7 @@ namespace HorrorFPS
     /// carregar o último save (se houver) ou voltar ao menu principal. Some sozinha quando uma troca de cena/carregamento começa.
     /// Com Opções > Efeitos de dano suaves o título não treme.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/UI/Game Over Screen")]
     public class GameOverScreen : MonoBehaviour
     {
         const float ShowDelay = 2.8f;           // deixa a cena de morte de cada jogador acontecer antes

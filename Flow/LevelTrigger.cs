@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Volume (Collider em Trigger) que leva para outro nível quando um jogador entra.
     /// Com "Require All Players", só troca quando todos os jogadores vivos estiverem dentro.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Level Trigger")]
+    [AddComponentMenu("Huggable Horrors/Flow/Level Trigger")]
     public class LevelTrigger : MonoBehaviour
     {
         [SerializeField] string levelId = "";

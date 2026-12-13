@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Criado sozinho ao entrar em Play: põe o brilho nos itens do chão, mostra efeitos ao usar itens e os anéis de barulho.
     /// Não precisa colocar nada na cena.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Effects/Item Fx Runner")]
+    [AddComponentMenu("Huggable Horrors/Effects/Item Fx Runner")]
     public class ItemFxRunner : MonoBehaviour
     {
         static ItemFxRunner instance;

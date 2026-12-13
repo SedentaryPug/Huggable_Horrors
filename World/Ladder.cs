@@ -15,7 +15,7 @@ namespace HorrorFPS
     /// o eixo Y (verde) é "para cima" da superfície (funciona também em paredes inclinadas e tetos).
     /// Mantenha a escala do objeto em (1,1,1). Adicione um Collider em Trigger na frente da escada para o jogador poder mirar nela.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Ladder")]
+    [AddComponentMenu("Huggable Horrors/World/Ladder")]
     public class Ladder : Interactable
     {
         [Header("Escalada")]

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Escurece ou clareia a tela (fade para preto / do preto). Não use no início de um nível: a troca de cena já clareia sozinha.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Fade")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Fade Step")]
     public class FadeStep : CutsceneStep
     {
         [Header("Fade")]

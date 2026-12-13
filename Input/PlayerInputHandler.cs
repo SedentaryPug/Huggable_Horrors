@@ -11,15 +11,17 @@ namespace HorrorFPS
     /// </summary>
     [RequireComponent(typeof(PlayerInput))]
     [DefaultExecutionOrder(-100)]
+    [AddComponentMenu("Huggable Horrors/Input/Player Input Handler")]
     public class PlayerInputHandler : MonoBehaviour
     {
         PlayerInput playerInput;
         InputActionAsset asset;
         InputActionMap map;
         InputAction moveAction, lookAction, jumpAction, sprintAction, crouchAction;
-        InputAction interactAction, grabAction, grabDistanceAction, pauseAction;
+        InputAction interactAction, grabAction, pauseAction;
         bool initialized;
         bool crouchToggled;
+        bool sprintToggled, sprintMoved;
 
         public event Action ControlsChanged;
         public event Action<PlayerInputHandler> DeviceLost;
@@ -67,7 +69,6 @@ namespace HorrorFPS
             crouchAction = map.FindAction(InputNames.Crouch, true);
             interactAction = map.FindAction(InputNames.Interact, true);
             grabAction = map.FindAction(InputNames.Grab, true);
-            grabDistanceAction = map.FindAction(InputNames.GrabDistance, true);
             pauseAction = map.FindAction(InputNames.Pause, true);
             if (!map.enabled) map.Enable();
 
@@ -97,6 +98,18 @@ namespace HorrorFPS
             if (!EnsureInit()) return;
             if (GameplayEnabled && !ExternallyLocked && GameSettings.CrouchMode == HoldMode.Toggle && crouchAction.WasPressedThisFrame())
                 crouchToggled = !crouchToggled;
+
+            // correr em modo "alternar": aperta uma vez; para de correr quando para de andar para a frente
+            if (GameplayEnabled && !ExternallyLocked && GameSettings.SprintMode == HoldMode.Toggle)
+            {
+                if (sprintAction.WasPressedThisFrame()) sprintToggled = !sprintToggled;
+                if (moveAction.ReadValue<Vector2>().y > 0.1f) sprintMoved = true;
+                else if (sprintMoved) { sprintToggled = false; sprintMoved = false; }
+                if (!sprintToggled) sprintMoved = false;
+            }
+            else { sprintToggled = false; sprintMoved = false; }
+
+            if (grabSide != HandSide.None && !grabAction.IsPressed() && grabSideFrame != Time.frameCount) grabSide = HandSide.None;
         }
 
         void HandleControlsChanged(PlayerInput _) { ControlsChanged?.Invoke(); }
@@ -118,23 +131,113 @@ namespace HorrorFPS
         {
             get
             {
-                if (!Active) return Vector2.zero;
+                if (!Active || lookLocks.Count > 0) return Vector2.zero;
                 Vector2 raw = lookAction.ReadValue<Vector2>();
+                float pessoal = PerfilDeJogador.Sensibilidade(PlayerIndex);
                 Vector2 d = IsGamepad
-                    ? raw * (GameSettings.GamepadSensitivity * Time.unscaledDeltaTime)
-                    : raw * GameSettings.MouseSensitivity;
-                if (GameSettings.InvertY) d.y = -d.y;
+                    ? raw * (GameSettings.GamepadSensitivity * pessoal * Time.unscaledDeltaTime)
+                    : raw * (GameSettings.MouseSensitivity * pessoal);
+                if (PerfilDeJogador.InverteY(PlayerIndex)) d.y = -d.y;
                 return d;
             }
         }
 
-        public bool JumpPressed { get { return Active && jumpAction.WasPressedThisFrame(); } }
-        public bool SprintHeld { get { return Active && sprintAction.IsPressed(); } }
+        // ------------------------------------------------------------------ travas parciais (roda de itens / Switch mode)
+        readonly System.Collections.Generic.HashSet<object> lookLocks = new System.Collections.Generic.HashSet<object>();
+        readonly System.Collections.Generic.HashSet<object> jumpLocks = new System.Collections.Generic.HashSet<object>();
+        int jumpBlockedFrame = -1;
+
+        /// <summary>Trava só a câmera (o resto, andar e correr, continua). Quem trava destrava com a mesma chave.</summary>
+        public void SetLookLocked(object key, bool locked)
+        {
+            if (key == null) return;
+            if (locked) lookLocks.Add(key); else lookLocks.Remove(key);
+        }
+
+        /// <summary>Segura o botão de pular (A vira "confirmar" dentro da roda). Quem trava destrava com a mesma chave.</summary>
+        public void SetJumpBlocked(object key, bool blocked)
+        {
+            if (key == null) return;
+            if (blocked) jumpLocks.Add(key); else { jumpLocks.Remove(key); jumpBlockedFrame = Time.frameCount; }
+        }
+
+        public bool LookLocked { get { return lookLocks.Count > 0; } }
+
+        /// <summary>Hora do aperto: o botão de agachar foi apertado neste quadro (a roda fecha e o agachar acontece).</summary>
+        public bool CrouchPressed { get { return Active && crouchAction.WasPressedThisFrame(); } }
+
+        public bool JumpPressed { get { return Active && jumpLocks.Count == 0 && Time.frameCount != jumpBlockedFrame && jumpAction.WasPressedThisFrame(); } }
+        public bool SprintHeld { get { return Active && (GameSettings.SprintMode == HoldMode.Toggle ? sprintToggled : sprintAction.IsPressed()); } }
         public bool InteractPressed { get { return Active && interactAction.WasPressedThisFrame(); } }
-        public bool GrabPressed { get { return Active && grabAction.WasPressedThisFrame(); } }
-        public bool GrabHeld { get { return Active && grabAction.IsPressed(); } }
+
+        // ------------------------------------------------------------------ agarrar: só com a MÃO VAZIA, e o botão é o daquela mão
+        // Esquerdo do mouse / LT = mão esquerda; direito do mouse / RT = mão direita. A mão tem que estar vazia.
+        HandSide grabSide = HandSide.None;
+        int grabSideFrame = -1;
+        InventoryOwner grabOwner;
+
+        InventoryOwner GrabOwner
+        {
+            get
+            {
+                if (grabOwner == null) grabOwner = PlayerRef.Find<InventoryOwner>(this);
+                return grabOwner;
+            }
+        }
+
+        /// <summary>A mão está vazia (pode agarrar)? Sem inventário no jogador, toda mão conta como vazia.</summary>
+        public bool HandIsFree(HandSide side)
+        {
+            InventoryOwner o = GrabOwner;
+            return side != HandSide.None && (o == null || o.GetHandItem(side) == null);
+        }
+
+        /// <summary>Alguma mão vazia: dá para agarrar (a dica do objeto aparece).</summary>
+        public bool AnyHandFree { get { return HandIsFree(HandSide.Left) || HandIsFree(HandSide.Right); } }
+
+        /// <summary>Texto do botão de agarrar agora ("LT", "RT", "LT / RT", "Botão esquerdo"...), segundo as mãos livres.</summary>
+        public string GrabHint
+        {
+            get
+            {
+                bool l = HandIsFree(HandSide.Left), r = HandIsFree(HandSide.Right);
+                if (IsGamepad) return l && r ? "LT / RT" : (l ? "LT" : "RT");
+                return l && r ? "Botão esquerdo / direito" : (l ? "Botão esquerdo" : "Botão direito");
+            }
+        }
+
+        /// <summary>A mão que está agarrando (a do botão apertado). None = não está agarrando.</summary>
+        public HandSide GrabSide { get { return grabSide; } }
+
+        static HandSide SideOfControl(InputControl c)
+        {
+            if (c == null) return HandSide.None;
+            string path = c.path;
+            if (path.EndsWith("leftTrigger") || path.EndsWith("leftButton")) return HandSide.Left;
+            if (path.EndsWith("rightTrigger") || path.EndsWith("rightButton")) return HandSide.Right;
+            return HandSide.None;
+        }
+
+        public bool GrabPressed
+        {
+            get
+            {
+                if (!Active || !grabAction.WasPressedThisFrame()) return false;
+                HandSide side = SideOfControl(grabAction.activeControl);
+                if (side == HandSide.None) side = HandSide.Right;
+                if (!HandIsFree(side))
+                {
+                    // o botão apertado é de uma mão ocupada (o item usa o botão): tenta a outra, se ela estiver livre e o botão dela também desceu
+                    return false;
+                }
+                grabSide = side;
+                grabSideFrame = Time.frameCount;
+                return true;
+            }
+        }
+
+        public bool GrabHeld { get { return Active && grabSide != HandSide.None && grabAction.IsPressed() && HandIsFree(grabSide); } }
         public bool GrabReleased { get { return Active && grabAction.WasReleasedThisFrame(); } }
-        public float GrabDistanceInput { get { return Active ? grabDistanceAction.ReadValue<float>() : 0f; } }
 
         public bool CrouchHeld
         {
@@ -159,12 +262,14 @@ namespace HorrorFPS
 
         public bool WasPressed(string actionName)
         {
+            if (actionName == InputNames.Grab) return GrabPressed;      // agarrar só vale com a mão vazia (e guarda qual mão)
             InputAction a = GetAction(actionName);
             return a != null && GameplayEnabled && !ExternallyLocked && a.WasPressedThisFrame();
         }
 
         public bool IsHeld(string actionName)
         {
+            if (actionName == InputNames.Grab) return GrabHeld;
             InputAction a = GetAction(actionName);
             return a != null && GameplayEnabled && !ExternallyLocked && a.IsPressed();
         }

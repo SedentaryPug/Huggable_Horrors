@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Passo de cutscene: começa, termina, falha ou soma progresso em um objetivo (ex.: ao fim da cena de abertura, "Achar a saída").</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Objective")]
+    [AddComponentMenu("Huggable Horrors/Objectives/Objective Step")]
     public class ObjectiveStep : CutsceneStep
     {
         public enum Operation

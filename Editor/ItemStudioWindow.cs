@@ -15,6 +15,9 @@ namespace HorrorFPS.ItemsEditor
     /// perfeito na grade do inventário. O ângulo/zoom/luz ficam guardados no item para refazer a foto depois.
     ///
     /// Controles no modelo:  botão esquerdo = girar • botão direito/meio (ou Alt+esquerdo) = mover • roda = zoom • duplo clique = enquadrar.
+    /// Extras: Brilho e Contorno por item, "Testar foto" (prévia real, sem salvar) e "Refazer todos" na barra de cima.
+    /// Deletar item (barra de cima, tecla Delete ou botão direito na lista): apaga o ItemData e a foto do estúdio, mantém o modelo 3D.
+    /// Criar rápido: arraste modelos (prefab, FBX ou objeto da cena) para a lista → um item novo para cada, com nome, forma, ângulo e foto.
     /// </summary>
     public class ItemStudioWindow : EditorWindow
     {
@@ -60,6 +63,14 @@ namespace HorrorFPS.ItemsEditor
         bool dragAlt;
         bool shotDirty;
 
+        // prévia da foto final (renderizada de verdade, com transparência e contorno, sem salvar)
+        Texture2D testShot;
+        bool testStale;
+
+        // modelos soltos na janela esperando virar item (processados no próximo OnGUI)
+        readonly List<GameObject> pendingModels = new List<GameObject>();
+        static readonly Color BaseAmbient = new Color(0.32f, 0.32f, 0.34f, 1f);
+
         Editor itemEditor;
 
         [MenuItem(HorrorFPSMenu.Items + "Item Studio", false, HorrorFPSMenu.ItemsOrder + 0)]
@@ -104,6 +115,14 @@ namespace HorrorFPS.ItemsEditor
             DestroyModel();
             if (preview != null) { preview.Cleanup(); preview = null; }
             if (itemEditor != null) { DestroyImmediate(itemEditor); itemEditor = null; }
+            ClearTestShot();
+        }
+
+        void ClearTestShot()
+        {
+            if (testShot != null) DestroyImmediate(testShot);
+            testShot = null;
+            testStale = false;
         }
 
         void OnLostFocus() { SaveNow(); }
@@ -152,6 +171,7 @@ namespace HorrorFPS.ItemsEditor
             SaveNow();
             item = d;
             invRot = 0;
+            ClearTestShot();
             if (itemEditor != null) { DestroyImmediate(itemEditor); itemEditor = null; }
             SessionState.SetString(SelKey, d != null ? AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(d)) : "");
             GUI.FocusControl(null);
@@ -174,7 +194,19 @@ namespace HorrorFPS.ItemsEditor
             preview.camera.clearFlags = CameraClearFlags.SolidColor;
             preview.camera.nearClipPlane = 0.01f;
             preview.camera.farClipPlane = 100f;
-            preview.ambientColor = new Color(0.32f, 0.32f, 0.34f, 1f);
+            preview.ambientColor = BaseAmbient;
+        }
+
+        static float Brightness(ItemIconShot s)
+        {
+            return s.brightness > 0.01f ? s.brightness : 1f;
+        }
+
+        /// <summary>O ambiente é aplicado pelo BeginPreview, então precisa ser ajustado ANTES dele.</summary>
+        void ApplyAmbient(ItemIconShot s)
+        {
+            float b = Brightness(s);
+            preview.ambientColor = new Color(BaseAmbient.r * b, BaseAmbient.g * b, BaseAmbient.b * b, 1f);
         }
 
         void DestroyModel()
@@ -316,13 +348,13 @@ namespace HorrorFPS.ItemsEditor
             if (preview.lights != null && preview.lights.Length > 0)
             {
                 preview.lights[0].transform.rotation = rot * Quaternion.Euler(s.lightPitch, s.lightYaw, 0f);
-                preview.lights[0].intensity = 1.15f;
+                preview.lights[0].intensity = 1.15f * Brightness(s);
                 preview.lights[0].color = Color.white;
             }
             if (preview.lights != null && preview.lights.Length > 1)
             {
                 preview.lights[1].transform.rotation = rot * Quaternion.Euler(-s.lightPitch * 0.5f, -s.lightYaw, 0f);
-                preview.lights[1].intensity = 0.5f;
+                preview.lights[1].intensity = 0.5f * Brightness(s);
                 preview.lights[1].color = new Color(0.85f, 0.9f, 1f, 1f);
             }
         }
@@ -343,41 +375,27 @@ namespace HorrorFPS.ItemsEditor
             return new Vector2Int(w, h);
         }
 
-        /// <summary>Renderiza o modelo atual duas vezes (fundo preto e branco) e calcula a transparência pela diferença: bordas suaves e sem halo.</summary>
-        Texture2D Render(ItemData d, ItemIconShot s)
+        /// <summary>
+        /// Renderiza o modelo duas vezes (fundo preto e branco) e calcula a transparência pela diferença: bordas suaves e sem halo.
+        /// Usa exatamente o mesmo caminho da prévia do palco (BeginPreview → Render → EndPreview), que aplica a iluminação
+        /// própria do estúdio e funciona no URP/DX12. Renderiza em 2× e reduz para ter bordas antisserrilhadas.
+        /// Devolve null e preenche 'problem' se a foto saiu vazia ou inválida (nesse caso nada é salvo).
+        /// </summary>
+        Texture2D Render(ItemData d, ItemIconShot s, out string problem)
         {
+            problem = null;
             EnsurePreview();
             Vector2Int px = PhotoPixels(d, s);
             int W = px.x, H = px.y;
+            int ss = Mathf.Max(W, H) <= 1024 ? 2 : 1;      // supersampling
+            int SW = W * ss, SH = H * ss;
 
-            RenderTexture rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
-            RenderTexture prevActive = RenderTexture.active;
-            Camera cam = preview.camera;
-            Color32[] black, white;
-            Texture2D readTex = new Texture2D(W, H, TextureFormat.RGBA32, false);
-            try
-            {
-                SetupCamera(cam, (float)W / H, s, Color.black);
-                cam.targetTexture = rt;
-                cam.Render();
-                RenderTexture.active = rt;
-                readTex.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
-                black = readTex.GetPixels32();
+            Color32[] black = Shoot(SW, SH, s, Color.black);
+            Color32[] white = Shoot(SW, SH, s, Color.white);
+            if (ss > 1) { black = Downsample(black, SW, SH, ss); white = Downsample(white, SW, SH, ss); }
 
-                cam.backgroundColor = Color.white;
-                cam.Render();
-                RenderTexture.active = rt;
-                readTex.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
-                white = readTex.GetPixels32();
-            }
-            finally
-            {
-                cam.targetTexture = null;
-                RenderTexture.active = prevActive;
-                RenderTexture.ReleaseTemporary(rt);
-            }
-
-            Color32[] outp = new Color32[black.Length];
+            Color32[] outp = new Color32[W * H];
+            int visible = 0, opaque = 0;
             for (int i = 0; i < outp.Length; i++)
             {
                 Color32 b = black[i], w = white[i];
@@ -385,15 +403,129 @@ namespace HorrorFPS.ItemsEditor
                 float a = Mathf.Clamp01(1f - diff);
                 if (a < 0.004f) { outp[i] = new Color32(0, 0, 0, 0); continue; }
                 float inv = 1f / a;
+                byte ab = (byte)Mathf.RoundToInt(a * 255f);
                 outp[i] = new Color32(
                     (byte)Mathf.Clamp(Mathf.RoundToInt(b.r * inv), 0, 255),
                     (byte)Mathf.Clamp(Mathf.RoundToInt(b.g * inv), 0, 255),
                     (byte)Mathf.Clamp(Mathf.RoundToInt(b.b * inv), 0, 255),
-                    (byte)Mathf.RoundToInt(a * 255f));
+                    ab);
+                if (ab > 8) visible++;
+                if (ab == 255) opaque++;
             }
-            readTex.SetPixels32(outp);
-            readTex.Apply(false);
-            return readTex;
+
+            if (visible == 0)
+            {
+                problem = "O modelo não apareceu na foto (ficou tudo transparente).\nClique em \"Enquadrar\" ou diminua o Zoom e tente de novo.";
+                return null;
+            }
+            if (opaque == outp.Length)
+            {
+                problem = "A câmera do estúdio devolveu uma imagem sem transparência (o fundo não mudou entre as duas fotos).\n" +
+                          "Nada foi salvo. Se isso continuar, veja o Console e me mande o erro.";
+                return null;
+            }
+
+            ApplyOutline(outp, W, H, Mathf.Clamp(s.outline, 0, 6), s.outlineColor);
+
+            Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            tex.SetPixels32(outp);
+            tex.Apply(false);
+            return tex;
+        }
+
+        /// <summary>Uma renderização com o fundo dado, lida de volta para a CPU.</summary>
+        Color32[] Shoot(int w, int h, ItemIconShot s, Color background)
+        {
+            RenderTexture dst = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+            Texture2D read = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            RenderTexture prevActive = RenderTexture.active;
+            try
+            {
+                // mesmo caminho do palco: o BeginPreview liga a iluminação do estúdio (e não a da cena aberta)
+                float ppp = Mathf.Max(0.01f, EditorGUIUtility.pixelsPerPoint);
+                ApplyAmbient(s);
+                preview.BeginPreview(new Rect(0f, 0f, w / ppp, h / ppp), GUIStyle.none);
+                Texture src = null;
+                try
+                {
+                    SetupCamera(preview.camera, (float)w / h, s, background);
+                    preview.camera.Render();
+                }
+                finally { src = preview.EndPreview(); }
+
+                // copia para uma textura simples (sem MSAA) do tamanho exato antes de ler: ler direto de
+                // uma RenderTexture com MSAA devolve tudo preto no DX12 — era isso que deixava o ícone preto
+                Graphics.Blit(src, dst);
+                RenderTexture.active = dst;
+                read.ReadPixels(new Rect(0, 0, w, h), 0, 0, false);
+                read.Apply(false);
+                return read.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = prevActive;
+                RenderTexture.ReleaseTemporary(dst);
+                DestroyImmediate(read);
+            }
+        }
+
+        static Color32[] Downsample(Color32[] src, int sw, int sh, int f)
+        {
+            int w = sw / f, h = sh / f, n = f * f;
+            Color32[] o = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int r = 0, g = 0, b = 0, a = 0;
+                    for (int dy = 0; dy < f; dy++)
+                    {
+                        int row = (y * f + dy) * sw + x * f;
+                        for (int dx = 0; dx < f; dx++) { Color32 c = src[row + dx]; r += c.r; g += c.g; b += c.b; a += c.a; }
+                    }
+                    o[y * w + x] = new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), (byte)(a / n));
+                }
+            return o;
+        }
+
+        /// <summary>Desenha um contorno de 'radius' px por trás do item (dilatação da transparência).</summary>
+        static void ApplyOutline(Color32[] px, int w, int h, int radius, Color color)
+        {
+            if (radius <= 0 || color.a <= 0.001f) return;
+            float[] a = new float[px.Length];
+            for (int i = 0; i < px.Length; i++) a[i] = px[i].a / 255f;
+
+            List<Vector2Int> offs = new List<Vector2Int>();
+            float lim = radius * radius + radius * 0.8f;
+            for (int dy = -radius; dy <= radius; dy++)
+                for (int dx = -radius; dx <= radius; dx++)
+                    if (dx * dx + dy * dy <= lim) offs.Add(new Vector2Int(dx, dy));
+
+            float cr = color.r * 255f, cg = color.g * 255f, cb = color.b * 255f;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    float ai = a[i];
+                    if (ai >= 0.999f) continue;
+                    float m = 0f;
+                    for (int k = 0; k < offs.Count && m < 1f; k++)
+                    {
+                        int nx = x + offs[k].x, ny = y + offs[k].y;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        float v = a[ny * w + nx];
+                        if (v > m) m = v;
+                    }
+                    float ao = m * color.a * (1f - ai);
+                    if (ao <= 0.002f) continue;
+                    float aOut = ai + ao;
+                    Color32 c = px[i];
+                    px[i] = new Color32(
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((c.r * ai + cr * ao) / aOut), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((c.g * ai + cg * ao) / aOut), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((c.b * ai + cb * ao) / aOut), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt(aOut * 255f), 0, 255));
+                }
         }
 
         static string SafeFileName(string id)
@@ -422,7 +554,14 @@ namespace HorrorFPS.ItemsEditor
             Texture2D tex = null;
             try
             {
-                tex = Render(d, d.iconShot);
+                string problem;
+                tex = Render(d, d.iconShot, out problem);
+                if (tex == null)
+                {
+                    Debug.LogWarning("[ItemStudio] Foto de " + d.Id + " não foi salva: " + problem);
+                    if (!quiet) EditorUtility.DisplayDialog("Item Studio", problem, "OK");
+                    return false;
+                }
                 byte[] png = tex.EncodeToPNG();
 
                 WizardUtil.EnsureFolder(iconsFolder);
@@ -478,33 +617,39 @@ namespace HorrorFPS.ItemsEditor
             }
         }
 
-        void BatchMissing()
+        /// <summary>Fotografa em lote: só os itens sem ícone, ou todos (refaz com o enquadramento guardado em cada um).</summary>
+        void Batch(bool redoAll)
         {
             List<ItemData> todo = new List<ItemData>();
             for (int i = 0; i < all.Count; i++)
-                if (all[i] != null && all[i].icon == null && SourcePrefab(all[i]) != null) todo.Add(all[i]);
+                if (all[i] != null && SourcePrefab(all[i]) != null && (redoAll || all[i].icon == null)) todo.Add(all[i]);
             if (todo.Count == 0)
             {
-                EditorUtility.DisplayDialog("Item Studio", "Todos os itens que têm modelo 3D já têm ícone.", "OK");
+                EditorUtility.DisplayDialog("Item Studio", redoAll ? "Nenhum item tem modelo 3D para fotografar." : "Todos os itens que têm modelo 3D já têm ícone.", "OK");
                 return;
             }
-            if (!EditorUtility.DisplayDialog("Item Studio",
-                    todo.Count + " item(ns) sem ícone e com modelo 3D.\nVou fotografar cada um com o enquadramento padrão (ou o que já estiver guardado nele). Depois você pode refinar o ângulo de cada um.",
-                    "Gerar", "Cancelar")) return;
+            string msg = redoAll
+                ? todo.Count + " item(ns) com modelo 3D.\nVou refazer a foto de TODOS com o enquadramento guardado em cada um (os PNGs atuais são substituídos)."
+                : todo.Count + " item(ns) sem ícone e com modelo 3D.\nVou fotografar cada um com o enquadramento padrão (ou o que já estiver guardado nele). Depois você pode refinar o ângulo de cada um.";
+            if (!EditorUtility.DisplayDialog("Item Studio", msg, redoAll ? "Refazer todos" : "Gerar", "Cancelar")) return;
 
             int ok = 0;
+            List<string> failed = new List<string>();
             try
             {
                 for (int i = 0; i < todo.Count; i++)
                 {
                     if (EditorUtility.DisplayCancelableProgressBar("Item Studio", todo[i].DisplayNameBase, (float)i / todo.Count)) break;
-                    if (TakePhoto(todo[i], true)) ok++;
+                    if (TakePhoto(todo[i], true)) ok++; else failed.Add(todo[i].DisplayNameBase);
                 }
             }
             finally { EditorUtility.ClearProgressBar(); }
             AssetDatabase.SaveAssets();
             shotDirty = false;
+            ClearTestShot();
             Debug.Log("[ItemStudio] " + ok + " ícone(s) gerado(s) em " + iconsFolder);
+            if (failed.Count > 0)
+                EditorUtility.DisplayDialog("Item Studio", ok + " ícone(s) gerado(s).\nNão deu para: " + string.Join(", ", failed) + "\n(o motivo de cada um está no Console).", "OK");
             Repaint();
         }
 
@@ -526,9 +671,501 @@ namespace HorrorFPS.ItemsEditor
             EditorGUIUtility.PingObject(d);
         }
 
+        // ---------------------------------------------------------------- criar item a partir de um modelo (arrastar e soltar)
+        /// <summary>Pega os modelos que estão sendo arrastados (prefabs, FBX ou objetos da cena), sem repetir.</summary>
+        static List<GameObject> DraggedModels()
+        {
+            List<GameObject> list = new List<GameObject>();
+            UnityEngine.Object[] refs = DragAndDrop.objectReferences;
+            for (int i = 0; i < refs.Length; i++)
+            {
+                GameObject go = refs[i] as GameObject;
+                if (go != null && !list.Contains(go)) list.Add(go);
+            }
+            return list;
+        }
+
+        /// <summary>Área que aceita modelos soltos e cria um item novo para cada um. Desenha o destaque enquanto arrasta.</summary>
+        void HandleCreateDrop(Rect area, string hint)
+        {
+            Event e = Event.current;
+            if ((e.type == EventType.DragUpdated || e.type == EventType.DragPerform) && area.Contains(e.mousePosition) && HasPrefabDrag())
+            {
+                DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+                if (e.type == EventType.DragPerform)
+                {
+                    DragAndDrop.AcceptDrag();
+                    QueueNewItems(DraggedModels());
+                }
+                e.Use();
+                Repaint();
+            }
+            if (e.type == EventType.Repaint && DragAndDrop.objectReferences.Length > 0 && area.Contains(e.mousePosition) && HasPrefabDrag())
+            {
+                EditorGUI.DrawRect(area, new Color(0.25f, 0.6f, 0.3f, 0.22f));
+                GUI.Label(area, hint, CenteredBold());
+            }
+        }
+
+        static GUIStyle centeredBold;
+        static GUIStyle CenteredBold()
+        {
+            if (centeredBold == null) centeredBold = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            return centeredBold;
+        }
+
+        void QueueNewItems(List<GameObject> models)
+        {
+            if (models == null || models.Count == 0) return;
+            if (models.Count > 12 && !EditorUtility.DisplayDialog("Item Studio", "Criar " + models.Count + " itens novos, um para cada modelo?", "Criar", "Cancelar")) return;
+            for (int i = 0; i < models.Count; i++) if (!pendingModels.Contains(models[i])) pendingModels.Add(models[i]);
+            Repaint();
+        }
+
+        /// <summary>Roda no começo do próximo OnGUI: cria cada item, escolhe forma e ângulo e tira a foto.</summary>
+        void ProcessPendingModels()
+        {
+            List<GameObject> models = new List<GameObject>(pendingModels);
+            pendingModels.Clear();
+            ItemData last = null;
+            int made = 0, photos = 0;
+            List<string> noPhoto = new List<string>();
+            try
+            {
+                for (int i = 0; i < models.Count; i++)
+                {
+                    string label = models[i] != null ? models[i].name : "?";
+                    if (EditorUtility.DisplayCancelableProgressBar("Item Studio", "Criando item: " + label, (float)i / models.Count)) break;
+                    GameObject model = ResolveModelAsset(models[i]);
+                    if (model == null) continue;
+                    ItemData d = CreateItemFromModel(model);
+                    if (d == null) continue;
+                    made++;
+                    last = d;
+                    if (TakePhoto(d, true)) photos++; else noPhoto.Add(d.DisplayNameBase);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[ItemStudio] Falha ao criar item a partir do modelo: " + ex);
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+
+            AssetDatabase.SaveAssets();
+            shotDirty = false;
+            RefreshList();
+            if (last != null)
+            {
+                Select(last);
+                tab = 0;
+                SessionState.SetInt(TabKey, tab);
+                EditorGUIUtility.PingObject(last);
+            }
+            if (made == 1 && last != null)
+                ShowNotification(new GUIContent("\"" + last.DisplayNameBase + "\" criado" + (photos == 1 ? " com foto" : "")));
+            else if (made > 1)
+                ShowNotification(new GUIContent(made + " itens criados (" + photos + " com foto)"));
+            if (noPhoto.Count > 0)
+                Debug.LogWarning("[ItemStudio] Itens criados sem foto (veja o motivo acima): " + string.Join(", ", noPhoto));
+            Repaint();
+        }
+
+        /// <summary>Asset usável como modelo: prefab/FBX como está; objeto da cena vira prefab em Generated/ItemModels.</summary>
+        GameObject ResolveModelAsset(GameObject go)
+        {
+            if (go == null) return null;
+            if (EditorUtility.IsPersistent(go)) return go.transform.root.gameObject;
+
+            // objeto da cena: se for um prefab sem mudanças, usa o prefab original
+            if (PrefabUtility.IsAnyPrefabInstanceRoot(go) && !PrefabUtility.HasPrefabInstanceAnyOverrides(go, false))
+            {
+                GameObject src = PrefabUtility.GetCorrespondingObjectFromSource(go);
+                if (src != null) return src;
+            }
+            string folder = WizardUtil.ModelsFolder;
+            WizardUtil.EnsureFolder(folder);
+            string path = AssetDatabase.GenerateUniqueAssetPath(folder + "/" + SafeFileName(go.name) + ".prefab");
+            bool ok;
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(go, path, out ok);
+            if (!ok || saved == null)
+            {
+                Debug.LogWarning("[ItemStudio] Não consegui salvar \"" + go.name + "\" como prefab em " + path);
+                return null;
+            }
+            Debug.Log("[ItemStudio] \"" + go.name + "\" (da cena) salvo como prefab em " + path, saved);
+            return saved;
+        }
+
+        static readonly string[] NamePrefixes = { "inspect_", "prefab_", "pf_", "sm_", "prop_", "item_", "mdl_", "mesh_", "m_" };
+
+        /// <summary>"Inspect_PeDeCabra" → "Pe de cabra", "flashlight_01" → "Flashlight".</summary>
+        static string NiceName(string raw)
+        {
+            string s = (raw ?? "").Trim();
+            string low = s.ToLowerInvariant();
+            for (int i = 0; i < NamePrefixes.Length; i++)
+                if (low.StartsWith(NamePrefixes[i], StringComparison.Ordinal) && s.Length > NamePrefixes[i].Length) { s = s.Substring(NamePrefixes[i].Length); break; }
+
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == '_' || c == '-' || c == '.') { sb.Append(' '); continue; }
+                if (i > 0 && char.IsUpper(c) && char.IsLower(s[i - 1])) sb.Append(' ');
+                sb.Append(c);
+            }
+            string[] words = sb.ToString().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            List<string> keep = new List<string>();
+            for (int i = 0; i < words.Length; i++)
+            {
+                bool number = true;
+                for (int k = 0; k < words[i].Length; k++) if (!char.IsDigit(words[i][k])) { number = false; break; }
+                if (number && keep.Count > 0) continue;            // tira "_01", "_002" do fim
+                keep.Add(keep.Count == 0 ? words[i] : words[i].ToLowerInvariant());
+            }
+            string r = string.Join(" ", keep.ToArray());
+            if (r.Length == 0) return "Novo item";
+            return char.ToUpperInvariant(r[0]) + (r.Length > 1 ? r.Substring(1).ToLowerInvariant() : "");
+        }
+
+        /// <summary>"Pé de cabra" → "pe_de_cabra".</summary>
+        static string MakeId(string nice)
+        {
+            string n = nice.Normalize(System.Text.NormalizationForm.FormD);
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            for (int i = 0; i < n.Length; i++)
+            {
+                char c = n[i];
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                c = char.ToLowerInvariant(c);
+                if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) sb.Append(c);
+                else if (sb.Length > 0 && sb[sb.Length - 1] != '_') sb.Append('_');
+            }
+            string id = sb.ToString().Trim('_');
+            return id.Length > 0 ? id : "item";
+        }
+
+        string UniqueId(string id)
+        {
+            HashSet<string> ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < all.Count; i++) if (all[i] != null) ids.Add(all[i].Id);
+            string r = id;
+            for (int n = 2; ids.Contains(r); n++) r = id + "_" + n;
+            return r;
+        }
+
+        ItemData CreateItemFromModel(GameObject model)
+        {
+            string nice = NiceName(model.name);
+            string id = UniqueId(MakeId(nice));
+            WizardUtil.EnsureFolder(WizardUtil.ItemsFolder);
+            string path = AssetDatabase.GenerateUniqueAssetPath(WizardUtil.ItemsFolder + "/" + id + ".asset");
+
+            ItemData d = CreateInstance<ItemData>();
+            d.name = Path.GetFileNameWithoutExtension(path);
+            d.id = id;
+            d.displayName = new ItemTextSet { text = nice };
+            d.inspectPrefab = model;
+            d.worldPrefab = model;            // o jogo põe colisor e Rigidbody sozinho se faltar
+            d.iconShot = new ItemIconShot();
+
+            LoadModel(model);
+            if (instance == null) { DestroyImmediate(d); return null; }
+            Vector2Int cells = GuessCells();
+            d.shape = ItemShape.Rect(cells.x, cells.y);
+            AutoAngle(d.iconShot, (float)cells.x / cells.y);
+
+            AssetDatabase.CreateAsset(d, path);
+            all.Add(d);                        // para o próximo UniqueId do mesmo lote enxergar este
+            Debug.Log("[ItemStudio] Item \"" + nice + "\" (" + id + ") criado com o modelo " + model.name + ", forma " + cells.x + "×" + cells.y + ".", d);
+            return d;
+        }
+
+        /// <summary>Tamanho na grade pelo tamanho real do modelo (1 célula ≈ 12 cm). Com escala estranha, usa só a proporção.</summary>
+        Vector2Int GuessCells()
+        {
+            if (points.Count < 2) return new Vector2Int(1, 1);
+            Vector3 mn = points[0], mx = points[0];
+            for (int i = 1; i < points.Count; i++) { mn = Vector3.Min(mn, points[i]); mx = Vector3.Max(mx, points[i]); }
+            Vector3 sz = mx - mn;
+            float[] dims = { sz.x, sz.y, sz.z };
+            Array.Sort(dims);
+            float a = dims[2], b = dims[1];
+            if (a <= 1e-5f) return new Vector2Int(1, 1);
+
+            const float cell = 0.12f;
+            int w, h;
+            if (a >= 0.02f && a <= 3f)
+            {
+                w = Mathf.Clamp(Mathf.RoundToInt(a / cell), 1, 6);
+                h = Mathf.Clamp(Mathf.RoundToInt(b / cell), 1, 4);
+            }
+            else
+            {
+                float r = a / Mathf.Max(b, 1e-5f);
+                w = Mathf.Clamp(Mathf.RoundToInt(r), 1, 4);
+                h = 1;
+            }
+            if (h > w) { int t = w; w = h; h = t; }
+            return new Vector2Int(w, h);
+        }
+
+        /// <summary>Testa alguns ângulos e fica com o que mais preenche a moldura (prefere 3/4 e o modelo em pé).</summary>
+        void AutoAngle(ItemIconShot s, float aspect)
+        {
+            float[] yaws = { -35f, 55f, 145f, -125f, 0f, 90f };
+            float[] rolls = { 0f, 90f };
+            float best = -1f, by = -35f, bp = 22f, br = 0f;
+            for (int yi = 0; yi < yaws.Length; yi++)
+                for (int ri = 0; ri < rolls.Length; ri++)
+                {
+                    float pitch = yi < 4 ? 22f : 12f;
+                    Quaternion inv = Quaternion.Inverse(Quaternion.Euler(pitch, yaws[yi] + 180f, rolls[ri]));
+                    float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+                    for (int i = 0; i < points.Count; i++)
+                    {
+                        Vector3 p = inv * (points[i] - center);
+                        if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+                        if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+                    }
+                    float w = Mathf.Max(1e-5f, maxX - minX), h = Mathf.Max(1e-5f, maxY - minY);
+                    float fill = Mathf.Min(aspect / w, 1f / h);
+                    if (yi >= 4) fill *= 0.93f;          // vistas retas ficam menos bonitas
+                    if (ri == 1) fill *= 0.9f;           // deitar o modelo só se ajudar bastante
+                    if (fill > best) { best = fill; by = yaws[yi]; bp = pitch; br = rolls[ri]; }
+                }
+            s.yaw = by; s.pitch = bp; s.roll = br;
+            s.zoom = 1f; s.pan = Vector2.zero;
+        }
+
+        // ---------------------------------------------------------------- duplicar / deletar item
+        /// <summary>Cria uma cópia do item com id novo. Mantém modelo e enquadramento; o ícone fica vazio para a cópia ter a própria foto.</summary>
+        void DuplicateItem(ItemData d)
+        {
+            if (d == null) return;
+            string path = AssetDatabase.GetAssetPath(d);
+            if (string.IsNullOrEmpty(path)) return;
+            string newPath = AssetDatabase.GenerateUniqueAssetPath(path);
+            if (!AssetDatabase.CopyAsset(path, newPath))
+            {
+                EditorUtility.DisplayDialog("Item Studio", "Não consegui duplicar " + path + ".", "OK");
+                return;
+            }
+            ItemData c = AssetDatabase.LoadAssetAtPath<ItemData>(newPath);
+            if (c == null) return;
+
+            HashSet<string> ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < all.Count; i++) if (all[i] != null) ids.Add(all[i].Id);
+            string baseId = d.Id + "_copia", newId = baseId;
+            for (int n = 2; ids.Contains(newId); n++) newId = baseId + n;
+
+            c.id = newId;
+            c.icon = null;
+            if (c.displayName != null) c.displayName.text = d.DisplayNameBase + " (cópia)";
+            EditorUtility.SetDirty(c);
+            AssetDatabase.SaveAssets();
+            RefreshList();
+            Select(c);
+            ShowNotification(new GUIContent("Cópia criada: " + newId));
+        }
+
+        bool IsStudioIcon(string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath)) return false;
+            string p = assetPath.Replace('\\', '/');
+            string folder = (iconsFolder ?? "").Replace('\\', '/').TrimEnd('/');
+            return (folder.Length > 0 && p.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase))
+                   || p.IndexOf("/Generated/ItemIcons/", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        bool IconUsedByOthers(ItemData d, string iconPath)
+        {
+            for (int i = 0; i < all.Count; i++)
+            {
+                ItemData o = all[i];
+                if (o == null || o == d || o.icon == null) continue;
+                if (AssetDatabase.GetAssetPath(o.icon) == iconPath) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Procura no projeto (arquivos de texto do Unity e scripts) quem usa o item: pela referência (GUID) ou pelo id escrito.
+        /// Devolve false se você cancelou a busca.
+        /// </summary>
+        static bool FindReferences(string guid, string id, string selfPath, List<string> hits)
+        {
+            string data = Application.dataPath.Replace('\\', '/');
+            string[] files;
+            try { files = Directory.GetFiles(Application.dataPath, "*", SearchOption.AllDirectories); }
+            catch (Exception) { return true; }
+
+            string quotedId = "\"" + id + "\"";
+            try
+            {
+                for (int i = 0; i < files.Length; i++)
+                {
+                    string f = files[i];
+                    string ext = Path.GetExtension(f).ToLowerInvariant();
+                    bool yaml = ext == ".asset" || ext == ".prefab" || ext == ".unity" || ext == ".controller";
+                    bool code = ext == ".cs";
+                    if (!yaml && !code) continue;
+                    if (i % 40 == 0 && EditorUtility.DisplayCancelableProgressBar("Item Studio", "Procurando onde \"" + id + "\" é usado…", (float)i / files.Length))
+                        return false;
+
+                    string rel = "Assets" + f.Replace('\\', '/').Substring(data.Length);
+                    if (rel == selfPath) continue;
+                    FileInfo fi = new FileInfo(f);
+                    if (fi.Length > 64L * 1024 * 1024) continue;
+
+                    string text;
+                    try { text = File.ReadAllText(f); } catch (Exception) { continue; }
+
+                    if (yaml && text.IndexOf(guid, StringComparison.Ordinal) >= 0) hits.Add(rel);
+                    else if (yaml && HasYamlValue(text, id)) hits.Add(rel + "   (pelo id \"" + id + "\")");
+                    else if (code && text.IndexOf(quotedId, StringComparison.Ordinal) >= 0) hits.Add(rel + "   (script, pelo id \"" + id + "\")");
+                }
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+            return true;
+        }
+
+        /// <summary>true se algum campo do YAML tem exatamente esse valor (ex.: "key: chave_x" ou "ammoItemId: 'municao'").</summary>
+        static bool HasYamlValue(string text, string value)
+        {
+            if (string.IsNullOrEmpty(value)) return false;
+            int at = 0;
+            while ((at = text.IndexOf(value, at, StringComparison.Ordinal)) >= 0)
+            {
+                int s = at, e = at + value.Length;
+                at = e;
+                char q = '\0';
+                if (s > 0 && (text[s - 1] == '\'' || text[s - 1] == '"')) { q = text[s - 1]; s--; }
+                if (s < 2 || text[s - 1] != ' ' || text[s - 2] != ':') continue;
+                if (q != '\0') { if (e >= text.Length || text[e] != q) continue; e++; }
+                if (e < text.Length && text[e] != '\n' && text[e] != '\r') continue;
+                int ls = text.LastIndexOf('\n', s) + 1;
+                string key = text.Substring(ls, s - ls).Trim();
+                if (key == "m_Name:" || key == "- m_Name:") continue;   // nome de objeto/asset, não referência
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Apaga o item: o asset do ItemData e a foto que o estúdio gerou para ele (se nenhum outro item usar).
+        /// O modelo 3D (Inspect/World Prefab) e imagens suas ficam no projeto. Tudo vai para a Lixeira, dá para recuperar.
+        /// </summary>
+        void DeleteItem(ItemData d)
+        {
+            if (d == null) return;
+            string itemPath = AssetDatabase.GetAssetPath(d);
+            if (string.IsNullOrEmpty(itemPath)) return;
+            string guid = AssetDatabase.AssetPathToGUID(itemPath);
+            string id = d.Id, nm = d.DisplayNameBase;
+
+            string iconPath = d.icon != null ? AssetDatabase.GetAssetPath(d.icon) : null;
+            bool deleteIcon = !string.IsNullOrEmpty(iconPath) && IsStudioIcon(iconPath) && !IconUsedByOthers(d, iconPath);
+
+            List<string> keep = new List<string>();
+            if (d.inspectPrefab != null) keep.Add(d.inspectPrefab.name);
+            if (d.worldPrefab != null && d.worldPrefab != d.inspectPrefab) keep.Add(d.worldPrefab.name);
+            if (d.equip != null && d.equip.heldPrefab != null && d.equip.heldPrefab != d.inspectPrefab && d.equip.heldPrefab != d.worldPrefab) keep.Add(d.equip.heldPrefab.name);
+            if (d.equip != null && d.equip.throwPrefab != null && !keep.Contains(d.equip.throwPrefab.name)) keep.Add(d.equip.throwPrefab.name);
+            if (!string.IsNullOrEmpty(iconPath) && !deleteIcon) keep.Add(Path.GetFileName(iconPath) + (IconUsedByOthers(d, iconPath) ? " (outro item usa)" : " (imagem sua)"));
+
+            List<string> refs = new List<string>();
+            bool searched = FindReferences(guid, id, itemPath, refs);
+
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.Append("Deletar o item \"").Append(nm).Append("\" (id: ").Append(id).Append(")?\n\n");
+            sb.Append("Vai para a Lixeira (dá para recuperar):\n");
+            sb.Append("• ").Append(itemPath).Append("\n");
+            if (deleteIcon) sb.Append("• ").Append(iconPath).Append("  (foto do estúdio)\n");
+            sb.Append("\nFica no projeto:\n");
+            if (keep.Count == 0) sb.Append("• (o item não tem modelo 3D)\n");
+            for (int i = 0; i < keep.Count; i++) sb.Append("• ").Append(keep[i]).Append("\n");
+
+            if (!searched) sb.Append("\n⚠ A busca de uso foi cancelada: não sei onde mais o item aparece.\n");
+            else if (refs.Count > 0)
+            {
+                sb.Append("\n⚠ Usado em ").Append(refs.Count).Append(" lugar(es) — esses campos ficam vazios (Missing) e o id some do jogo:\n");
+                int show = Mathf.Min(8, refs.Count);
+                for (int i = 0; i < show; i++) sb.Append("• ").Append(refs[i]).Append("\n");
+                if (refs.Count > show) sb.Append("• … e mais ").Append(refs.Count - show).Append(" (lista completa no Console)\n");
+            }
+            else sb.Append("\nNenhum outro arquivo do projeto usa este item.\n");
+            sb.Append("\nSaves antigos que tinham este item vão perdê-lo.");
+
+            for (int i = 0; i < refs.Count; i++)
+            {
+                string p = refs[i];
+                int cut = p.IndexOf("   (", StringComparison.Ordinal);
+                UnityEngine.Object ctx = AssetDatabase.LoadMainAssetAtPath(cut > 0 ? p.Substring(0, cut) : p);
+                Debug.Log("[ItemStudio] \"" + id + "\" é usado em: " + p, ctx);
+            }
+
+            if (!EditorUtility.DisplayDialog("Item Studio — deletar item", sb.ToString(), "Deletar", "Cancelar")) return;
+
+            // escolhe o próximo da lista antes de apagar
+            int idx = all.IndexOf(d);
+            ItemData next = null;
+            for (int i = idx + 1; i < all.Count && next == null; i++) if (all[i] != null && all[i] != d) next = all[i];
+            for (int i = idx - 1; i >= 0 && next == null; i--) if (all[i] != null && all[i] != d) next = all[i];
+
+            if (item == d)
+            {
+                if (itemEditor != null) { DestroyImmediate(itemEditor); itemEditor = null; }
+                ClearTestShot();
+                DestroyModel();
+                item = null;
+            }
+            shotDirty = false;
+
+            bool okItem = AssetDatabase.MoveAssetToTrash(itemPath);
+            bool okIcon = !deleteIcon || AssetDatabase.MoveAssetToTrash(iconPath);
+            AssetDatabase.Refresh();
+
+            RefreshList();
+            if (next != null && all.Contains(next)) Select(next);
+            else { item = all.Count > 0 ? all[0] : null; SessionState.SetString(SelKey, item != null ? AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(item)) : ""); }
+
+            if (!okItem || !okIcon)
+                EditorUtility.DisplayDialog("Item Studio", "Não consegui mandar para a Lixeira:\n" + (!okItem ? itemPath + "\n" : "") + (!okIcon ? iconPath : "") + "\nO arquivo pode estar aberto em outro programa.", "OK");
+            else
+                ShowNotification(new GUIContent("\"" + nm + "\" deletado (modelo mantido)"));
+            Debug.Log("[ItemStudio] Item \"" + id + "\" deletado" + (deleteIcon ? " junto com o ícone " + iconPath : "") + ". Modelo mantido.");
+            Repaint();
+        }
+
+        void ShowItemMenu(ItemData d)
+        {
+            GenericMenu m = new GenericMenu();
+            m.AddItem(new GUIContent("Mostrar no Project"), false, () => EditorGUIUtility.PingObject(d));
+            m.AddItem(new GUIContent("Duplicar item"), false, () => DuplicateItem(d));
+            m.AddSeparator("");
+            m.AddItem(new GUIContent("Deletar item… (mantém o modelo)"), false, () => DeleteItem(d));
+            m.ShowAsContext();
+        }
+
         // ---------------------------------------------------------------- interface
         void OnGUI()
         {
+            if (pendingModels.Count > 0 && Event.current.type == EventType.Layout)
+            {
+                ProcessPendingModels();
+                GUIUtility.ExitGUI();
+            }
+
+            Event ke = Event.current;
+            if (ke.type == EventType.KeyDown && item != null && !EditorGUIUtility.editingTextField
+                && (ke.keyCode == KeyCode.Delete || (ke.command && ke.keyCode == KeyCode.Backspace)))
+            {
+                ke.Use();
+                DeleteItem(item);
+                GUIUtility.ExitGUI();
+            }
+
             DrawToolbar();
 
             Rect left = new Rect(0f, TopH, LeftW, position.height - TopH);
@@ -541,7 +1178,8 @@ namespace HorrorFPS.ItemsEditor
             DrawList(left);
             if (item == null)
             {
-                GUI.Label(middle, "Escolha ou crie um item na lista.", EditorStyles.centeredGreyMiniLabel);
+                GUI.Label(middle, "Escolha ou crie um item na lista.\nOu arraste um modelo 3D para cá: vira um item novo, já com foto.", EditorStyles.centeredGreyMiniLabel);
+                HandleCreateDrop(middle, "Solte para criar item(ns) com este modelo");
                 return;
             }
             if (item.iconShot == null) item.iconShot = new ItemIconShot();
@@ -557,9 +1195,25 @@ namespace HorrorFPS.ItemsEditor
                 GUILayout.Label("Item Studio", EditorStyles.boldLabel);
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button(new GUIContent("Gerar ícones que faltam", "Fotografa todos os itens com modelo 3D e sem ícone."), EditorStyles.toolbarButton, GUILayout.Width(160)))
-                    BatchMissing();
+                {
+                    Batch(false);
+                    GUIUtility.ExitGUI();
+                }
+                if (GUILayout.Button(new GUIContent("Refazer todos", "Refaz a foto de todos os itens com modelo 3D, usando o enquadramento guardado em cada um."), EditorStyles.toolbarButton, GUILayout.Width(100)))
+                {
+                    Batch(true);
+                    GUIUtility.ExitGUI();
+                }
                 if (GUILayout.Button("＋ Novo item", EditorStyles.toolbarButton, GUILayout.Width(90)))
                     NewItem();
+                using (new EditorGUI.DisabledScope(item == null))
+                {
+                    if (GUILayout.Button(new GUIContent("🗑 Deletar item", "Apaga o item selecionado e a foto dele. O modelo 3D fica. (tecla Delete; ou botão direito na lista)"), EditorStyles.toolbarButton, GUILayout.Width(100)))
+                    {
+                        DeleteItem(item);
+                        GUIUtility.ExitGUI();
+                    }
+                }
             }
         }
 
@@ -593,17 +1247,20 @@ namespace HorrorFPS.ItemsEditor
 
                 GUI.Label(new Rect(r.x + 40f, r.y + 3f, r.width - 44f, 18f), nm, sel ? EditorStyles.whiteLabel : EditorStyles.label);
                 string sub = d.icon == null ? (SourcePrefab(d) != null ? "sem ícone — pronto p/ foto" : "sem ícone e sem modelo") : d.Id;
+                if (d.equip != null && d.equip.kind != EquipKind.None) sub += "  ·  " + ItemScriptCatalog.Of(d.equip.kind).label;
                 GUI.Label(new Rect(r.x + 40f, r.y + 19f, r.width - 44f, 16f), sub, EditorStyles.miniLabel);
 
                 if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition))
                 {
                     Select(d);
+                    if (Event.current.button == 1) ShowItemMenu(d);
                     Event.current.Use();
                 }
             }
-            if (shown == 0) EditorGUILayout.HelpBox(all.Count == 0 ? "Nenhum item no projeto. Use \"＋ Novo item\" ou Tools > Horror FPS > Demo > Create Sample Items." : "Nada encontrado.", MessageType.None);
+            if (shown == 0) EditorGUILayout.HelpBox(all.Count == 0 ? "Nenhum item no projeto. Use \"＋ Novo item\" ou arraste um modelo 3D para esta lista." : "Nada encontrado.", MessageType.None);
             EditorGUILayout.EndScrollView();
             GUILayout.EndArea();
+            HandleCreateDrop(area, "Solte para criar\num item novo\npara cada modelo");
         }
 
         static void DrawSprite(Rect r, Sprite s)
@@ -636,11 +1293,12 @@ namespace HorrorFPS.ItemsEditor
 
             if (prefab == null || instance == null)
             {
-                GUI.Label(stage, "Este item não tem modelo 3D.\nArraste um prefab para cá (vira o Inspect Prefab/World Prefab do item).", EditorStyles.centeredGreyMiniLabel);
+                GUI.Label(stage, "Este item não tem modelo 3D.\nArraste um modelo para cá: vira o modelo deste item ou um item novo.", EditorStyles.centeredGreyMiniLabel);
             }
             else if (Event.current.type == EventType.Repaint)
             {
                 EnsurePreview();
+                ApplyAmbient(s);
                 preview.BeginPreview(frame, GUIStyle.none);
                 SetupCamera(preview.camera, frame.width / Mathf.Max(1f, frame.height), s, BgColors[bg]);
                 preview.camera.Render();
@@ -749,7 +1407,9 @@ namespace HorrorFPS.ItemsEditor
                         if (e.type == EventType.DragPerform)
                         {
                             DragAndDrop.AcceptDrag();
-                            AssignDraggedPrefab();
+                            List<GameObject> models = DraggedModels();
+                            if (models.Count > 1) QueueNewItems(models);
+                            else if (models.Count == 1) ShowStageDropMenu(models[0]);
                         }
                         e.Use();
                     }
@@ -771,21 +1431,28 @@ namespace HorrorFPS.ItemsEditor
             return false;
         }
 
-        void AssignDraggedPrefab()
+        /// <summary>Um modelo solto no palco: criar item novo ou trocar o modelo do item aberto.</summary>
+        void ShowStageDropMenu(GameObject go)
         {
-            UnityEngine.Object[] refs = DragAndDrop.objectReferences;
-            for (int i = 0; i < refs.Length; i++)
-            {
-                GameObject go = refs[i] as GameObject;
-                if (go == null) continue;
-                Undo.RecordObject(item, "Item model");
-                if (item.iconShot.modelSource == 1) item.worldPrefab = go; else item.inspectPrefab = go;
-                EditorUtility.SetDirty(item);
-                shotDirty = true;
-                DestroyModel();
-                Repaint();
-                return;
-            }
+            GenericMenu m = new GenericMenu();
+            m.AddItem(new GUIContent("Criar item novo com \"" + go.name + "\" (já tira a foto)"), false, () => QueueNewItems(new List<GameObject> { go }));
+            if (item != null)
+                m.AddItem(new GUIContent("Usar como modelo de \"" + item.DisplayNameBase + "\""), false, () => AssignModel(go));
+            m.ShowAsContext();
+        }
+
+        void AssignModel(GameObject go)
+        {
+            if (item == null || go == null) return;
+            GameObject model = ResolveModelAsset(go);
+            if (model == null) return;
+            Undo.RecordObject(item, "Item model");
+            if (item.iconShot.modelSource == 1) item.worldPrefab = model; else item.inspectPrefab = model;
+            EditorUtility.SetDirty(item);
+            shotDirty = true;
+            DestroyModel();
+            ClearTestShot();
+            Repaint();
         }
 
         void MarkShot()
@@ -793,6 +1460,7 @@ namespace HorrorFPS.ItemsEditor
             if (item == null) return;
             EditorUtility.SetDirty(item);
             shotDirty = true;
+            if (testShot != null) testStale = true;
         }
 
         // ---------------------------------------------------------------- barra de baixo do palco
@@ -825,6 +1493,7 @@ namespace HorrorFPS.ItemsEditor
                         {
                             AssetDatabase.SaveAssets();
                             shotDirty = false;
+                            ClearTestShot();
                             ShowNotification(new GUIContent("Ícone de \"" + item.DisplayNameBase + "\" atualizado"));
                         }
                         GUIUtility.ExitGUI();
@@ -859,6 +1528,7 @@ namespace HorrorFPS.ItemsEditor
         void DrawItemTab()
         {
             EditorGUILayout.Space(4);
+            DrawScriptBar();
             if (itemEditor == null || itemEditor.target != item) itemEditor = Editor.CreateEditor(item);
             if (itemEditor != null)
             {
@@ -866,6 +1536,39 @@ namespace HorrorFPS.ItemsEditor
                 itemEditor.OnInspectorGUI();
                 if (EditorGUI.EndChangeCheck()) { shotDirty = true; }
             }
+        }
+
+        /// <summary>
+        /// "Script do item": a lista de comportamentos que o item pode ter equipado (Nenhum, Lanterna, Arma branca, Arma de fogo, Arremessável,
+        /// Jato). Escolher um muda o Tipo do item e o Inspector abaixo passa a mostrar só as opções daquele script.
+        /// </summary>
+        void DrawScriptBar()
+        {
+            if (item == null) return;
+            if (item.equip == null) { item.equip = new ItemEquip(); EditorUtility.SetDirty(item); }
+            ItemScriptInfo[] list = ItemScriptCatalog.All;
+            int cur = ItemScriptCatalog.IndexOf(item.equip.kind);
+
+            EditorGUILayout.LabelField("Script do item", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            int sel = GUILayout.SelectionGrid(cur, ItemScriptCatalog.Labels, 2, GUILayout.Height(24f * ((list.Length + 1) / 2)));
+            if (EditorGUI.EndChangeCheck() && sel != cur)
+            {
+                Undo.RecordObject(item, "Script do item");
+                item.equip.kind = list[sel].kind;
+                if (list[sel].kind != EquipKind.None && string.IsNullOrEmpty(item.equipSlot)) item.equipSlot = "mao";     // sem slot o item não equipa
+                EditorUtility.SetDirty(item);
+                itemEditor = null;                      // o Inspector reconstrói com as opções do script novo
+                GUI.FocusControl(null);
+                shotDirty = true;
+                Repaint();
+                GUIUtility.ExitGUI();
+            }
+
+            ItemScriptInfo info = list[cur];
+            EditorGUILayout.HelpBox(info.summary + "\nExecutado por: " + info.runner + ".", MessageType.None);
+            EditorGUILayout.LabelField("Um item tem um script principal; outros jeitos de usar o mesmo item (ex.: espingarda + coronhada) entram em \"Estilos de uso\".", EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.Space(2);
         }
 
         void DrawPhotoTab()
@@ -912,6 +1615,8 @@ namespace HorrorFPS.ItemsEditor
             EditorGUILayout.LabelField("Luz e fundo", EditorStyles.miniBoldLabel);
             s.lightYaw = EditorGUILayout.Slider("Luz: lado", s.lightYaw, -180f, 180f);
             s.lightPitch = EditorGUILayout.Slider("Luz: altura", s.lightPitch, -80f, 80f);
+            if (s.brightness <= 0.01f) s.brightness = 1f;
+            s.brightness = EditorGUILayout.Slider(new GUIContent("Brilho", "Força das luzes e do ambiente da foto. Itens escuros ficam mais legíveis no inventário com 1.2–1.6."), s.brightness, 0.2f, 3f);
             int nbg = EditorGUILayout.Popup(new GUIContent("Fundo da prévia", "Só para visualizar; a foto sempre sai transparente."), bg, BgNames);
             if (nbg != bg) { bg = nbg; EditorPrefs.SetInt(BgKey, bg); }
             showGrid = EditorGUILayout.Toggle(new GUIContent("Mostrar células", "Grade das células e partes vazias da forma sobre a moldura."), showGrid);
@@ -924,6 +1629,9 @@ namespace HorrorFPS.ItemsEditor
             s.pixelsPerCell = PixelOptions[nidx];
             Vector2Int px = PhotoPixels(item, s);
             EditorGUILayout.LabelField("Imagem final", px.x + " × " + px.y + " px (PNG transparente)");
+            s.outline = EditorGUILayout.IntSlider(new GUIContent("Contorno (px)", "Borda em volta do item no PNG. Ajuda a ler o ícone no fundo escuro do inventário. 0 = sem contorno. Se cortar nas bordas, aumente a Margem."), s.outline, 0, 6);
+            if (s.outline > 0)
+                s.outlineColor = EditorGUILayout.ColorField(new GUIContent("Cor do contorno"), s.outlineColor, true, true, false);
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -949,6 +1657,36 @@ namespace HorrorFPS.ItemsEditor
             }
 
             // ícone atual + como fica no inventário
+            // prévia real da foto (com transparência e contorno), sem salvar nada
+            EditorGUILayout.Space(8);
+            EditorGUILayout.LabelField("Prévia da foto", EditorStyles.miniBoldLabel);
+            using (new EditorGUI.DisabledScope(SourcePrefab(item) == null))
+            {
+                if (GUILayout.Button(new GUIContent(testShot == null ? "👁  Testar foto (não salva)" : "👁  Testar de novo",
+                        "Renderiza a foto final do jeito que vai ser salva (fundo transparente, contorno), sem mexer no ícone do item.")))
+                {
+                    string problem = null;
+                    LoadModel(SourcePrefab(item));
+                    Texture2D t = instance != null ? Render(item, s, out problem) : null;
+                    if (instance == null) problem = "Não consegui carregar o modelo deste item.";
+                    ClearTestShot();
+                    if (t != null) testShot = t;
+                    else if (!string.IsNullOrEmpty(problem)) EditorUtility.DisplayDialog("Item Studio", problem, "OK");
+                    Repaint();
+                    GUIUtility.ExitGUI();
+                }
+            }
+            if (testShot != null)
+            {
+                Rect tb = GUILayoutUtility.GetRect(1f, 120f, GUILayout.ExpandWidth(true));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    DrawChecker(tb, 8f);
+                    GUI.DrawTexture(tb, testShot, ScaleMode.ScaleToFit, true);
+                }
+                EditorGUILayout.LabelField(testStale ? "Desatualizada: você mexeu no enquadramento. Teste de novo." : testShot.width + " × " + testShot.height + " px  (xadrez = transparente)", EditorStyles.miniLabel);
+            }
+
             EditorGUILayout.Space(8);
             EditorGUILayout.LabelField("Ícone atual", EditorStyles.miniBoldLabel);
             DrawInventoryPreview();
@@ -969,6 +1707,20 @@ namespace HorrorFPS.ItemsEditor
             }
             EditorGUILayout.Space(2);
             EditorGUILayout.HelpBox("O ícone gira junto com o item quando você rotaciona a peça no inventário. Se quiser uma imagem sua em vez da foto, é só arrastar um Sprite para o campo Icon na aba \"Item\".", MessageType.None);
+        }
+
+        static void DrawChecker(Rect r, float size)
+        {
+            EditorGUI.DrawRect(r, new Color(0.30f, 0.30f, 0.32f, 1f));
+            Color c = new Color(0.20f, 0.20f, 0.22f, 1f);
+            int nx = Mathf.CeilToInt(r.width / size), ny = Mathf.CeilToInt(r.height / size);
+            for (int y = 0; y < ny; y++)
+                for (int x = 0; x < nx; x++)
+                    if (((x + y) & 1) == 0)
+                    {
+                        float w = Mathf.Min(size, r.xMax - (r.x + x * size)), h = Mathf.Min(size, r.yMax - (r.y + y * size));
+                        EditorGUI.DrawRect(new Rect(r.x + x * size, r.y + y * size, w, h), c);
+                    }
         }
 
         /// <summary>Desenha a peça como aparece na grade (células escurecidas + ícone), com botão para girar.</summary>

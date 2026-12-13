@@ -7,6 +7,7 @@ namespace HorrorFPS
     /// Texto flutuante de teste ("Cabeça ×2  70 MORREU") desenhado sobre o ponto do acerto, em cada câmera/viewport
     /// de tela (funciona no split-screen). Criado sozinho quando um <c>HurtboxOwner</c> tem 'Show Floating Text' ligado.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Enemy/Hurtbox/Hurtbox Overlay")]
     public class HurtboxOverlay : MonoBehaviour
     {
         class Entry

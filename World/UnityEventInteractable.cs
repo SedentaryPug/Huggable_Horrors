@@ -4,7 +4,7 @@ using UnityEngine.Events;
 namespace HorrorFPS
 {
     /// <summary>Interagível genérico: configure o que acontece pelo Inspector (ligar luz, tocar áudio, pegar item...).</summary>
-    [AddComponentMenu("HorrorFPS/Event Interactable")]
+    [AddComponentMenu("Huggable Horrors/World/Unity Event Interactable")]
     public class UnityEventInteractable : Interactable, ISaveable
     {
         [Header("Ao interagir")]

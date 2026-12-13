@@ -13,6 +13,7 @@ namespace HorrorFPS
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(PlayerContext))]
+    [AddComponentMenu("Huggable Horrors/Player/First Person Controller")]
     public class FirstPersonController : MonoBehaviour
     {
         [Header("Referências")]

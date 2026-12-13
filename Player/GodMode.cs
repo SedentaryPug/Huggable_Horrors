@@ -11,7 +11,7 @@ namespace HorrorFPS
     ///   F4 estamina infinita · F5 recursos infinitos (munição sem recarregar, bateria da lanterna, durabilidade das armas brancas)
     /// Um aviso no canto da tela do jogador mostra o que está ligado. Nasce tudo desligado.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Debug/God Mode")]
+    [AddComponentMenu("Huggable Horrors/Player/God Mode")]
     [PlayerModule("Depuração", 90)]
     [RequireComponent(typeof(ItemInput))]
     [DisallowMultipleComponent]

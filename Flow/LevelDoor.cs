@@ -3,7 +3,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Porta/escotilha/elevador que leva para outro nível quando o jogador interage.</summary>
-    [AddComponentMenu("HorrorFPS/Level Door")]
+    [AddComponentMenu("Huggable Horrors/Flow/Level Door")]
     public class LevelDoor : Interactable
     {
         [Header("Destino")]

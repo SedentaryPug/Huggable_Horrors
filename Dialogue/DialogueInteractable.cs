@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// A lista abaixo é lida de cima para baixo por prioridade: vale o primeiro diálogo cujas condições passam
     /// (assim o NPC diz coisas diferentes conforme a história, sem mexer no grafo).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Dialogue/Dialogue Interactable")]
+    [AddComponentMenu("Huggable Horrors/Dialogue/Dialogue Interactable")]
     public class DialogueInteractable : Interactable
     {
         [Serializable]

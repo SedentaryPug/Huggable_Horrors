@@ -12,6 +12,7 @@ namespace HorrorFPS
     /// A dica mostra o botão a pressionar (+ texto) ou somente o ícone da ação, conforme o Interactable / a opção do jogador.
     /// </summary>
     [RequireComponent(typeof(PlayerContext))]
+    [AddComponentMenu("Huggable Horrors/UI/Player HUD")]
     public class PlayerHUD : MonoBehaviour
     {
         [SerializeField] InputGlyphSet glyphSet;
@@ -19,6 +20,8 @@ namespace HorrorFPS
         [Tooltip("Desligado: a barra só aparece quando o valor não está cheio ou mudou recentemente.")]
         [SerializeField] bool alwaysShowStats;
         [SerializeField] float statFadeDelay = 2.5f;
+        [Tooltip("Ligado: com o HUD de órgãos (coração, pulmão, cérebro) ativo, as barras de vida, fôlego e sanidade não aparecem: os órgãos já mostram isso.")]
+        [SerializeField] bool hideStatsShownByOrgans = true;
 
         const float HoldBarY = -132f, HintY = -112f;
 
@@ -41,6 +44,8 @@ namespace HorrorFPS
         Text keyText, labelText, holdHintText;
         readonly List<StatBar> bars = new List<StatBar>();
         PromptData prompt;
+        OrganHud organs;
+        float nextOrganLookup;
         float flash;
         int lastPixelHeight = -1;
         bool built;
@@ -207,6 +212,23 @@ namespace HorrorFPS
             }
         }
 
+        static bool IsOrganStat(StatType type)
+        {
+            return type == StatType.Health || type == StatType.Stamina || type == StatType.Sanity;
+        }
+
+        /// <summary>O HUD de órgãos deste jogador está ligado (procura de novo a cada segundo, ele pode nascer depois do HUD).</summary>
+        bool OrgansShowStats()
+        {
+            if (!hideStatsShownByOrgans) return false;
+            if (organs == null && Time.unscaledTime >= nextOrganLookup)
+            {
+                nextOrganLookup = Time.unscaledTime + 1f;
+                organs = OrganHud.Of(ctx);
+            }
+            return organs != null && organs.isActiveAndEnabled;
+        }
+
         static Color ColorFor(StatType type)
         {
             switch (type)
@@ -340,11 +362,13 @@ namespace HorrorFPS
                 if (showBar) holdFill.fillAmount = live.progress;
             }
 
+            bool organsShowStats = OrgansShowStats();
             for (int i = 0; i < bars.Count; i++)
             {
                 StatBar b = bars[i];
                 b.fill.fillAmount = Mathf.Lerp(b.fill.fillAmount, b.stat.Normalized, 1f - Mathf.Exp(-12f * dt));
                 bool visible = alwaysShowStats || b.stat.Normalized < 0.999f || Time.unscaledTime - b.lastChange < statFadeDelay;
+                if (organsShowStats && IsOrganStat(b.stat.type)) visible = false;      // o coração, o pulmão e o cérebro já mostram
                 b.group.alpha = Mathf.MoveTowards(b.group.alpha, visible ? 1f : 0f, dt * 3f);
             }
 

@@ -33,7 +33,7 @@ namespace HorrorFPS
     /// Nos jogadores, o inventário inteiro vai para o save sozinho (variáveis da partida).
     /// Em NPC/objeto, coloque SaveableEntity no mesmo objeto (os contêineres e o equipamento se salvam sozinhos).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Inventory/Inventory Owner")]
+    [AddComponentMenu("Huggable Horrors/Inventory/Inventory Owner")]
     [PlayerModule("Inventário", 0)]
     public class InventoryOwner : MonoBehaviour, ISaveable
     {

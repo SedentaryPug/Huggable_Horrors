@@ -36,7 +36,7 @@ namespace HorrorFPS
     /// Cada região vira um renderer separado no modelo: quem vê cada região é decidido pelo BodyVisibility (dono x outros jogadores).
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("HorrorFPS/Animation/Body Part")]
+    [AddComponentMenu("Huggable Horrors/Animation/Body Part")]
     public class BodyPart : MonoBehaviour
     {
         public BodyRegion region = BodyRegion.Torso;

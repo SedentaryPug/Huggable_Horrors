@@ -19,7 +19,7 @@ namespace HorrorFPS
     /// Independente do stat "Sanity" do StatsComponent base: este é o que dirige textos, visuais, sons e efeitos negativos.
     /// Para espelhar nos dois, escute Changed e aplique no stat.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Sanity/Sanity")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Component")]
     [PlayerModule("Sanidade", 0)]
     public class SanityComponent : MonoBehaviour
     {
@@ -141,7 +141,12 @@ namespace HorrorFPS
             if (rate >= 0f && Time.time - lastLossTime >= Profile.regenDelay && Normalized < Profile.regenCeiling)
                 rate += Profile.regenPerSecond;
 
-            if (Mathf.Abs(rate) > 0.0001f) Apply(rate * dt, null, false);
+            if (Mathf.Abs(rate) > 0.0001f)
+            {
+                float step = rate * dt;
+                if (step < 0f) step *= Dificuldade.PerdaDeSanidade;      // dificuldade central: perde mais ou menos
+                Apply(step, null, false);
+            }
         }
 
         // ------------------------------------------------------------------ API
@@ -149,6 +154,7 @@ namespace HorrorFPS
         public void Add(float amount, string reason = null)
         {
             if (Mathf.Approximately(amount, 0f)) return;
+            if (amount < 0f) amount *= Dificuldade.PerdaDeSanidade;      // dificuldade central: perde mais ou menos
             Apply(amount, reason, true);
         }
 

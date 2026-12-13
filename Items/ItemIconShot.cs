@@ -24,5 +24,11 @@ namespace HorrorFPS
         public float lightPitch = 35f;
         [Range(0f, 0.3f)] public float padding = 0.08f;
         public int pixelsPerCell = 128;
+
+        [Tooltip("Multiplica a força das luzes e do ambiente da foto (ícones de jogo escuro costumam pedir um pouco mais).")]
+        [Range(0.2f, 3f)] public float brightness = 1f;
+        [Tooltip("Contorno em pixels em volta do item no PNG (0 = sem contorno). Ajuda a ler o ícone no inventário escuro.")]
+        [Range(0, 6)] public int outline;
+        public Color outlineColor = new Color(1f, 0.92f, 0.75f, 0.8f);
     }
 }

@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// sacode a câmera, abala a sanidade, faz barulho que a IA escuta e acende outros barris por perto (reação em cadeia).
     /// Ponha Rigidbody (para poder empurrá-lo) e SaveableEntity (+ SaveableTransform) para o estado entrar no save.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Explosive Barrel")]
+    [AddComponentMenu("Huggable Horrors/Props/Explosive Barrel")]
     public class ExplosiveBarrel : PropHealth, IBlastReceiver, ISaveable
     {
         [Header("Fogo")]

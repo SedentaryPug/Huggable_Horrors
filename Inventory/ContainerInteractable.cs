@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// abre com o contêiner do objeto ao lado e dá para arrastar itens nos dois sentidos (lista/grade com lista/grade).
     /// Para o conteúdo ficar salvo: coloque SaveableEntity no mesmo objeto.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Inventory/Container Interactable")]
+    [AddComponentMenu("Huggable Horrors/Inventory/Container Interactable")]
     [RequireComponent(typeof(InventoryOwner))]
     public class ContainerInteractable : Interactable
     {

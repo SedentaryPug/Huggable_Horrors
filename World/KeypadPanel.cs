@@ -20,7 +20,7 @@ namespace HorrorFPS
     /// Saída do teclado: tecla de Voltar (Backspace / B), apertar Interagir no painel de novo, afastar-se, levar dano, morrer, abrir a mochila
     /// ou começar uma cutscene.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/World/Keypad Panel")]
+    [AddComponentMenu("Huggable Horrors/World/Keypad Panel")]
     public class KeypadPanel : Interactable
     {
         public enum KeypadHand { Auto, Right, Left }

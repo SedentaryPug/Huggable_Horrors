@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Faz um NPC perceber o que os jogadores fazem: ele vê (alcance, ângulo e linha de visão) e ouve (ações barulhentas) o
     /// que um Memory Reporter registra, e lembra sozinho quando um jogador o acerta com um item ou arma (precisa de colisor).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Memory/NPC Witness")]
+    [AddComponentMenu("Huggable Horrors/Memory/Npc Witness")]
     public class NpcWitness : MonoBehaviour, IItemHittable
     {
         [Header("Quem")]

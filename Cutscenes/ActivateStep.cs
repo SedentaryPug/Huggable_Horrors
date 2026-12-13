@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Liga e desliga objetos (monstro aparecendo, luz acendendo, porta de trás sumindo).</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Activate")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Activate Step")]
     public class ActivateStep : CutsceneStep
     {
         [Header("Objetos")]

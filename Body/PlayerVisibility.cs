@@ -26,7 +26,7 @@ namespace HorrorFPS
     /// (ver StalkerProfile.playerVisibilityWeight e visibilityRangeInfluence). Esconder-se atrás de algo baixo agachado já funciona sem
     /// este componente: a visão dele confere cabeça, peito e pés do jogador e o agachar abaixa os três.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Player Visibility")]
+    [AddComponentMenu("Huggable Horrors/Body/Player Visibility")]
     [PlayerModule("Corpo", 5)]
     public class PlayerVisibility : MonoBehaviour
     {

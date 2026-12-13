@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Ponto de ronda. O perseguidor escolhe o próximo ponto por peso, distância, tempo desde a última visita
     /// e pelo mapa de calor (por onde os jogadores costumam andar). Sem nenhum ponto na cena, ele vagueia pelo NavMesh.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Patrol Point")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Patrol Point")]
     public class PatrolPoint : MonoBehaviour
     {
         public static readonly List<PatrolPoint> All = new List<PatrolPoint>();

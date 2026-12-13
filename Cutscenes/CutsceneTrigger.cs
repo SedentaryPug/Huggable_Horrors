@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// Dispara uma CutsceneSequence: quando um jogador entra no volume (Collider em Trigger), quando o nível começa, ou só
     /// quando você mandar (Play). "Play Once" da própria sequência impede que repita depois de salvar e carregar.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Cutscene Trigger")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Cutscene Trigger")]
     public class CutsceneTrigger : MonoBehaviour
     {
         public enum PlayWhen

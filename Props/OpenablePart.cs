@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// Ponha no objeto que se move (em portas, o pivô fica na dobradiça: use um objeto vazio na dobradiça e a porta como filho).
     /// Quem decide QUANDO abrir é outro componente (Drawer, HidingSpot...).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Openable Part")]
+    [AddComponentMenu("Huggable Horrors/Props/Openable Part")]
     public class OpenablePart : MonoBehaviour
     {
         [Header("Movimento (relativo à pose fechada, em espaço local)")]

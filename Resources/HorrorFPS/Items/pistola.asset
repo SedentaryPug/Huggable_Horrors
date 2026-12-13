@@ -1,0 +1,192 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cdc02f4b8a65ec4bbf3c49acc896d86, type: 3}
+  m_Name: pistola
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.ItemData
+  id: pistola
+  displayName:
+    text: Pistola
+    variants: []
+    glitchAtLowSanity: 0
+  description:
+    text: Pistola velha, cabo gasto. Cada tiro vai ser ouvido de longe.
+    variants:
+    - text: "O cabo est\xE1 quente, como se algu\xE9m tivesse acabado de larg\xE1-la.
+        Cada tiro vai ser ouvido de longe."
+      priority: 10
+      conditions:
+      - kind: 0
+        key: 
+        value: 0.35
+    glitchAtLowSanity: 0
+  category: 4
+  icon: {fileID: 21300000, guid: 436fec3d0e0c5fb42b028602431f40f4, type: 3}
+  iconShot:
+    modelSource: 0
+    yaw: 97
+    pitch: 0
+    roll: 0
+    zoom: 0.8904421
+    pan: {x: 0, y: 0}
+    orthographic: 0
+    fov: 30
+    lightYaw: -40
+    lightPitch: 35
+    padding: 0.08
+    pixelsPerCell: 128
+    brightness: 1
+    outline: 0
+    outlineColor: {r: 1, g: 0.92, b: 0.75, a: 0.8}
+  color: {r: 0.26, g: 0.28, b: 0.32, a: 1}
+  shape:
+    pattern: '##
+
+      #.'
+  allowRotation: 1
+  listSlots: 2
+  stackable: 0
+  maxStack: 10
+  tabRule: 0
+  hotbarOnPickup: 0
+  duplicates: 0
+  readText:
+    text: 
+    variants: []
+    glitchAtLowSanity: 0
+  map:
+    image: {fileID: 0}
+    worldMin: {x: -50, y: -50}
+    worldMax: {x: 50, y: 50}
+    showPlayers: 1
+  worldPrefab: {fileID: 0}
+  inspectPrefab: {fileID: 919132149155446097, guid: a819e12621e6c9d46b5d9a8a15363700, type: 3}
+  canDrop: 1
+  canInspect: 1
+  inspectOnFirstPickup: 1
+  worldDraggable: 0
+  worldMass: 0
+  worldPressureTank: 0
+  carry: 0
+  carrySpeed: 1
+  equip:
+    kind: 3
+    grip: 0
+    blocksGrab: 1
+    heldPrefab: {fileID: 0}
+    heldPosition: {x: 0.2, y: -0.18, z: 0.42}
+    heldEuler: {x: 0, y: -90, z: 0}
+    heldScale: 1
+    handGripPosition: {x: 0, y: 0, z: 0}
+    handGripEuler: {x: 0, y: 0, z: 0}
+    supportGripPosition: {x: -0.02, y: -0.05, z: 0.14}
+    supportGripEuler: {x: 0, y: 0, z: 70}
+    bodyHeldPosition: {x: 0, y: 0, z: 0}
+    bodyHeldEuler: {x: 0, y: 0, z: 0}
+    damage: 35
+    range: 60
+    noise: 55
+    useSound: {fileID: 0}
+    lightRange: 22
+    lightAngle: 60
+    lightIntensity: 2.6
+    lightColor: {r: 1, g: 0.93, b: 0.76, a: 1}
+    batterySeconds: 360
+    swingSeconds: 0.55
+    hitRadius: 0.35
+    durability: 0
+    heavyAttack: 1
+    heavyHoldSeconds: 0.3
+    heavyDamageMultiplier: 1.8
+    heavySwingMultiplier: 1.5
+    heavyNoiseMultiplier: 1.4
+    heavyDurabilityCost: 2
+    shotsPerSecond: 3
+    automatic: 0
+    pellets: 1
+    spread: 0.6
+    magazineSize: 9
+    ammoItem: {fileID: 11400000, guid: 62b881f35c0525141b13fbf1028d1ca9, type: 2}
+    reloadSeconds: 1.6
+    recoil: 0.7
+    emptySound: {fileID: 0}
+    reloadSound: {fileID: 0}
+    aimFov: 50
+    aimPosition: {x: 0, y: -0.14, z: 0.42}
+    aimSpreadMultiplier: 0.3
+    aimSeconds: 0.15
+    bloomPerShot: 0.7
+    bloomMax: 2.5
+    bloomRecover: 4
+    moveSpread: 1.4
+    oneHandSpreadMultiplier: 1
+    oneHandRecoilMultiplier: 1
+    oneHandDropChance: 0
+    throwEffect: 0
+    throwPrefab: {fileID: 0}
+    throwSpeed: 13
+    throwChargeSeconds: 0.55
+    throwMinPower: 0.35
+    throwArc: 0.22
+    throwNoise: 28
+    throwImpactSound: {fileID: 0}
+    lureSeconds: 0
+    lureNoise: 20
+    lureInterval: 2.5
+    lureSound: {fileID: 0}
+    lureAlwaysInvestigate: 0
+    lureKey: 
+    flareColor: {r: 1, g: 0.28, b: 0.16, a: 1}
+    flareRange: 15
+    flareIntensity: 3.2
+    throwDamage: 0
+    breakSelfDamage: 0
+    bleedChance: 0
+    bleedDamagePerSecond: 2
+    bleedSeconds: 5
+    chopsWood: 0
+    woodDamageMultiplier: 3
+    sprayRange: 4.5
+    sprayAngle: 22
+    spraySeconds: 8
+    sprayStunSeconds: 3
+    sprayNoise: 12
+    sprayColor: {r: 0.92, g: 0.94, b: 0.96, a: 1}
+    flame: 0
+    flamePoint: {x: 0, y: 0.04, z: 0}
+    lidChild: Tampa
+    lidOpenEuler: {x: 0, y: 0, z: 105}
+    ignites: 1
+    baseStyleLabel: Tiro
+    styles:
+    - label: Coronhada
+      kind: 2
+      heldPositionOffset: {x: 0, y: -0.04, z: 0.02}
+      heldEulerOffset: {x: 0, y: 0, z: 35}
+      damage: 18
+      range: 1.6
+      hitRadius: 0.35
+      swingSeconds: 0.5
+      noise: 9
+      heavyAttack: 1
+      hitSound: {fileID: 0}
+      misfireChance: 0.1
+      heavyMisfireMultiplier: 1.5
+      misfireOnlyOnHit: 0
+      misfireBackward: 1
+      selfHitChance: 0.25
+      selfDamageMultiplier: 0.6
+      automatic: 0
+      shotsPerSecond: 0
+      spreadMultiplier: 1
+    styleSwitchSeconds: 0.7
+  equipSlot: mao
+  actions: []

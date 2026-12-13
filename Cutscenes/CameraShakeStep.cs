@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Treme a câmera da cutscene (explosão, passos de monstro). Pode rodar junto com um movimento de câmera.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Camera Shake")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Camera Shake Step")]
     public class CameraShakeStep : CutsceneStep
     {
         [Header("Tremor")]

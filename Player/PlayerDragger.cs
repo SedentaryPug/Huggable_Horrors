@@ -1,14 +1,19 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace HorrorFPS
 {
     /// <summary>
     /// Arrastar objetos com física: o ponto agarrado é puxado até um alvo na frente da câmera por força
-    /// (objetos pesados aceleram menos e deixam o jogador mais lento). Scroll / D-pad aproxima e afasta.
+    /// (objetos pesados aceleram menos e deixam o jogador mais lento). Só agarra com a MÃO VAZIA: o botão daquela mão (esquerdo do mouse / LT = mão esquerda, direito / RT = direita).
     /// Hold (segurar o botão) ou Toggle (apertar para agarrar e apertar para soltar) — configurável em GameSettings.
+    /// Arremesso: segurando o objeto, SEGURE a ação secundária (RB / LB no controle; no mouse, o botão da outra mão) para carregar e solte para jogar. Soltar o objeto
+    /// durante um giro rápido da câmera também o arremessa (o "peteleco"). Objeto pesado sai mais devagar; o que bate forte quebra (Breakable)
+    /// e causa dano no que acertar (ThrownObject).
     /// </summary>
     [RequireComponent(typeof(PlayerContext))]
+    [AddComponentMenu("Huggable Horrors/Player/Player Dragger")]
     public class PlayerDragger : MonoBehaviour
     {
         [Header("Força")]
@@ -27,12 +32,28 @@ namespace HorrorFPS
         [Tooltip("Se o ponto agarrado ficar mais longe que isto do alvo por tempo demais (objeto preso), solta.")]
         [SerializeField] float breakDistance = 1.6f;
         [SerializeField] float breakTime = 0.4f;
-        [SerializeField] float scrollStep = 0.25f;
-        [SerializeField] float padAdjustSpeed = 1.5f;
 
         [Header("Jogador")]
         [Tooltip("Multiplicador de velocidade ao arrastar um objeto de massa máxima.")]
         [Range(0.1f, 1f)] [SerializeField] float minSpeedMultiplier = 0.45f;
+
+        [Header("Arremesso")]
+        [SerializeField] bool canThrow = true;
+        [Tooltip("Velocidade (m/s) do arremesso sem carregar e com carga cheia, para um objeto leve.")]
+        [SerializeField] float throwMinSpeed = 3.5f;
+        [SerializeField] float throwMaxSpeed = 13f;
+        [Tooltip("Segundos segurando para a carga cheia.")]
+        [SerializeField] float throwChargeSeconds = 0.8f;
+        [Tooltip("Até esta massa (kg) o arremesso sai com a força toda; acima cai com a raiz da massa (20 kg com 5 aqui = metade).")]
+        [SerializeField] float throwFullMass = 5f;
+        [Tooltip("Inclinação para cima somada à direção da câmera.")]
+        [SerializeField] float throwUpwards = 0.12f;
+        [Tooltip("Velocidade (m/s) do ponto de mira ao soltar a partir da qual o giro da câmera arremessa. 0 = sem peteleco.")]
+        [SerializeField] float flickThreshold = 5f;
+        [Range(0f, 1.5f)] [SerializeField] float flickMultiplier = 0.9f;
+        [SerializeField] float flickMaxSpeed = 10f;
+        [Tooltip("Objetos 'Slide' (móveis pesados arrastados no chão) podem ser arremessados?")]
+        [SerializeField] bool throwSlideObjects;
 
         PlayerContext ctx;
         PlayerInputHandler input;
@@ -45,11 +66,23 @@ namespace HorrorFPS
         float strainTimer;
         int beginFrame = -1;
 
+        ItemInput items;
+        bool charging;
+        float charge;
+        Vector3 lastTarget;
+        bool hasLastTarget;
+        Vector3 targetVelocity;
+
         public bool IsDragging { get { return active; } }
         public Draggable Held { get { return held; } }
+        /// <summary>0..1 enquanto carrega o arremesso; 0 sem carregar.</summary>
+        public float ThrowCharge01 { get { return charging ? charge : 0f; } }
+        public bool IsChargingThrow { get { return active && charging; } }
 
         public event Action<Draggable> Grabbed;
         public event Action<Draggable> Released;
+        /// <summary>Objeto arremessado (e a velocidade com que saiu).</summary>
+        public event Action<Draggable, Vector3> Thrown;
 
         void Awake()
         {
@@ -60,17 +93,10 @@ namespace HorrorFPS
 
         void OnDisable() { Release(); }
 
-        InventoryOwner inventory;
+        HandSide dragSide = HandSide.None;     // a mão que está agarrando
 
-        /// <summary>Item equipado que bloqueia o arrastar (arma na mão, por exemplo): o botão de agarrar passa a ser do item.</summary>
-        bool GrabBlockedByEquipment
-        {
-            get
-            {
-                if (inventory == null) inventory = PlayerRef.Find<InventoryOwner>(this);
-                return inventory != null && inventory.BlocksGrab;
-            }
-        }
+        /// <summary>Sem mão vazia não dá para agarrar: o botão de cada mão é do item que ela segura.</summary>
+        bool GrabBlockedByEquipment { get { return input != null && !input.AnyHandFree; } }
 
         public bool CanDrag(Draggable d)
         {
@@ -95,8 +121,14 @@ namespace HorrorFPS
 
             held = d;
             active = true;
+            dragSide = input != null ? input.GrabSide : HandSide.None;
+            if (dragSide == HandSide.None && input != null) dragSide = input.HandIsFree(HandSide.Right) ? HandSide.Right : HandSide.Left;
             beginFrame = Time.frameCount;
             strainTimer = 0f;
+            charging = false;
+            charge = 0f;
+            hasLastTarget = false;
+            targetVelocity = Vector3.zero;
             localGrabPoint = rb.transform.InverseTransformPoint(grabPoint);
             holdDistance = Mathf.Clamp(Vector3.Distance(camT.position, grabPoint), d.MinHoldDistance, d.MaxHoldDistance);
 
@@ -114,14 +146,19 @@ namespace HorrorFPS
             return true;
         }
 
-        public void Release()
+        public void Release() { ReleaseInternal(false); }
+
+        void ReleaseInternal(bool keepIgnoringBody)
         {
             if (!active) return;
             Draggable d = held;
             active = false;
             held = null;
+            charging = false;
+            charge = 0f;
 
-            if (heldColliders != null && body != null)
+            // arremessado: o ThrownObject devolve a colisão com o corpo um instante depois (senão o objeto bate no próprio jogador)
+            if (heldColliders != null && body != null && !keepIgnoringBody)
                 for (int i = 0; i < heldColliders.Length; i++)
                     if (heldColliders[i] != null) Physics.IgnoreCollision(body, heldColliders[i], false);
             heldColliders = null;
@@ -137,18 +174,44 @@ namespace HorrorFPS
         void Update()
         {
             if (!active) return;
-            if (held == null || ctx.IsDead || GrabBlockedByEquipment) { Release(); return; }       // equipou algo enquanto arrastava: solta
+            if (held == null || ctx.IsDead || GrabBlockedByEquipment || (input != null && !input.HandIsFree(dragSide))) { Release(); return; }       // a mão que agarra ficou ocupada (equipou algo): solta
             if (Time.frameCount == beginFrame) return; // ignora o aperto que iniciou o arrasto
 
-            bool release = GameSettings.GrabMode == HoldMode.Hold ? !input.GrabHeld : input.GrabPressed;
-            if (release) { Release(); return; }
-
-            float adjust = input.GrabDistanceInput;
-            if (Mathf.Abs(adjust) > 0.01f)
+            bool throwable = CanThrowHeld();
+            if (throwable)
             {
-                float delta = input.IsGamepad ? adjust * padAdjustSpeed * Time.unscaledDeltaTime : adjust * scrollStep;
-                holdDistance = Mathf.Clamp(holdDistance + delta, held.MinHoldDistance, held.MaxHoldDistance);
+                if (items == null) items = PlayerRef.Find<ItemInput>(this);
+                if (ChargeHeld())
+                {
+                    charging = true;
+                    charge = Mathf.MoveTowards(charge, 1f, Time.deltaTime / Mathf.Max(0.05f, throwChargeSeconds));
+                }
+                else if (charging)
+                {
+                    float c = charge;
+                    Throw(Mathf.Lerp(throwMinSpeed, throwMaxSpeed, c), false);
+                    return;
+                }
             }
+
+            bool release = GameSettings.GrabMode == HoldMode.Hold ? !input.GrabHeld : input.GrabPressed;
+            if (release)
+            {
+                if (throwable && charging) Throw(Mathf.Lerp(throwMinSpeed, throwMaxSpeed, charge), false);     // soltou tudo de uma vez
+                else if (throwable && flickThreshold > 0f && targetVelocity.magnitude >= flickThreshold) Throw(0f, true);
+                else Release();
+                return;
+            }
+
+        }
+
+        /// <summary>Segurando o botão que carrega o arremesso: controle = ação secundária (RB / LB); mouse = o botão da OUTRA mão.</summary>
+        bool ChargeHeld()
+        {
+            if (items == null) items = PlayerRef.Find<ItemInput>(this);
+            if (items == null) return false;
+            if (input != null && input.IsGamepad) return ItemInput.Held(items.SecLeft) || ItemInput.Held(items.SecRight);
+            return ItemInput.Held(dragSide == HandSide.Left ? items.UseRight : items.UseLeft);
         }
 
         void FixedUpdate()
@@ -162,6 +225,15 @@ namespace HorrorFPS
             Vector3 target = camT.position + camT.forward * holdDistance;
             if (slide) target.y = grabWorld.y;
             Vector3 error = target - grabWorld;
+
+            // velocidade do ponto de mira (giro da câmera + passo do jogador): base do peteleco
+            if (hasLastTarget)
+            {
+                Vector3 v = (target - lastTarget) / Mathf.Max(Time.fixedDeltaTime, 0.0001f);
+                targetVelocity = Vector3.Lerp(targetVelocity, v, 0.5f);
+            }
+            lastTarget = target;
+            hasLastTarget = true;
 
             // objeto preso (atrás de uma parede, por exemplo): solta depois de um tempo
             strainTimer = error.magnitude > breakDistance ? strainTimer + Time.fixedDeltaTime : 0f;
@@ -183,7 +255,48 @@ namespace HorrorFPS
             rb.angularVelocity *= angularDamping;
         }
 
-        /// <summary>Dica mostrada enquanto segura o objeto: no modo Toggle, "[botão] Soltar"; no modo Hold, nada.</summary>
+        bool CanThrowHeld()
+        {
+            if (!canThrow || held == null || held.Body == null || held.Body.isKinematic) return false;
+            return throwSlideObjects || held.Mode != Draggable.DragMode.Slide;
+        }
+
+        /// <summary>Solta o objeto com velocidade. 'speed' = força do botão carregado; 'flick' = só o giro da câmera.</summary>
+        void Throw(float speed, bool flick)
+        {
+            Draggable d = held;
+            Rigidbody rb = d != null ? d.Body : null;
+            if (rb == null) { Release(); return; }
+            Transform camT = ctx.Camera.transform;
+
+            float massK = rb.mass <= throwFullMass ? 1f : Mathf.Sqrt(throwFullMass / Mathf.Max(0.01f, rb.mass));
+            Vector3 flickVel = Vector3.ClampMagnitude(targetVelocity * flickMultiplier, flickMaxSpeed);
+            Vector3 vel;
+            if (flick) vel = flickVel * massK;
+            else
+            {
+                Vector3 dir = (camT.forward + Vector3.up * throwUpwards).normalized;
+                vel = (dir * speed + flickVel * 0.35f) * massK;
+            }
+            if (body != null) vel += body.velocity * 0.5f;       // herda parte do passo do jogador
+
+            Collider[] cols = heldColliders;
+            ReleaseInternal(true);
+#if UNITY_6000_0_OR_NEWER
+            rb.linearVelocity = vel;
+#else
+            rb.velocity = vel;
+#endif
+            rb.angularVelocity = UnityEngine.Random.insideUnitSphere * Mathf.Min(8f, vel.magnitude * 0.6f);
+            rb.WakeUp();
+            ThrownObject.Mark(rb, ctx.gameObject, body, cols);
+            if (Thrown != null) Thrown(d, vel);
+        }
+
+        /// <summary>
+        /// Dica enquanto segura o objeto: no modo Toggle, "[botão] Soltar"; no modo Hold, nada. Se dá para arremessar, segunda linha
+        /// "Botão direito: arremessar" e, carregando, a barra de força.
+        /// </summary>
         public PromptData BuildHeldPrompt()
         {
             PromptData p = new PromptData();
@@ -194,6 +307,13 @@ namespace HorrorFPS
                 p.visible = true;
                 p.label = UIText.Release;
                 p.actionName = InputNames.Grab;
+            }
+            if (active && CanThrowHeld())
+            {
+                string how = (input != null && input.IsGamepad ? "RB / LB" : (dragSide == HandSide.Left ? "Botão direito" : "Botão esquerdo")) + ": segure e solte para arremessar";
+                if (!p.visible) { p.visible = true; p.hintOnly = true; p.label = how; }
+                else p.holdHint = how;
+                if (charging) p.progress = charge;
             }
             return p;
         }

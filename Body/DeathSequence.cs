@@ -14,7 +14,7 @@ namespace HorrorFPS
     /// morte logo depois que ela acontece), nada disso aparece. Se ele for revivido depois, a câmera e o corpo voltam suavemente.
     /// O texto de "como morreu" vem de <see cref="DeathCause"/>; a tela do jogador (vinheta escura, legenda) é o DamageHUD.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Death Sequence")]
+    [AddComponentMenu("Huggable Horrors/Body/Death Sequence")]
     [PlayerModule("Corpo", 5)]
     public class DeathSequence : MonoBehaviour, ICameraModifier, IPoseModifier
     {
@@ -84,6 +84,10 @@ namespace HorrorFPS
         /// <summary>De onde veio o golpe final, se se sabe.</summary>
         public bool TryGetHitOrigin(out Vector3 origin) { origin = hitFrom; return hasHit; }
         public float FallSeconds { get { return Mathf.Max(0.2f, fallSeconds); } }
+        /// <summary>0 a 1: o jogador morto está assistindo um colega (EspectadorDeColega). A queda da câmera e a tela escura de morte cedem a ele.</summary>
+        public float SpectatorBlend { get; set; }
+        /// <summary>Texto que o DamageHUD mostra no lugar de "Os outros ainda estão de pé" enquanto o morto assiste um colega.</summary>
+        public string SpectatorHint { get; set; }
 
         public event Action<DeathSequence> Started;
         public event Action<DeathSequence> Landed;
@@ -295,6 +299,8 @@ namespace HorrorFPS
         public void Contribute(Camera c, ref CameraDelta delta)
         {
             if (weight <= 0.001f || c == null || cam == null || c != cam) return;
+            float wCam = weight * (1f - Mathf.Clamp01(SpectatorBlend));      // assistindo um colega: a câmera não cai mais
+            if (wCam <= 0.001f) return;
             float soft = SoftScale;
             float f = FallCurve(t);
             float after = Mathf.Max(0f, t - FallSeconds);
@@ -309,9 +315,9 @@ namespace HorrorFPS
             float pitch = Mathf.Lerp(0f, endPitch, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / (FallSeconds * 1.6f)))) + dip;
             float yaw = side * 8f * soft * f;
 
-            delta.position += pos * weight;
-            delta.euler += new Vector3(pitch, yaw, roll) * weight;
-            delta.fov -= fovClose * soft * Mathf.Clamp01(t / (FallSeconds * 1.3f)) * weight;
+            delta.position += pos * wCam;
+            delta.euler += new Vector3(pitch, yaw, roll) * wCam;
+            delta.fov -= fovClose * soft * Mathf.Clamp01(t / (FallSeconds * 1.3f)) * wCam;
         }
 
         // ------------------------------------------------------------------ corpo

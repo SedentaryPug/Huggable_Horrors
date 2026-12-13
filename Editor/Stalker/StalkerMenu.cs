@@ -9,8 +9,8 @@ using UnityEngine.AI;
 namespace HorrorFPS
 {
     /// <summary>
-    /// Menus Stalker > Add Stalker To Selected Object e Create Stalker Definition From Selected: "adicionar perseguidor" ao objeto selecionado e "criar StalkerDefinition" (o que liga o perseguidor ao
-    /// sistema entre cenas). A bancada de teste (BuildDemo) é montada pelos menus Stalker > Create Stalker Test Scene (cena própria jogável) e Create Stalker Test Arena In Open Scene (HorrorFPSSetup.StalkerTest.cs). Os tipos de cutscene do framework são
+    /// Peças do perseguidor usadas pelos menus Enemy > New Enemy e Enemy > Create Example Enemy (EnemyMenu.cs): AddComponents ("adicionar perseguidor" ao objeto) e CreateDefinitionFor ("criar StalkerDefinition", o que liga o perseguidor ao
+    /// sistema entre cenas). A bancada de teste (BuildDemo) monta a arena do exemplo. Os tipos de cutscene do framework são
     /// achados por reflexão: este arquivo não quebra se algum deles mudar de nome.
     /// </summary>
     public static class StalkerMenu
@@ -132,16 +132,10 @@ namespace HorrorFPS
             return result;
         }
 
-        // ------------------------------------------------------------------ 19. adicionar ao selecionado
-        [MenuItem(HorrorFPSMenu.Stalker + "Add Stalker To Selected Object", false, HorrorFPSMenu.StalkerOrder + 0)]
-        public static void AddToSelected()
+        // ------------------------------------------------------------------ adicionar ao objeto (usado por Enemy > New Enemy)
+        /// <summary>Põe no objeto o mínimo de um perseguidor: NavMeshAgent, colisor, Stalker Senses, Stalker Brain e o texto da tela de morte.</summary>
+        public static void AddComponents(GameObject go)
         {
-            GameObject go = Selection.activeGameObject;
-            if (go == null)
-            {
-                EditorUtility.DisplayDialog("Perseguidor", "Selecione o objeto do monstro (o que tem o modelo) na hierarquia.", "OK");
-                return;
-            }
             if (go.GetComponent<NavMeshAgent>() == null) Undo.AddComponent<NavMeshAgent>(go);
             if (go.GetComponentInChildren<Collider>() == null)
             {
@@ -151,27 +145,17 @@ namespace HorrorFPS
             if (go.GetComponent<StalkerSenses>() == null) Undo.AddComponent<StalkerSenses>(go);
             if (go.GetComponent<StalkerBrain>() == null) Undo.AddComponent<StalkerBrain>(go);
             if (go.GetComponent<DeathCauseLabel>() == null) Undo.AddComponent<DeathCauseLabel>(go);      // o texto da tela de morte (edite no Inspector)
-            EditorSceneManager.MarkSceneDirty(go.scene);
-            EditorUtility.DisplayDialog("Perseguidor",
-                "'" + go.name + "' agora tem NavMeshAgent, Stalker Senses e Stalker Brain.\n\n"
-                + "1) Em Stalker Senses, arraste a cabeça do modelo para 'Eyes'.\n"
-                + "2) Coloque PatrolPoints na cena (Add Component > HorrorFPS > Stalker > Patrol Point).\n"
-                + "3) Garanta que a cena tem NavMesh e que o monstro está sobre ele.\n"
-                + "4) Para o monstro e o estado dele irem para o save: SaveableEntity + SaveableTransform no mesmo objeto.\n"
-                + "5) Traços opcionais (Add Component > HorrorFPS > Stalker > Traits): Finisher (último golpe com cutscene), Sprint Burst (exemplo).\n"
-                + "6) Para seguir os jogadores entre cenas e ser chamado por tempo/barulho: menu Stalker > Create Stalker Definition From Selected (cria a StalkerDefinition).",
-                "OK");
+            if (go.scene.IsValid()) EditorSceneManager.MarkSceneDirty(go.scene);
         }
 
-        // ------------------------------------------------------------------ 20. definição (liga ao sistema entre cenas)
-        [MenuItem(HorrorFPSMenu.Stalker + "Create Stalker Definition From Selected", false, HorrorFPSMenu.StalkerOrder + 1)]
-        public static void CreateDefinition()
+        // ------------------------------------------------------------------ definição (liga ao sistema entre cenas; usada por Enemy > New Enemy)
+        /// <summary>Cria a StalkerDefinition (e o prefab, se o monstro ainda só existe na cena). Devolve null se não deu.</summary>
+        public static StalkerDefinition CreateDefinitionFor(GameObject go, bool showDialog)
         {
-            GameObject go = Selection.activeGameObject;
             if (go == null || go.GetComponent<StalkerBrain>() == null)
             {
-                EditorUtility.DisplayDialog("Perseguidor", "Selecione o monstro (prefab no Project ou objeto da cena) que tem o Stalker Brain.", "OK");
-                return;
+                if (showDialog) EditorUtility.DisplayDialog("Perseguidor", "Selecione o monstro (prefab no Project ou objeto da cena) que tem o Stalker Brain.", "OK");
+                return null;
             }
 
             // 1) o prefab: o do Project, o da instância da cena ou um novo salvo agora
@@ -187,8 +171,8 @@ namespace HorrorFPS
             }
             if (prefab == null || prefab.GetComponent<StalkerBrain>() == null)
             {
-                EditorUtility.DisplayDialog("Perseguidor", "Não consegui achar o prefab desse monstro. Arraste-o da Hierarquia para o Project e rode de novo.", "OK");
-                return;
+                if (showDialog) EditorUtility.DisplayDialog("Perseguidor", "Não consegui achar o prefab desse monstro. Arraste-o da Hierarquia para o Project e rode de novo.", "OK");
+                return null;
             }
 
             // 2) a definição, na pasta que o sistema procura sozinho
@@ -217,14 +201,18 @@ namespace HorrorFPS
             finally { PrefabUtility.UnloadPrefabContents(contents); }
 
             AssetDatabase.SaveAssets();
-            Selection.activeObject = def;
             EditorGUIUtility.PingObject(def);
-            EditorUtility.DisplayDialog("Perseguidor",
-                "Definição criada: id '" + id + "'.\n" + defPath + "\n\n"
-                + "No asset ajuste: Home Level (nível onde ele mora; vazio = só entra por seguir/chamado), Allowed/Forbidden Levels, "
-                + "Follow (seguir o jogador entre cenas), Summon (chamado por tempo ou barulho alto) e Retreat.\n\n"
-                + "Níveis são identificados pelo id do GameCatalog (sem catálogo, o nome da cena). Ponha StalkerSpawnPoints nos níveis para controlar onde ele aparece.",
-                "OK");
+            if (showDialog)
+            {
+                Selection.activeObject = def;
+                EditorUtility.DisplayDialog("Perseguidor",
+                    "Definição criada: id '" + id + "'.\n" + defPath + "\n\n"
+                    + "No asset ajuste: Home Level (nível onde ele mora; vazio = só entra por seguir/chamado), Allowed/Forbidden Levels, "
+                    + "Follow (seguir o jogador entre cenas), Summon (chamado por tempo ou barulho alto) e Retreat.\n\n"
+                    + "Níveis são identificados pelo id do GameCatalog (sem catálogo, o nome da cena). Ponha StalkerSpawnPoints nos níveis para controlar onde ele aparece.",
+                    "OK");
+            }
+            return def;
         }
 
         static bool IdTaken(StalkerDefinition[] all, string id)

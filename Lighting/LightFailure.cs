@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// A falha é passageira e não entra no save.
     /// </summary>
     [RequireComponent(typeof(SwitchableLights))]
-    [AddComponentMenu("HorrorFPS/Lighting/Light Failure")]
+    [AddComponentMenu("Huggable Horrors/Lighting/Light Failure")]
     public class LightFailure : MonoBehaviour
     {
         public enum SanityMode
@@ -147,7 +147,7 @@ namespace HorrorFPS
 
                 case Phase.Out:
                     timer -= dt;
-                    level = 0f;
+                    level = GameSettings.Photosensitive ? 0.25f : 0f;
                     if (timer <= 0f)
                     {
                         phase = Phase.Recover;
@@ -253,6 +253,7 @@ namespace HorrorFPS
         /// <summary>Tremida da luz: oscila entre quase apagada e quase firme, em saltos (não em curva suave).</summary>
         float StutterLevel()
         {
+            if (GameSettings.Photosensitive) return 0.6f;       // sem piscar: a luz só escurece um pouco e fica
             float n = Mathf.PerlinNoise(Time.time * stutterSpeed, seed);
             return n < 0.45f ? 0.05f : Mathf.Lerp(0.4f, 1f, (n - 0.45f) / 0.55f);
         }

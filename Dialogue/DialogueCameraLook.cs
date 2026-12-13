@@ -7,6 +7,7 @@ namespace HorrorFPS
     /// soma um desvio de rotação pelo CameraFx (o aim, os raios de interação e a mira não veem o efeito) e volta suave ao fim.
     /// Desligue com DialogueStyle.LookAtSpeaker = false (ou DialogueOptions.faceSpeaker = false).
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Dialogue/Dialogue Camera Look")]
     public sealed class DialogueCameraLook : MonoBehaviour, ICameraModifier
     {
         Camera cam;

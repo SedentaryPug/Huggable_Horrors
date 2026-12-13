@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// (inclusive quando o jogador arrasta ou joga). Vira estilhaços de física, faz barulho (a IA escuta)
     /// e pode soltar outros objetos (ex.: um item no chão) ao quebrar. Quebrado = destruído (o SaveableEntity lembra).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Breakable")]
+    [AddComponentMenu("Huggable Horrors/Props/Breakable")]
     public class Breakable : PropHealth
     {
         [Header("Quebra por impacto")]
@@ -16,6 +16,14 @@ namespace HorrorFPS
         [SerializeField] float impactBreakSpeed = 4.5f;
         [Tooltip("Abaixo disso a batida não faz nada (nem barulho).")]
         [SerializeField] float impactNoiseSpeed = 2f;
+        [Tooltip("Batida média (entre as duas velocidades acima) tira até esta fração da vida. 0 = só faz barulho.")]
+        [Range(0f, 1f)] [SerializeField] float impactDamageFraction = 0.35f;
+
+        [Header("Madeira")]
+        [Tooltip("É de madeira (porta de madeira, tábuas pregadas, caixa): o machado faz dano extra.")]
+        [SerializeField] bool wooden;
+        [Tooltip("Fração do dano que armas que NÃO cortam madeira fazem aqui. 0 = só o machado quebra (tábuas pregadas).")]
+        [Range(0f, 1f)] [SerializeField] float nonChopDamage = 0.35f;
 
         [Header("Estilhaços")]
         [SerializeField] int shardCount = 8;
@@ -25,6 +33,8 @@ namespace HorrorFPS
 
         [Header("Ao quebrar")]
         [SerializeField] GameObject[] spawnOnBreak;
+        [Tooltip("Itens que caem no chão ao quebrar (ex.: a Tábua de madeira da caixa).")]
+        [SerializeField] ItemData[] spawnItemsOnBreak;
         [SerializeField] float noiseRadius = 12f;
         [SerializeField] AudioClip breakSound;
         [SerializeField] UnityEvent onBroken;
@@ -33,6 +43,8 @@ namespace HorrorFPS
         float nextImpact;
 
         public bool IsBroken { get { return broken; } }
+        public bool Wooden { get { return wooden; } }
+        public float NonChopDamage { get { return nonChopDamage; } }
 
         void OnCollisionEnter(Collision collision)
         {
@@ -50,6 +62,13 @@ namespace HorrorFPS
             {
                 PropsBridge.Noise(transform.position, noiseRadius * 0.35f, NoiseKind.Impact, transform);
                 PropsBridge.Sfx(null, PropSfx.Kind.Thump, transform.position, Mathf.Clamp01(speed / impactBreakSpeed));
+                Draggable drag = GetComponent<Draggable>();
+                if (impactDamageFraction > 0f && (drag == null || !drag.IsHeld))     // arrastando e esbarrando não estraga
+                {
+                    float k = Mathf.InverseLerp(impactNoiseSpeed, impactBreakSpeed, speed);
+                    Vector3 point = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
+                    TakeDamage(MaxHealth * impactDamageFraction * k, point, collision.relativeVelocity.normalized, null);
+                }
             }
         }
 
@@ -82,6 +101,14 @@ namespace HorrorFPS
             if (spawnOnBreak != null)
                 for (int i = 0; i < spawnOnBreak.Length; i++)
                     if (spawnOnBreak[i] != null) Instantiate(spawnOnBreak[i], bounds.center, Quaternion.identity);
+            if (spawnItemsOnBreak != null)
+                for (int i = 0; i < spawnItemsOnBreak.Length; i++)
+                {
+                    if (spawnItemsOnBreak[i] == null) continue;
+                    Vector3 pos = bounds.center + new Vector3(Random.Range(-0.15f, 0.15f), 0.05f * i, Random.Range(-0.15f, 0.15f));
+                    Vector3 vel = (Random.insideUnitSphere + Vector3.up) * 1.2f;
+                    WorldItem.Spawn(new ItemInstance(spawnItemsOnBreak[i], 1), pos, Random.rotation, vel);
+                }
 
             onBroken.Invoke();
             Destroy(gameObject);

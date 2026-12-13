@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// Convenção dos pivôs: membros pendurados em -Y; rotação positiva em X leva o membro para trás.
     /// </summary>
     [DefaultExecutionOrder(200)]
-    [AddComponentMenu("HorrorFPS/Animation/Placeholder Puppet")]
+    [AddComponentMenu("Huggable Horrors/Animation/Placeholder Puppet")]
     public class PlaceholderPuppet : PlayerBodyPresenter
     {
         [Header("Pivôs")]

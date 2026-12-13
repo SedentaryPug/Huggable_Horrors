@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// Streaming de cena aditiva: carrega uma cena quando um jogador entra no volume (Collider em Trigger) e a descarrega
     /// quando todos saem. O que mudou na cena é guardado ao descarregar e reaplicado ao carregar de novo.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Scene Streamer")]
+    [AddComponentMenu("Huggable Horrors/Flow/Scene Streamer")]
     public class SceneStreamer : MonoBehaviour
     {
         [Tooltip("Nome da cena aditiva (precisa estar nos Build Settings).")]

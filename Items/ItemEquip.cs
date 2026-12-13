@@ -9,7 +9,8 @@ namespace HorrorFPS
         Flashlight = 1,  // lanterna (item de mão): liga/desliga com o botão da mão, bateria, pisca quando fraca
         Melee = 2,       // arma branca: golpe com dano na frente da câmera, durabilidade opcional
         Firearm = 3,     // arma de fogo: carregador, munição da mochila, recarga, coice, barulho
-        Throwable = 4    // arremessável: garrafa, sinalizador, rádio. Segurar o botão carrega a força, soltar joga (uma unidade por vez)
+        Throwable = 4,   // arremessável: garrafa, sinalizador, rádio. Segurar o botão carrega a força, soltar joga (uma unidade por vez)
+        Spray = 5        // jato (extintor): segurar o botão solta a fumaça na frente, gasta a carga e atordoa o monstro que ela pega
     }
 
     /// <summary>O que o objeto jogado faz (EquipKind.Throwable). Todos viram "isca" para o monstro: o som sai do objeto, não do jogador.</summary>
@@ -17,7 +18,8 @@ namespace HorrorFPS
     {
         Shatter = 0,   // garrafa: quebra ao bater e faz um barulho forte, uma vez só
         Flare = 1,     // sinalizador: acende ao ser jogado, queima com luz vermelha e chama o monstro até apagar
-        Radio = 2      // rádio: começa a tocar quando cai e chama o monstro até a bateria acabar
+        Radio = 2,     // rádio: começa a tocar quando cai e chama o monstro até a bateria acabar
+        Trap = 3       // armadilha: o item jogado se planta onde cai e arma sozinho (vira uma BearTrap: dano, prende e faz barulho)
     }
 
     /// <summary>Peso do item nas mãos: decide o que dá para fazer segurando com uma mão só.</summary>
@@ -38,7 +40,7 @@ namespace HorrorFPS
     {
         [Tooltip("Nome do estilo, mostrado na tela ao trocar (ex.: 'Coronhada').")]
         public string label = "Coronhada";
-        [Tooltip("Como o item é usado neste estilo. Arma branca: golpe (toque = fraco, segurar = forte). Arma de fogo: muda o modo de tiro. Outros tipos não valem como estilo (fica o normal).")]
+        [Tooltip("Como o item é usado neste estilo. Arma branca: golpe (toque = fraco, segurar = forte). Arma de fogo: muda o modo de tiro. Arremessável: o item passa a ser jogado (usa os campos de arremesso do item). Jato: usa os campos de jato do item (extintor). Lanterna e Nenhum não valem como estilo (fica o normal).")]
         public EquipKind kind = EquipKind.Melee;
 
         [Header("Na mão")]
@@ -242,6 +244,46 @@ namespace HorrorFPS
         public Color flareColor = new Color(1f, 0.28f, 0.16f, 1f);
         public float flareRange = 15f;
         public float flareIntensity = 3.2f;
+        [Tooltip("Dano no que o objeto jogado acertar na PRIMEIRA batida (monstro, jogador, caixa). 0 = só distrai.")]
+        public float throwDamage = 0f;
+
+        // ---- extras de arma branca
+        [Tooltip("Dano em QUEM SEGURA quando o item quebra na mão (o caco de vidro corta a mão). 0 = nada.")]
+        public float breakSelfDamage = 0f;
+        [Tooltip("Chance (0..1) de cada golpe que acerta abrir um sangramento no alvo (só quem tem vida: monstro, jogador).")]
+        [Range(0f, 1f)] public float bleedChance = 0f;
+        [Tooltip("Dano por segundo do sangramento.")]
+        public float bleedDamagePerSecond = 2f;
+        [Tooltip("Quanto tempo o sangramento dura (segundos). Um sangramento novo no mesmo alvo renova o tempo.")]
+        public float bleedSeconds = 5f;
+        [Tooltip("Machado: corta madeira. Contra um Breakable marcado como madeira o dano é multiplicado por 'Wood Damage Multiplier' (as outras armas fazem o dano reduzido do próprio Breakable).")]
+        public bool chopsWood;
+        public float woodDamageMultiplier = 3f;
+
+        // ---- jato (EquipKind.Spray, ou estilo Jato: extintor)
+        [Tooltip("Alcance do jato em metros.")]
+        public float sprayRange = 4.5f;
+        [Tooltip("Abertura do cone do jato, em graus.")]
+        [Range(5f, 60f)] public float sprayAngle = 22f;
+        [Tooltip("Segundos de jato que a carga dura (0 = não acaba).")]
+        public float spraySeconds = 8f;
+        [Tooltip("Segundos que o monstro fica atordoado (parado e cego) depois de pego pelo jato.")]
+        public float sprayStunSeconds = 3f;
+        [Tooltip("Raio do barulho do jato (metros), repetido enquanto o botão está apertado.")]
+        public float sprayNoise = 12f;
+        public Color sprayColor = new Color(0.92f, 0.94f, 0.96f, 1f);
+
+        // ---- chama (lanterna do tipo isqueiro)
+        [Tooltip("Luz de chama (ponto alaranjado tremendo) no lugar do feixe da lanterna. A 'bateria' vira o fluido do isqueiro.")]
+        public bool flame;
+        [Tooltip("Onde fica a chama, em metros, no espaço do modelo na mão (o pavio).")]
+        public Vector3 flamePoint = new Vector3(0f, 0.04f, 0f);
+        [Tooltip("Filho do modelo que abre ao acender (a tampa do isqueiro). Procura pelo nome (contém). Vazio = nenhum.")]
+        public string lidChild = "Tampa";
+        [Tooltip("Giro da tampa aberta, somado ao giro fechado.")]
+        public Vector3 lidOpenEuler = new Vector3(0f, 0f, 105f);
+        [Tooltip("Aceso, acende velas, tochas e pavios (componente Lightable) que o jogador olha e usa.")]
+        public bool ignites = true;
 
         // ---- estilos de uso (tecla V)
         [Tooltip("Nome do jeito normal de usar o item, mostrado ao voltar para ele (ex.: 'Tiro').")]
@@ -252,6 +294,19 @@ namespace HorrorFPS
         public float styleSwitchSeconds = 0.7f;
 
         [NonSerialized] ItemEquip[] resolvedStyles;
+
+        /// <summary>True se o item solta jato (é do tipo Jato ou tem um estilo Jato).</summary>
+        public bool HasSpray
+        {
+            get
+            {
+                if (kind == EquipKind.Spray) return true;
+                if (styles != null)
+                    for (int i = 0; i < styles.Length; i++)
+                        if (styles[i] != null && styles[i].kind == EquipKind.Spray) return true;
+                return false;
+            }
+        }
 
         /// <summary>True se o item tem outro jeito de usar além do normal.</summary>
         public bool HasStyles { get { return styles != null && styles.Length > 0; } }
@@ -303,6 +358,16 @@ namespace HorrorFPS
                 c.durability = 0;                   // a coronhada não gasta a arma
                 c.useSound = s.hitSound;
             }
+            else if (s.kind == EquipKind.Throwable)
+            {
+                c.kind = EquipKind.Throwable;      // os campos de arremesso são os do próprio item (o caco de vidro vira arremesso)
+                c.durability = 0;
+            }
+            else if (s.kind == EquipKind.Spray)
+            {
+                c.kind = EquipKind.Spray;          // os campos de jato são os do próprio item (o extintor solta o jato)
+                c.durability = 0;
+            }
             else if (s.kind == EquipKind.Firearm && kind == EquipKind.Firearm)
             {
                 c.automatic = s.automatic;
@@ -337,6 +402,7 @@ namespace HorrorFPS
         public const string Ammo = "ammo";
         public const string Durability = "dur";
         public const string Style = "style";        // estilo de uso atual (0 = normal; ver ItemEquip.styles)
+        public const string Spray = "spray";        // carga do jato, em décimos de segundo (extintor)
 
         public static bool Has(ItemData d, EquipKind k) { return d != null && d.equip != null && d.equip.kind == k; }
 
@@ -373,6 +439,7 @@ namespace HorrorFPS
                 case EquipKind.Firearm: it.SetCounter(Ammo, Mathf.Max(0, e.magazineSize)); break;
                 case EquipKind.Melee: if (e.durability > 0) it.SetCounter(Durability, e.durability); break;
             }
+            if (e.HasSpray && e.spraySeconds > 0f) it.SetCounter(Spray, SprayFull(e));
             it.SetFlag(Ready);
         }
 
@@ -388,6 +455,16 @@ namespace HorrorFPS
             return it.HasFlag(Ready) ? it.GetCounter(Battery) : it.data.equip.batterySeconds;
         }
 
+        /// <summary>Carga cheia do jato, em décimos de segundo.</summary>
+        public static int SprayFull(ItemEquip e) { return e == null ? 0 : Mathf.Max(1, Mathf.RoundToInt(e.spraySeconds * 10f)); }
+
+        /// <summary>Carga do jato que resta, em décimos de segundo.</summary>
+        public static int SprayOf(ItemInstance it)
+        {
+            if (it == null || it.data == null || it.data.equip == null) return 0;
+            return it.HasFlag(Ready) ? it.GetCounter(Spray) : SprayFull(it.data.equip);
+        }
+
         public static int DurabilityOf(ItemInstance it)
         {
             if (it == null || it.data == null || it.data.equip == null) return 0;
@@ -400,18 +477,29 @@ namespace HorrorFPS
             if (it == null || it.data == null || it.data.equip == null) return "";
             ItemEquip e = it.data.equip;
             string style = e.HasStyles ? "  •  " + StyleLabel(it) : "";
+            if (e.HasSpray && e.spraySeconds > 0f)
+                style = "  •  Carga " + Mathf.RoundToInt(100f * SprayOf(it) / SprayFull(e)) + "%" + style;
             switch (e.kind)
             {
                 case EquipKind.Firearm:
                     return "Carregador " + AmmoOf(it) + "/" + e.magazineSize + style;
                 case EquipKind.Flashlight:
+                    if (e.flame)
+                    {
+                        if (e.batterySeconds <= 0) return it.HasFlag(Lit) ? "aceso" : "apagado";
+                        return "Fluido " + Mathf.RoundToInt(100f * BatteryOf(it) / Mathf.Max(1, e.batterySeconds)) + "%" + (it.HasFlag(Lit) ? "  •  aceso" : "");
+                    }
                     if (e.batterySeconds <= 0) return it.HasFlag(Lit) ? "ligada" : "desligada";
                     return "Bateria " + Mathf.RoundToInt(100f * BatteryOf(it) / Mathf.Max(1, e.batterySeconds)) + "%" + (it.HasFlag(Lit) ? "  •  ligada" : "");
                 case EquipKind.Melee:
                     if (e.durability > 0) return "Durabilidade " + DurabilityOf(it) + "/" + e.durability + style;
-                    return e.HasStyles ? StyleLabel(it) : "";
+                    return style.Length > 5 ? style.Substring(5) : "";
                 case EquipKind.Throwable:
                     return "Quantidade " + Mathf.Max(1, it.stack);
+                case EquipKind.Spray:
+                    return style.Length > 5 ? style.Substring(5) : style;
+                case EquipKind.None:
+                    return style.Length > 5 ? style.Substring(5) : style;
             }
             return "";
         }

@@ -11,7 +11,7 @@ namespace HorrorFPS
     /// campo de visão que "respira" e câmera que balança de leve. Tudo só na imagem desse jogador (CameraFx + overlay dele).
     /// Para ligar a um Volume de pós-processamento (URP/HDRP), use o evento 'onInsanity' (0..1).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Sanity/Sanity FX")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity FX")]
     [PlayerModule("Sanidade", 1)]
     [RequireComponent(typeof(SanityComponent), typeof(PlayerOverlay))]
     public class SanityFX : MonoBehaviour, ICameraModifier, ISanityListener

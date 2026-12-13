@@ -17,7 +17,6 @@ namespace HorrorFPS
         }
 
         // ------------------------------------------------------------------ teclado numérico
-        [MenuItem(HorrorFPSMenu.Levels + "Create Keypad", false, HorrorFPSMenu.LevelsOrder + 5)]
         static void CreateKeypad()
         {
             Material plate = WizardUtil.Mat("Keypad_Plate", new Color(0.12f, 0.13f, 0.14f, 1f));
@@ -94,7 +93,6 @@ namespace HorrorFPS
         }
 
         // ------------------------------------------------------------------ objeto examinável
-        [MenuItem(HorrorFPSMenu.Levels + "Add Inspectable Object To Selected", false, HorrorFPSMenu.LevelsOrder + 6)]
         static void AddInspectable()
         {
             GameObject sel = Selection.activeGameObject;
@@ -106,7 +104,6 @@ namespace HorrorFPS
                 + "(mouse) / acionáveis pelo botão (controle), use 'Add Scene Hotspot To Selected' num filho. Preencha 'Title' e 'Description'.", sel);
         }
 
-        [MenuItem(HorrorFPSMenu.Levels + "Add Scene Hotspot To Selected", false, HorrorFPSMenu.LevelsOrder + 7)]
         static void AddHotspot()
         {
             GameObject sel = Selection.activeGameObject;

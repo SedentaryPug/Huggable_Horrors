@@ -12,7 +12,7 @@ namespace HorrorFPS
     /// Para a zona seguir a luz, ponha o conjunto de luzes em 'Light Source' (SwitchableLights): com as luzes apagadas, ou falhando
     /// (LightFailure), a zona vale 'Multiplier When Off' (escuro) em vez do multiplicador normal, devagar, junto com o brilho.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Visibility Zone")]
+    [AddComponentMenu("Huggable Horrors/Body/Visibility Zone")]
     public class VisibilityZone : MonoBehaviour
     {
         public enum Preset

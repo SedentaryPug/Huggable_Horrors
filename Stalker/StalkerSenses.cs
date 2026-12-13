@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// A audição é um INoiseHearer: o NoiseSystem do framework chama OnNoiseHeard, e aqui o volume real
     /// (distância + paredes + audição do nível de atenção) decide se o som vira um StalkerNoise.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Stalker Senses")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Senses")]
     public class StalkerSenses : MonoBehaviour, INoiseHearer
     {
         [Tooltip("Cabeça do monstro (olhos e ouvidos). Vazio = 1,6 m acima do objeto.")]
@@ -221,6 +221,7 @@ namespace HorrorFPS
             Transform src = StalkerBridge.SourceOf(ev);
             if (src != null && src.IsChildOf(transform)) return;
             if (src != null && src.GetComponentInParent<StalkerBrain>() != null) return;     // perseguidores não se alertam uns aos outros
+            if (StalkerBridge.IsExcludedSource(src)) return;                                    // teste de IA: o barulho do jogador de verdade não conta
             if (src != null)
             {
                 StalkerTarget maker = StalkerBridge.TargetOf(src);

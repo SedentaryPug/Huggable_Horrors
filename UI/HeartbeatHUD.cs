@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// HeartbeatComponent (cresce a cada batida, fica mais vermelho e mais forte conforme o coração dispara).
     /// Para usar o seu ícone: arraste um Sprite em 'Icon' (ou chame SetIcon). O resto continua funcionando igual.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Heartbeat HUD")]
+    [AddComponentMenu("Huggable Horrors/UI/Heartbeat HUD")]
     [PlayerModule("Interface", 3)]
     [RequireComponent(typeof(PlayerOverlay), typeof(HeartbeatComponent))]
     public class HeartbeatHUD : MonoBehaviour

@@ -5,7 +5,7 @@ namespace HorrorFPS
     /// <summary>
     /// Inventário em lista. Marque 'Unlimited' para espaço infinito, ou limite por espaços (soma de ItemData.listSlots).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Inventory/List Container")]
+    [AddComponentMenu("Huggable Horrors/Inventory/List Container")]
     public class ListContainer : ItemContainer
     {
         [SerializeField] bool unlimited;

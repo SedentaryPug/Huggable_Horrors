@@ -14,7 +14,7 @@ namespace HorrorFPS
     /// (serve para monstros que nascem por Spawner ou chegam de outra cena, cujo prefab não pode apontar para a cena).
     /// Por código: StalkerSceneHooks.Raise(cérebro, id, argumento) e o evento global StalkerSceneHooks.AnyRaised.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Stalker Scene Hooks")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Scene Hooks")]
     public class StalkerSceneHooks : MonoBehaviour
     {
         [Serializable] public class StringEvent : UnityEvent<string> { }

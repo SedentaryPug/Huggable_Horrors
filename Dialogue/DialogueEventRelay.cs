@@ -13,7 +13,7 @@ namespace HorrorFPS
     /// O grafo (asset) guarda só o id; este componente é a parte "desta cena / deste NPC". No modo "Só deste objeto"
     /// o mesmo grafo pode ser usado por vários NPCs e cada um liga o id a coisas diferentes, sem um acionar o do outro.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Dialogue/Dialogue Event Relay")]
+    [AddComponentMenu("Huggable Horrors/Dialogue/Dialogue Event Relay")]
     public class DialogueEventRelay : MonoBehaviour
     {
         [Serializable] public class StringEvent : UnityEvent<string> { }

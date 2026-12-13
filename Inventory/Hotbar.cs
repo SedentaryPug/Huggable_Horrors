@@ -12,7 +12,7 @@ namespace HorrorFPS
     /// O teto é MaxSlots (a constante logo abaixo): são as teclas que existem (12). Para ter mais, aumente MaxSlots e acrescente
     /// teclas em KeyPath()/KeyLabel(); o controle (D-pad) escolhe qualquer slot, com ou sem tecla.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Inventory/Hotbar")]
+    [AddComponentMenu("Huggable Horrors/Inventory/Hotbar")]
     [PlayerModule("Inventário", 1)]
     public class Hotbar : MonoBehaviour
     {

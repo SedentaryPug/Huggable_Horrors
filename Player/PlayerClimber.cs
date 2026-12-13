@@ -10,6 +10,7 @@ namespace HorrorFPS
     /// Pular solta (com impulso para trás), Interagir solta, passar do topo/base sai da escada.
     /// </summary>
     [RequireComponent(typeof(PlayerContext))]
+    [AddComponentMenu("Huggable Horrors/Player/Player Climber")]
     public class PlayerClimber : MonoBehaviour
     {
         [SerializeField] float snapSpeed = 4f;

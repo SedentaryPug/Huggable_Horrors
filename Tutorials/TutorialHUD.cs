@@ -14,7 +14,7 @@ namespace HorrorFPS
     /// meio da tela com "Aperte E para continuar" e só fecha quando o jogador dono da dica aperta esse botão. O tempo e o controle voltam
     /// logo em seguida; se o jogador morrer ou uma cutscene começar, a dica é descartada e o jogo descongela sozinho.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Tutorials/Tutorial HUD")]
+    [AddComponentMenu("Huggable Horrors/Tutorials/Tutorial HUD")]
     [PlayerModule("Interface", 4)]
     [RequireComponent(typeof(PlayerOverlay))]
     public class TutorialHUD : MonoBehaviour

@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Coloque no jogador (ou no objeto do corpo): o PlayerBodyPresenter o acha no Start, como os outros IPoseModifier.
     /// Se adicionar em tempo de execução, chame body.AddModifier(este componente).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Pose Heart Tremor")]
+    [AddComponentMenu("Huggable Horrors/Body/Pose Heart Tremor")]
     public class PoseHeartTremor : MonoBehaviour, IPoseModifier
     {
         ItemTremor tremor;

@@ -24,7 +24,7 @@ namespace HorrorFPS
     /// (Tools > Horror FPS > Player > Surfaces). Trocar o 'Preset' preenche os campos; depois ajuste à vontade.
     /// O SOM do passo e o raio de barulho dos passos continuam no NoiseSurface (pode ficar no mesmo objeto).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/World/Surface Properties")]
+    [AddComponentMenu("Huggable Horrors/World/Surface Properties")]
     [DisallowMultipleComponent]
     public class SurfaceProperties : MonoBehaviour
     {

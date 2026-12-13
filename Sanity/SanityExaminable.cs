@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// diferente conforme a sanidade de QUEM interage. O texto aparece nas legendas do jogador que interagiu.
     /// Cada linha é uma SanityLine (variantes por sanidade). Várias linhas formam uma pequena conversa.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Sanity/Sanity Examinable")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Examinable")]
     public class SanityExaminable : Interactable
     {
         [SerializeField] string examineVerb = "Examinar";

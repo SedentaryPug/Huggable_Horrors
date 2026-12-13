@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Item coletável: ao pegar, liga uma variável do jogo (ex.: "tem_chave"), avisa na tela e some para sempre — como o objeto
     /// tem SaveableEntity, ele continua sumido ao voltar para a cena e ao carregar o save.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Pickup")]
+    [AddComponentMenu("Huggable Horrors/World/Pickup")]
     public class Pickup : Interactable
     {
         [Header("Item")]

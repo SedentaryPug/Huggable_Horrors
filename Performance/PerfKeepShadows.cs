@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Ela continua contando no orçamento do PerfDirector, então use em poucas.
     /// </summary>
     [RequireComponent(typeof(Light))]
-    [AddComponentMenu("HorrorFPS/Performance/Keep Shadows")]
+    [AddComponentMenu("Huggable Horrors/Performance/Perf Keep Shadows")]
     public class PerfKeepShadows : MonoBehaviour
     {
     }

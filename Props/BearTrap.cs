@@ -11,7 +11,7 @@ namespace HorrorFPS
     /// Dá para desarmar (e rearmar, se permitido) mirando nela e apertando Interagir.
     /// Ponha SaveableEntity no mesmo objeto para salvar o estado.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Bear Trap")]
+    [AddComponentMenu("Huggable Horrors/Props/Bear Trap")]
     public class BearTrap : Interactable, ISaveable
     {
         public enum TrapState { Armed, Sprung, Disarmed }

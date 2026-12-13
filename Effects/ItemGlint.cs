@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Brilho que acompanha um item no chão. Fica num objeto separado (não altera o item nem o tamanho dele) e some junto com ele.
     /// Criado sozinho pelo ItemFxRunner.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Effects/Item Glint")]
+    [AddComponentMenu("Huggable Horrors/Effects/Item Glint")]
     public class ItemGlint : MonoBehaviour
     {
         [Tooltip("Distância (m) a partir da qual o brilho aparece.")]

@@ -12,7 +12,7 @@ namespace HorrorFPS
     /// estes módulos, as ações novas ficam AQUI (arquivo único, fácil de migrar). Elas ainda não aparecem no painel de
     /// remapeamento; para mudar uma tecla, edite os caminhos em Build().
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Input/Item Input")]
+    [AddComponentMenu("Huggable Horrors/Input/Item Input")]
     [PlayerModule("Entrada", 5)]
     public class ItemInput : MonoBehaviour
     {
@@ -62,7 +62,10 @@ namespace HorrorFPS
         public InputAction GodInvisible { get; private set; } // F3
         public InputAction GodStamina { get; private set; }   // F4
         public InputAction GodAmmo { get; private set; }      // F5
-        public InputAction Objectives { get; private set; }   // abre o inventário na aba Registros (e fecha, se já está nela): J / clique do analógico direito (ignorado escondido, onde esse botão segura o fôlego)
+        public InputAction SecLeft { get; private set; }      // ação SECUNDÁRIA da mão esquerda: LB (toque e segurar). Hoje: focar a mira de uma arma de fogo
+        public InputAction SecRight { get; private set; }     // ação SECUNDÁRIA da mão direita: RB (toque e segurar)
+        public InputAction Objectives { get; private set; }   // abre o inventário na aba Registros (e fecha, se já está nela): J no teclado
+        public InputAction OpenDiary { get; private set; }    // D-pad baixo (controle): abre o diário (aba Registros) com a mochila fechada. Separado do Objectives porque dentro do inventário o D-pad baixo navega
 
         /// <summary>True se o jogador usa mouse (cursor vem do delta do mouse); senão o cursor vem do analógico.</summary>
         public bool UsesMouse { get; private set; }
@@ -91,6 +94,7 @@ namespace HorrorFPS
 
         void OnDestroy()
         {
+            foreach (InputAction t in tapActions) TapActions.Remove(t);
             if (asset != null) Destroy(asset);
         }
 
@@ -107,17 +111,21 @@ namespace HorrorFPS
             asset.name = "HorrorFPS.ItemInput";
             map = asset.AddActionMap("Items");
 
-            Toggle = Button("Toggle", "<Keyboard>/tab", "<Gamepad>/buttonNorth");
+            // controle: TOQUE no Back/View abre a mochila (segurar o Back abre o mapa rápido: MapaRapido). Só conta ao soltar, dentro de 0,3 s.
+            Toggle = Button("Toggle", "<Keyboard>/tab");
+            Toggle.AddBinding("<Gamepad>/select", interactions: "tap(duration=0.3)");
+            tapActions.Add(Toggle);
             ToggleBag = Button("ToggleBag", "<Keyboard>/i");
             Select = Button("Select", "<Mouse>/leftButton", "<Gamepad>/buttonSouth", "<Keyboard>/enter", "<Keyboard>/space");
             Secondary = Button("Secondary", "<Mouse>/rightButton", "<Gamepad>/buttonWest", "<Keyboard>/e");
             // com o menu do item aberto: E (ou X no controle) ATIVA a opção em foco, em vez de reabrir o menu no item. Enter, Espaço e A também ativam (via Select).
             MenuPick = Button("MenuPick", "<Keyboard>/e", "<Gamepad>/buttonWest");
-            Rotate = Button("Rotate", "<Keyboard>/r", "<Gamepad>/rightShoulder");
-            RotateBack = Button("RotateBack", "<Keyboard>/q", "<Gamepad>/leftShoulder");
+            // dentro do inventário: LT / RT giram o item na mão (e viram páginas / aproximam). LB / RB ficaram para trocar de seção (TabPrev / TabNext)
+            Rotate = Button("Rotate", "<Keyboard>/r", "<Gamepad>/rightTrigger");
+            RotateBack = Button("RotateBack", "<Keyboard>/q", "<Gamepad>/leftTrigger");
             Cancel = Button("Cancel", "<Keyboard>/backspace", "<Gamepad>/buttonEast");
             Drop = Button("Drop", "<Keyboard>/g");
-            Inspect = Button("Inspect", "<Keyboard>/f", "<Gamepad>/leftShoulder");
+            Inspect = Button("Inspect", "<Keyboard>/f", "<Gamepad>/buttonNorth");
             Organize = Button("Organize", "<Keyboard>/o", "<Gamepad>/leftStickPress");
             NavUp = Button("NavUp", "<Keyboard>/upArrow", "<Keyboard>/w", "<Gamepad>/dpad/up");
             NavDown = Button("NavDown", "<Keyboard>/downArrow", "<Keyboard>/s", "<Gamepad>/dpad/down");
@@ -129,12 +137,15 @@ namespace HorrorFPS
             UseRight = Button("UseRight", "<Mouse>/rightButton", "<Gamepad>/rightTrigger");
             UseEquipped = Button("UseEquipped", "<Mouse>/leftButton", "<Mouse>/rightButton", "<Gamepad>/leftTrigger", "<Gamepad>/rightTrigger");
             // G segura o item com as duas mãos. Com um item em cada mão: toque = o da direita, segurar = o da esquerda (como no Dark Souls). RB no controle.
-            TwoHand = Button("TwoHand", "<Keyboard>/g", "<Gamepad>/rightShoulder");
+            TwoHand = Button("TwoHand", "<Keyboard>/g");        // no controle: modo "duas mãos" do Switch mode (D-pad cima, RodaDeUso)
             // largar o item equipado (a tecla Q e o D-pad cima ficaram livres quando a mira e a lanterna saíram deles)
-            DropEquipped = Button("DropEquipped", "<Keyboard>/q", "<Gamepad>/dpad/up");
+            DropEquipped = Button("DropEquipped", "<Keyboard>/q");      // no controle: "Largar" no Switch mode (D-pad cima)
+            // ação SECUNDÁRIA de cada mão no controle: LB = mão esquerda, RB = mão direita (toque e segurar). Sem botão no teclado/mouse.
+            SecLeft = Button("SecLeft", "<Gamepad>/leftShoulder");
+            SecRight = Button("SecRight", "<Gamepad>/rightShoulder");
             // arma de fogo nas DUAS mãos, como nos jogos de tiro: direito / LT segurado foca, esquerdo / RT atira (não depende de qual mão a segurava)
-            Aim = Button("Aim", "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
-            Fire = Button("Fire", "<Mouse>/leftButton", "<Gamepad>/rightTrigger");
+            Aim = Button("Aim", "<Mouse>/rightButton", "<Gamepad>/rightShoulder", "<Gamepad>/leftShoulder");     // segurar a ação secundária (RB / LB) foca
+            Fire = Button("Fire", "<Mouse>/leftButton", "<Gamepad>/rightTrigger", "<Gamepad>/leftTrigger");     // gatilho: qualquer um dos dois
 
             // ações de valor (Vector2): forma curta do AddAction (nome, tipo, binding). Os controles já são Vector2,
             // então ReadValue<Vector2>() funciona sem declarar o tipo esperado.
@@ -144,9 +155,10 @@ namespace HorrorFPS
             RightStick = map.AddAction("RightStick", InputActionType.Value, "<Gamepad>/rightStick");
 
             // atalhos em jogo (o código só os lê com o inventário fechado)
-            HotbarPrev = Button("HotbarPrev", "<Gamepad>/dpad/left");
-            HotbarNext = Button("HotbarNext", "<Gamepad>/dpad/right");
-            HotbarUse = Button("HotbarUse", "<Gamepad>/leftShoulder");
+            // no controle o hotbar virou a roda de itens por mão (D-pad esquerda / direita, RodaDeUso): estas ficam só para código / remapeamento
+            HotbarPrev = Button("HotbarPrev");
+            HotbarNext = Button("HotbarNext");
+            HotbarUse = Button("HotbarUse");
             HotbarKeys = new InputAction[Hotbar.MaxSlots];
             for (int i = 0; i < HotbarKeys.Length; i++)
             {
@@ -156,25 +168,33 @@ namespace HorrorFPS
             }
 
             // equipamentos em jogo (lidos pelo EquipmentController com o inventário fechado)
-            Reload = Button("Reload", "<Keyboard>/r", "<Gamepad>/dpad/down");
-            // estilo de uso do item (espingarda <-> coronhada): V. No controle não sobrou botão: segurar o D-pad baixo (Reload) troca e o toque recarrega (EquipmentController)
+            Reload = Button("Reload", "<Keyboard>/r", "<Gamepad>/buttonWest");        // X é o mesmo botão de Interagir: quem pega / interage tem prioridade (EquipmentController cede)
+            // estilo de uso do item (espingarda <-> coronhada): V. No controle: D-pad cima abre o Switch mode (RodaDeUso)
             SwitchStyle = Button("SwitchStyle", "<Keyboard>/v");
             // a lanterna é item de mão: liga e desliga com o botão da mão em que está (UseLeft / UseRight)
 
             // abas do inventário (só lidas com a tela aberta)
-            TabPrev = Button("TabPrev", "<Keyboard>/z", "<Keyboard>/pageUp", "<Gamepad>/leftTrigger");
-            TabNext = Button("TabNext", "<Keyboard>/x", "<Keyboard>/pageDown", "<Gamepad>/rightTrigger");
+            TabPrev = Button("TabPrev", "<Keyboard>/z", "<Keyboard>/pageUp", "<Gamepad>/leftShoulder");
+            TabNext = Button("TabNext", "<Keyboard>/x", "<Keyboard>/pageDown", "<Gamepad>/rightShoulder");
 
             HoldBreath = Button("HoldBreath", "<Keyboard>/h", "<Gamepad>/rightStickPress");
-            Objectives = Button("Objectives", "<Keyboard>/j", "<Gamepad>/rightStickPress");
+            Objectives = Button("Objectives", "<Keyboard>/j");
+            OpenDiary = Button("OpenDiary", "<Gamepad>/dpad/down");   // só lido com o inventário fechado (HandleClosed / abertura da mochila 3D)
 
             // modo deus (só lido em Editor / Development Build)
-            GodMaster = Button("GodMaster", "<Keyboard>/f1", "<Gamepad>/select");
+            GodMaster = Button("GodMaster", "<Keyboard>/f1");       // só no teclado
             GodInvincible = Button("GodInvincible", "<Keyboard>/f2");
             GodInvisible = Button("GodInvisible", "<Keyboard>/f3");
             GodStamina = Button("GodStamina", "<Keyboard>/f4");
             GodAmmo = Button("GodAmmo", "<Keyboard>/f5");
+
+            foreach (InputAction t in tapActions) TapActions.Add(t);
         }
+
+        // ações com interação (toque): "apertou" só vale quando a interação dispara
+        readonly System.Collections.Generic.HashSet<InputAction> tapActions = new System.Collections.Generic.HashSet<InputAction>();
+        // todas as ações com toque (de todos os jogadores): Pressed() olha aqui
+        static readonly System.Collections.Generic.HashSet<InputAction> TapActions = new System.Collections.Generic.HashSet<InputAction>();
 
         InputAction Button(string name, params string[] paths)
         {
@@ -201,7 +221,11 @@ namespace HorrorFPS
         }
 
         // ------------------------------------------------------------------ leitura
-        public static bool Pressed(InputAction a) { return a != null && a.WasPressedThisFrame(); }
+        public static bool Pressed(InputAction a)
+        {
+            if (a == null) return false;
+            return TapActions.Contains(a) ? a.WasPerformedThisFrame() : a.WasPressedThisFrame();
+        }
         public static bool Released(InputAction a) { return a != null && a.WasReleasedThisFrame(); }
         public static bool Held(InputAction a) { return a != null && a.IsPressed(); }
         public static Vector2 Vec(InputAction a) { return a != null ? a.ReadValue<Vector2>() : Vector2.zero; }

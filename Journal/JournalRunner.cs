@@ -7,6 +7,7 @@ namespace HorrorFPS
     /// muda, reconfere de tempos em tempos os registros que dependem de variáveis (por exemplo depois de carregar um save) e mostra
     /// o aviso na tela quando um registro novo entra ("Diário: ...").
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Journal/Journal Runner")]
     public class JournalRunner : MonoBehaviour
     {
         static JournalRunner instance;

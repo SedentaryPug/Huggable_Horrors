@@ -26,7 +26,7 @@ namespace HorrorFPS
     /// O id precisa ser único na cena e estável. O Editor gera um GUID sozinho; se estiver vazio, usa o caminho na hierarquia.
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("HorrorFPS/Save/Saveable Entity")]
+    [AddComponentMenu("Huggable Horrors/Save/Saveable Entity")]
     public class SaveableEntity : MonoBehaviour
     {
         [Tooltip("Identificador único e estável deste objeto na cena. Gerado automaticamente — não copie entre objetos.")]

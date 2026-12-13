@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// coice de tiro, avanço do golpe, mãos baixando ao equipar, arfada. Molas amortecidas somadas ao PoseDelta — nenhum clipe
     /// necessário, e os outros jogadores veem a reação junto com o corpo.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Animation/Pose Impulse")]
+    [AddComponentMenu("Huggable Horrors/Animation/Pose Impulse")]
     public class PoseImpulse : MonoBehaviour, IPoseModifier
     {
         [Header("Mola")]

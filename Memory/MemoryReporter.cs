@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// "Isto que acabou de acontecer pode ser lembrado": ligue o método Report em qualquer UnityEvent (abrir um armário, pegar
     /// um remédio, quebrar uma porta). Quem fez é o jogador mais perto deste objeto.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Memory/Memory Reporter")]
+    [AddComponentMenu("Huggable Horrors/Memory/Memory Reporter")]
     public class MemoryReporter : MonoBehaviour
     {
         [Tooltip("Id da ação (Memory Catalog) que fica na memória.")]

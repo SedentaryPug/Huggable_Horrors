@@ -9,7 +9,7 @@ namespace HorrorFPS
     ///   - os métodos "...ById" recebem o id escrito no próprio evento (um componente serve para vários objetivos).
     /// Combine com um SmartEventTrigger (volume + "Once") para "entrou na sala: começa o objetivo".
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Objectives/Objective Actions")]
+    [AddComponentMenu("Huggable Horrors/Objectives/Objective Actions")]
     public class ObjectiveActions : MonoBehaviour
     {
         [Tooltip("Id do objetivo (campo 'Id' do ObjectiveCatalog) usado pelos métodos sem parâmetro.")]

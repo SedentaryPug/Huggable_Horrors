@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// Só a IMAGEM da câmera muda (CameraFx): mira, interação e física continuam usando a câmera limpa.
     /// O head bob antigo do FirstPersonController é desligado por reflexão (suppressBaseBob) para não somar com este.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Dynamic Head Bob")]
+    [AddComponentMenu("Huggable Horrors/Body/Dynamic Head Bob")]
     [PlayerModule("Corpo", 3)]
     public class DynamicHeadBob : MonoBehaviour, ICameraModifier
     {

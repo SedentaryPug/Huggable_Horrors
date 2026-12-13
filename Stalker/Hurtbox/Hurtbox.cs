@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("HorrorFPS/Hurtbox/Hurtbox")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Hurtbox/Hurtbox")]
     public class Hurtbox : MonoBehaviour, IItemHittable, IDamageable
     {
         [Header("Zona")]

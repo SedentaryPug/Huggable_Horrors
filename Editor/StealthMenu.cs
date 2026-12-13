@@ -15,7 +15,6 @@ namespace HorrorFPS
             return sv != null ? sv.pivot : Vector3.zero;
         }
 
-        [MenuItem(HorrorFPSMenu.Player + "Create Visibility Zone", false, HorrorFPSMenu.PlayerOrder + 6)]
         static void CreateVisibilityZone()
         {
             GameObject go = new GameObject("Visibility Zone");
@@ -31,7 +30,6 @@ namespace HorrorFPS
                 + "ou digite o multiplicador. Ela não muda a luz da cena: só diz ao perseguidor como enxergar quem está dentro.", go);
         }
 
-        [MenuItem(HorrorFPSMenu.Player + "Create Noise Surface", false, HorrorFPSMenu.PlayerOrder + 7)]
         static void CreateNoiseSurface()
         {
             GameObject go = new GameObject("Noise Surface");

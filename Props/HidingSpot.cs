@@ -12,7 +12,7 @@ namespace HorrorFPS
     /// A IA consulta com HidingSpot.IsHidden(jogador) e procura com spot.Inspect(monstro).
     /// Cada ponto em "Hide Points" é uma vaga (2 pontos = 2 jogadores cabem).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Hiding Spot")]
+    [AddComponentMenu("Huggable Horrors/Props/Hiding Spot")]
     public class HidingSpot : Interactable
     {
         [Header("Vagas (um ponto por jogador que cabe; vazio = o próprio objeto)")]

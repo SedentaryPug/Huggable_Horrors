@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// instância. Ligue-os em qualquer UnityEvent (Pickup, Door, Interactable, SmartEventTrigger). O "jogador" de cada ação é
     /// o que estiver mais perto deste objeto.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Quests/Quest Actions")]
+    [AddComponentMenu("Huggable Horrors/Quests/Quest Actions")]
     public class QuestActions : MonoBehaviour
     {
         [Tooltip("Id da missão usada pelos métodos sem parâmetro.")]

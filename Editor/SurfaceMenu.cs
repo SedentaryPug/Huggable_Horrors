@@ -9,8 +9,8 @@ namespace HorrorFPS
     /// </summary>
     static class SurfaceMenu
     {
-        const string Path = HorrorFPSMenu.Player + "Surfaces/";
-        const int Order = HorrorFPSMenu.PlayerOrder + 9;
+        const string Path = HorrorFPSMenu.Levels + "Surfaces/";
+        const int Order = HorrorFPSMenu.LevelsOrder + 10;
 
         static Vector3 ViewPoint()
         {
@@ -41,7 +41,6 @@ namespace HorrorFPS
             EditorUtility.SetDirty(noise);
         }
 
-        [MenuItem(Path + "Create Wet Floor", false, Order)]
         static void CreateWetFloor()
         {
             SurfaceProperties s;
@@ -51,7 +50,6 @@ namespace HorrorFPS
                 + "Deite a caixa sobre o chão (até uns 0,3 m de altura). O NoiseSurface no mesmo objeto dá o som de água aos passos.", go);
         }
 
-        [MenuItem(Path + "Create Slippery Floor (Ice)", false, Order + 1)]
         static void CreateSlipperyFloor()
         {
             SurfaceProperties s;
@@ -60,7 +58,6 @@ namespace HorrorFPS
                 + "Troque o Preset para 'Oil' (óleo) ou ajuste 'Traction' e as chances.", go);
         }
 
-        [MenuItem(Path + "Create Mud", false, Order + 2)]
         static void CreateMud()
         {
             SurfaceProperties s;
@@ -69,7 +66,6 @@ namespace HorrorFPS
             Debug.Log("[Surfaces] Lama criada: deixa mais lento quem anda nela (Speed Multiplier).", go);
         }
 
-        [MenuItem(Path + "Create Hazard Wall (Electrified)", false, Order + 3)]
         static void CreateHazardWall()
         {
             SurfaceProperties s;

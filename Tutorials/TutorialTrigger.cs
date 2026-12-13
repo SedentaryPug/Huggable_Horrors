@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Coloque num objeto com um Collider marcado como Trigger. A dica só aparece uma vez para cada jogador, em qualquer lugar do jogo.
     /// Também serve por evento: chame ShowForAll() ou Show(jogador) de um UnityEvent.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Tutorials/Tutorial Trigger")]
+    [AddComponentMenu("Huggable Horrors/Tutorials/Tutorial Trigger")]
     public class TutorialTrigger : MonoBehaviour
     {
         [Tooltip("Id da dica (veja as dicas padrão em TutorialDefaults ou crie as suas no TutorialCatalog).")]

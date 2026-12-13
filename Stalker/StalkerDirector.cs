@@ -18,7 +18,7 @@ namespace HorrorFPS
     /// (2) esconderijo: se ele VIU o jogador entrar num; (3) ping de roteiro. Entre perseguições há "sossego"
     /// (sem pistas) para o ritmo respirar. Nasce sozinho na cena quando o primeiro perseguidor liga.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Stalker Director")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Director")]
     public class StalkerDirector : MonoBehaviour
     {
         static StalkerDirector instance;

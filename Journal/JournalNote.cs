@@ -13,7 +13,7 @@ namespace HorrorFPS
     ///     abrir um save: para o jogo de verdade, passe o texto para o catálogo.
     /// Com 'Remove When Taken' a nota some do mundo para sempre depois de lida (com um SaveableEntity no objeto, também ao carregar o save).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Journal/Journal Note")]
+    [AddComponentMenu("Huggable Horrors/Journal/Journal Note")]
     public class JournalNote : Interactable
     {
         [Header("Registro")]

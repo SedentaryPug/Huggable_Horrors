@@ -12,6 +12,7 @@ namespace HorrorFPS
     /// Cada entidade escolhe quais Stats possui e qual deles é o "vital" (recebe dano e define a morte).
     /// </summary>
     [DisallowMultipleComponent]
+    [AddComponentMenu("Huggable Horrors/Stats/Stats Component")]
     public class StatsComponent : MonoBehaviour, IDamageable
     {
         [SerializeField] List<Stat> stats = new List<Stat>();
@@ -27,6 +28,7 @@ namespace HorrorFPS
         readonly Dictionary<StatType, Stat> lookup = new Dictionary<StatType, Stat>();
         readonly List<ActiveEffect> effects = new List<ActiveEffect>();
         bool initialized;
+        int playerBody;     // 0 = ainda não olhou, 1 = é corpo de jogador, 2 = não é
 
         public bool IsAlive { get; private set; } = true;
         public bool Invulnerable { get { return invulnerable; } set { invulnerable = value; } }
@@ -131,6 +133,7 @@ namespace HorrorFPS
             float amount = Mathf.Max(0f, info.amount);
             float armor = GetValue(StatType.Armor, 0f);
             if (armor > 0f) amount *= 1f - Mathf.Clamp01(armor / 100f);
+            if (IsPlayerBody()) amount *= Dificuldade.DanoRecebido;       // dificuldade central: só vale para jogadores
 
             float applied = -vital.Modify(-amount);
             if (applied > 0f)
@@ -140,6 +143,12 @@ namespace HorrorFPS
             }
             if (vital.IsEmpty) Die(info);
             return applied;
+        }
+
+        bool IsPlayerBody()
+        {
+            if (playerBody == 0) playerBody = GetComponentInParent<PlayerContext>(true) != null ? 1 : 2;
+            return playerBody == 1;
         }
 
         public float Heal(float amount)

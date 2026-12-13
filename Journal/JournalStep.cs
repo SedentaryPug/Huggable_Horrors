@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Passo de cutscene: põe um registro no diário (ex.: no fim da abertura, a primeira página do diário já vem com o jogador) ou o tira.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Journal")]
+    [AddComponentMenu("Huggable Horrors/Journal/Journal Step")]
     public class JournalStep : CutsceneStep
     {
         public enum Operation

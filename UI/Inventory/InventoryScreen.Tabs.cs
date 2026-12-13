@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace HorrorFPS
@@ -19,7 +20,7 @@ namespace HorrorFPS
 
         RectTransform content;                  // tudo que muda de aba mora aqui
         RecordBrowser records;                  // aba Registros: lista + leitor (diário, documentos e "Como jogar")
-        ObjectivesBrowser objectivesView;       // aba Objetivos: texto com rolagem
+        ObjectivesBrowser objectivesView;       // aba Objetivos: a escrivaninha (objetivos + anotações do jogador)
         MapViewer mapViewer;
         ItemInstance browseItem;                // registro/mapa selecionado
         ItemInstance shownBrowse;
@@ -27,6 +28,7 @@ namespace HorrorFPS
         const float TrayW = 200f;
         float trayColW;                         // largura extra da janela para a bandeja (só na mochila sozinha)
         TrayView tray;
+        Text keysHint;                          // aba Chaves: "passe o cursor..." enquanto o painel de detalhes está vazio
 
         RectTransform Host { get { return content != null ? content : window; } }
 
@@ -65,7 +67,7 @@ namespace HorrorFPS
         void BuildTabBar()
         {
             tabRects.Clear(); tabBacks.Clear(); tabTexts.Clear();
-            if (tabList.Count < 2) return;
+            if (tabList.Count < 2 || !TabNavigation) return;           // mochila 3D: as abas são os objetos do centro
             float x = winW - 16f - TabKeyW - tabList.Count * (TabW + 4f) + 4f;
             for (int i = 0; i < tabList.Count; i++)
             {
@@ -85,8 +87,8 @@ namespace HorrorFPS
         void BuildTabKeyHints(float leftX, float rightX)
         {
             bool kb = input != null && input.UsesMouse;
-            TabKeyChip(leftX, kb ? "Z" : "LT", true);
-            TabKeyChip(rightX + 4f, kb ? "X" : "RT", false);
+            TabKeyChip(leftX, kb ? "Z" : "LB", true);
+            TabKeyChip(rightX + 4f, kb ? "X" : "RB", false);
         }
 
         void TabKeyChip(float x, string label, bool left)
@@ -199,6 +201,7 @@ namespace HorrorFPS
             if (content != null) Destroy(content.gameObject);
             content = null;
             infoName = null; infoMeta = null; infoDesc = null;
+            keysHint = null;
         }
 
         void BuildContent()
@@ -216,6 +219,9 @@ namespace HorrorFPS
             }
 
             float x = 16f, w = winW - 32f;
+            // mochila 3D: o mapa é uma folha grampeada direto no quadro da parede, sem o painel da janela por trás
+            Transform fundoDaJanela = window != null ? window.Find("bg") : null;
+            if (fundoDaJanela != null) fundoDaJanela.gameObject.SetActive(!(activeTab == InventoryTab.Maps && !TabNavigation));
             switch (activeTab)
             {
                 case InventoryTab.Bag:
@@ -227,6 +233,7 @@ namespace HorrorFPS
 
                 case InventoryTab.Keys:
                 {
+                    if (BuildKeyRing(x, top, w)) break;
                     float listH = contentH - SoloInfoH - 4f;
                     LayoutColumn(owner, x, top, w, listH, maxCellSolo, false, (int)InventoryTab.Keys, RowsFor(InventoryTab.Keys, listH));
                     BuildInfoPanel(x, top + contentH - SoloInfoH, w, SoloInfoH);
@@ -238,14 +245,48 @@ namespace HorrorFPS
                     break;
 
                 case InventoryTab.Objectives:
-                    objectivesView = new ObjectivesBrowser(content, x, top, w, contentH);
+                    objectivesView = new ObjectivesBrowser(this, content, x, top, w, contentH);
                     break;
 
                 case InventoryTab.Maps:
+                    if (!TabNavigation) { mapViewer = new MapViewer(this, content, x, top, w, contentH, true); break; }      // mochila 3D: sem a lista (a mapoteca é a lista)
                     LayoutColumn(owner, x, top, SideListW, contentH, 48f, false, (int)InventoryTab.Maps, RowsFor(InventoryTab.Maps, contentH));
                     mapViewer = new MapViewer(this, content, x + SideListW + 12f, top, w - SideListW - 12f, contentH);
                     break;
             }
+        }
+
+        /// <summary>
+        /// Aba Chaves: um chaveiro com um cartão por chave (à esquerda) e o painel de detalhes da chave sob o cursor (à direita), em vez da lista
+        /// de itens. Falso (sem montar nada) se a aba tiver algo que não seja uma lista: aí vale o desenho de sempre.
+        /// </summary>
+        bool BuildKeyRing(float x, float y, float w)
+        {
+            List<ListContainer> lists = new List<ListContainer>();
+            for (int i = 0; i < owner.Containers.Count; i++)
+            {
+                ItemContainer c = owner.Containers[i];
+                if (c.ManualOnly || c.Tab != InventoryTab.Keys) continue;
+                ListContainer l = c as ListContainer;
+                if (l == null) return false;
+                lists.Add(l);
+            }
+            if (lists.Count == 0) return false;
+
+            float detailW = Mathf.Floor(Mathf.Min(400f, w * 0.38f));
+            float boardW = w - detailW - 12f;
+            float each = (contentH - (lists.Count - 1) * 8f) / lists.Count;
+            float yy = y;
+            for (int i = 0; i < lists.Count; i++)
+            {
+                views.Add(new KeyRingView(this, lists[i], Host, x, yy, boardW, each));
+                yy += each + 8f;
+            }
+            float dx = x + boardW + 12f;
+            BuildInfoPanel(dx, y, detailW, contentH);
+            keysHint = InvUI.Label(Host, "keysHint", "Passe o cursor sobre uma chave\npara ver os detalhes.", 14, TextAnchor.MiddleCenter, InvUI.TextDim);
+            InvUI.TopLeft(keysHint.rectTransform, dx + 16f, y + 16f, detailW - 32f, contentH - 32f);
+            return true;
         }
 
         void BuildTray(float x, float y, float w, float h)
@@ -288,6 +329,7 @@ namespace HorrorFPS
         void RefreshBrowse()
         {
             if (activeTab != InventoryTab.Maps || mapViewer == null) return;
+            if (!TabNavigation) return;         // mochila 3D: quem escolhe o mapa mostrado é a mapoteca da sala de registros
 
             if (browseItem == null || browseItem.container == null || browseItem.container.Owner != owner || browseItem.container.Tab != activeTab)
                 browseItem = FirstOfTab(activeTab);
@@ -296,19 +338,52 @@ namespace HorrorFPS
             shownBrowse = browseItem;
         }
 
+        // ------------------------------------------------------------------ digitação (anotações dos pontos do mapa)
+        /// <summary>true enquanto o painel de digitação do mapa está aberto: o teclado é do texto, e quem tem atalhos próprios (a mochila 3D) deve ignorá-los.</summary>
+        public bool CapturingText { get { return (mapViewer != null && mapViewer.Editing) || (objectivesView != null && objectivesView.Editing); } }
+
+        void TickMapEditor()
+        {
+            bool pad = player != null && player.Input != null && player.Input.IsGamepad;
+            // com mouse e teclado o clique é só o do mouse (Enter e Espaço também são "pegar" e apertariam a tecla sob o cursor)
+            bool click = pad ? ItemInput.Pressed(input.Select) : (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
+            Vector2Int nav = Vector2Int.zero;
+            int colorStep = 0;
+            if (pad)
+            {
+                if (ItemInput.Pressed(input.NavLeft)) nav.x = -1; else if (ItemInput.Pressed(input.NavRight)) nav.x = 1;
+                if (ItemInput.Pressed(input.NavUp)) nav.y = -1; else if (ItemInput.Pressed(input.NavDown)) nav.y = 1;
+                colorStep = ItemInput.Pressed(input.RotateBack) ? -1 : (ItemInput.Pressed(input.Rotate) ? 1 : 0);
+            }
+            Vector2 to = cursor;
+            bool moved = mapViewer != null && mapViewer.Editing
+                ? mapViewer.TickEditor(cursor, click, pad, nav, pad && ItemInput.Pressed(input.Cancel), colorStep, out to)
+                : objectivesView != null && objectivesView.TickEditor(cursor, click, pad, nav, pad && ItemInput.Pressed(input.Cancel), colorStep, out to);
+            if (moved)
+            {
+                cursor = overlay.ClampToViewport(to);
+                keyCursor = true;
+                UpdateCursorVisual();
+            }
+        }
+
         // ------------------------------------------------------------------ a cada quadro com a tela aberta
         void TickTabs(float scrollStep)
         {
             if (mapViewer != null)
                 mapViewer.Tick(cursor, ItemInput.Pressed(input.Select), ItemInput.Held(input.Select), scrollStep);
+            else if (objectivesView != null)
+                objectivesView.Tick(cursor, ItemInput.Pressed(input.Select), ItemInput.Held(input.Select), scrollStep);
             else if (records != null)
             {
-                // leitor: E / X alterna imagem e texto; Q / R (LB / RB) passam as páginas
+                // leitor: E / X alterna imagem e texto; Q / R (LT / RT) passam as páginas
                 bool pad = player != null && player.Input != null && player.Input.IsGamepad;
                 records.UpdateKeys(input, pad);
                 int pageStep = ItemInput.Pressed(input.RotateBack) ? -1 : (ItemInput.Pressed(input.Rotate) ? 1 : 0);
                 records.Tick(cursor, ItemInput.Pressed(input.Select), scrollStep, ItemInput.Pressed(input.MenuPick), pageStep);
             }
+            if (keysHint != null)
+                keysHint.gameObject.SetActive(infoName != null && string.IsNullOrEmpty(infoName.text));
             UpdateTabBar();
         }
     }

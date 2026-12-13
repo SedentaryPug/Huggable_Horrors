@@ -7,6 +7,7 @@ namespace HorrorFPS
     /// Vigia os jogadores que aparecem (o LocalPlayerManager os cria em tempo de execução) e instala neles os módulos que faltam
     /// (inventário, sanidade, corpo). Criado sozinho por PlayerModules; não precisa estar em cena.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Core/Player Modules Runner")]
     public class PlayerModulesRunner : MonoBehaviour
     {
         readonly HashSet<int> done = new HashSet<int>();

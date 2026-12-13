@@ -11,6 +11,7 @@ namespace HorrorFPS
     /// primeiro botão utilizável do menu que está por cima (maior ordem de canvas, depois o mais alto e mais à esquerda na tela).
     /// Fica no EventSystem (UIFactory.EnsureEventSystem o cria). Sem nenhum Selectable ativo (em jogo) não faz nada.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/UI/UI Selection Keeper")]
     public class UISelectionKeeper : MonoBehaviour
     {
         static GameObject last;

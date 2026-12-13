@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Controla um Animator: dispara um trigger, muda um parâmetro ou toca um estado direto.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Animator")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Animator Step")]
     public class AnimatorStep : CutsceneStep
     {
         public enum Mode

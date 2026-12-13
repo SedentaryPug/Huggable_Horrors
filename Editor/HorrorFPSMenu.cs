@@ -4,7 +4,7 @@ namespace HorrorFPS
     /// Onde cada menu do framework mora em Tools > Horror FPS. Todo [MenuItem] do projeto usa estas constantes,
     /// então a árvore de menus inteira é decidida AQUI, em um lugar só.
     ///
-    /// Menu novo: escolha a área (Player, Items, Dialogue, Animation, Stalker, Hurtbox, Revive, Objectives, Journal, Tutorials, Audio, Levels, Performance, Demo), use o caminho dela e
+    /// Menu novo: escolha a área (Player, Items, Dialogue, Animation, Enemy (Stalker), Hurtbox, Revive, Objectives, Journal, Tutorials, Audio, World (Levels), Performance, Demo, Project), use o caminho dela e
     /// some um número à ordem da área para o item ficar na posição certa:
     ///     [MenuItem(HorrorFPSMenu.Stalker + "Meu Menu Novo", false, HorrorFPSMenu.StalkerOrder + 10)]
     /// Área nova: acrescente o caminho e uma ordem aqui (de 10 em 10 as áreas se mantêm juntas, sem separadores soltos).
@@ -21,7 +21,7 @@ namespace HorrorFPS
         public const string Items     = Root + "Items/";       // itens
         public const string Dialogue  = Root + "Dialogue/";    // diálogos
         public const string Animation = Root + "Animation/";   // corpo animado, controller, Mixamo
-        public const string Stalker   = Root + "Stalker/";     // perseguidor, árvore de comportamento, rotas
+        public const string Stalker   = Root + "Enemy/";       // inimigo (perseguidor): New Enemy, exemplo, árvore de comportamento, rotas
         public const string Hurtbox   = Root + "Hurtbox/";     // zonas de dano
         public const string Revive    = Root + "Revive/";      // reanimação em co-op
         public const string Objectives = Root + "Objectives/"; // objetivos da partida (catálogo, ações em cena)
@@ -30,9 +30,10 @@ namespace HorrorFPS
         public const string Shops     = Root + "Shops/";       // comércio: lojas de compra e de troca
         public const string Tutorials = Root + "Tutorials/";   // dicas de tutorial (catálogo, volumes, reiniciar dicas vistas)
         public const string Audio    = Root + "Audio/";      // música e ambiente por área, passos por piso, rádio
-        public const string Levels   = Root + "Levels/";     // luz que falha, atalhos, alavancas e níveis novos
+        public const string Levels   = Root + "World/";      // mundo: luz que falha, atalhos, alavancas, zonas de visibilidade, pisos, superfícies e níveis novos
         public const string Performance = Root + "Performance/"; // LOD, relatório da cena, medidor na tela
         public const string Demo      = Root + "Demo/";        // jogo de demonstração e exemplos prontos
+        public const string Project   = Root + "Project/";     // conferência do projeto (validador de itens, save, diário, cenas e prefabs)
 
         // ------------------------------------------------------------------ ordem das áreas (3º argumento do [MenuItem])
         public const int PlayerOrder    = 10;
@@ -48,8 +49,9 @@ namespace HorrorFPS
         public const int ShopsOrder     = 88;   // 88 e 89, entre Diário e Dicas
         public const int TutorialsOrder = 90;
         public const int AudioOrder     = 95;   // 95 a 99, entre Dicas e Níveis
-        public const int LevelsOrder    = 100;  // 100 a 104, entre Áudio e Demo
+        public const int LevelsOrder    = 100;  // 100 a 110 (em uso: +0 a +10), entre Áudio e Demo
         public const int PerformanceOrder = 105; // 105 a 107, entre Níveis e Demo
         public const int DemoOrder      = 110;
+        public const int ProjectOrder   = 120;  // 120 a 129, depois de Demo
     }
 }

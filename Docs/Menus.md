@@ -12,18 +12,15 @@ Os menus ficam agrupados por área, **sem números**. O caminho de cada área e 
 | `Tools > Horror FPS > Player > Starting Inventory` | `Editor/PlayerInventoryWindow.cs` |
 | `Tools > Horror FPS > Player > Character Catalog` | `Editor/CharacterCatalogUtil.cs` |
 | `Tools > Horror FPS > Player > Add Selected Player Prefab(s) As Characters` | `Editor/CharacterCatalogUtil.cs` |
-| `Tools > Horror FPS > Player > Create Visibility Zone` | `Editor/StealthMenu.cs` |
-| `Tools > Horror FPS > Player > Create Noise Surface` | `Editor/StealthMenu.cs` |
 | `Tools > Horror FPS > Player > Death Test > Hurt Player (30)` · `Kill Player` · `Kill Player By Fall` · `Kill All Players (Game Over)` · `Revive Player` | `Editor/DeathMenu.cs` |
 
-As duas de zona e piso (furtividade): [`HorrorFPS-Visibilidade.md`](HorrorFPS-Visibilidade.md) e [`HorrorFPS-Diario-Ruido.md`](HorrorFPS-Diario-Ruido.md). O submenu **Death Test** só funciona em Play mode e age no jogador selecionado (ou no 1): [`HorrorFPS-MorteDano.md`](HorrorFPS-MorteDano.md).
+Zona de visibilidade, piso de barulho, superfícies, luz que falha, atalho, alavanca, teclado e novo nível não têm mais menu: coloque os componentes pelo **Add Component > Huggable Horrors**. O submenu **Death Test** só funciona em Play mode e age no jogador selecionado (ou no 1): [`HorrorFPS-MorteDano.md`](HorrorFPS-MorteDano.md).
 
 ### Items — itens
 
 | Menu | Arquivo |
 |---|---|
 | `Tools > Horror FPS > Items > Item Studio` | `Editor/ItemStudioWindow.cs` |
-| `Tools > Horror FPS > Items > Create Distraction Items` | `Editor/DistractionItems.cs` |
 
 ### Dialogue — diálogos
 
@@ -35,27 +32,23 @@ As duas de zona e piso (furtividade): [`HorrorFPS-Visibilidade.md`](HorrorFPS-Vi
 
 Os setups de animação (prefab, módulos, corpo, Mixamo, cabeça, braços de primeira pessoa e Animator Controllers) viraram a janela **Player > Player Builder**. Os menus antigos e o que os substitui: [`HorrorFPS-PlayerBuilder.md`](HorrorFPS-PlayerBuilder.md), seção 4.
 
-### Stalker — perseguidor, árvore de comportamento e rotas
+### Enemy — inimigo (perseguidor), árvore de comportamento e rotas
 
 | Menu | Arquivo |
 |---|---|
-| `Tools > Horror FPS > Stalker > Add Stalker To Selected Object` | `Editor/Stalker/StalkerMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Definition From Selected` | `Editor/Stalker/StalkerMenu.cs` |
-| `Tools > Horror FPS > Stalker > Stalker Tree Editor` | `Editor/Stalker/StalkerTreeMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Tree (Default)` | `Editor/Stalker/StalkerTreeMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Tree (Example: Roar On Spot)` | `Editor/Stalker/StalkerTreeMenu.cs` |
-| `Tools > Horror FPS > Stalker > Add Route Runner To Selected Stalker` | `Editor/Stalker/StalkerWorldMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Route From Selected Ladder` | `Editor/Stalker/StalkerWorldMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Route (Duct, Vault, Drop...) At Scene View` | `Editor/Stalker/StalkerWorldMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Ambush Spot From Selected` | `Editor/Stalker/StalkerWorldMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Test Scene` | `Editor/HorrorFPSSetup.StalkerTest.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Test Arena In Open Scene` | `Editor/HorrorFPSSetup.StalkerTest.cs` |
-| `Tools > Horror FPS > Stalker > Add Route Animator Parameters` | `Editor/Stalker/StalkerWorldMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Profile Graph (From Selected)` | `Editor/Stalker/StalkerProfileGraphMenu.cs` |
-| `Tools > Horror FPS > Stalker > Create Stalker Profile Graph (Default Monster)` | `Editor/Stalker/StalkerProfileGraphMenu.cs` |
-| `Tools > Horror FPS > Stalker > Open Stalker Profile Graph Canvas` | `Editor/Stalker/Graph/StalkerGraphMenu.cs` |
-| `Tools > Horror FPS > Stalker > Open Stalker Tree Canvas` | `Editor/Stalker/Graph/StalkerGraphMenu.cs` |
-| `Tools > Horror FPS > Stalker > Check All Stalker Trees` | `Editor/Stalker/StalkerTreeCheckMenu.cs` |
+| `Tools > Horror FPS > Enemy > New Enemy (From Selected Model)` — cria um inimigo completo a partir do modelo selecionado na cena | `Editor/Stalker/EnemyMenu.cs` |
+| `Tools > Horror FPS > Enemy > Create Example Enemy` — arena de teste com um inimigo já completo | `Editor/Stalker/EnemyMenu.cs` |
+| `Tools > Horror FPS > Enemy > Stalker Tree Editor` | `Editor/Stalker/StalkerTreeMenu.cs` |
+| `Tools > Horror FPS > Enemy > Add Route Runner To Selected Stalker` | `Editor/Stalker/StalkerWorldMenu.cs` |
+| `Tools > Horror FPS > Enemy > Create Stalker Route From Selected Ladder` | `Editor/Stalker/StalkerWorldMenu.cs` |
+| `Tools > Horror FPS > Enemy > Create Stalker Route (Duct, Vault, Drop...) At Scene View` | `Editor/Stalker/StalkerWorldMenu.cs` |
+| `Tools > Horror FPS > Enemy > Create Stalker Ambush Spot From Selected` | `Editor/Stalker/StalkerWorldMenu.cs` |
+| `Tools > Horror FPS > Enemy > Add Route Animator Parameters` | `Editor/Stalker/StalkerWorldMenu.cs` |
+| `Tools > Horror FPS > Enemy > Open Stalker Profile Graph Canvas` | `Editor/Stalker/Graph/StalkerGraphMenu.cs` |
+| `Tools > Horror FPS > Enemy > Open Stalker Tree Canvas` | `Editor/Stalker/Graph/StalkerGraphMenu.cs` |
+| `Tools > Horror FPS > Enemy > Check All Stalker Trees` | `Editor/Stalker/StalkerTreeCheckMenu.cs` |
+
+**New Enemy** acrescenta ao modelo o NavMeshAgent, o Stalker Senses, o Stalker Brain, a árvore padrão, o perfil em grafo e o Route Runner; no modo "Completo" cria também as zonas de dano e a Stalker Definition. **Create Example Enemy** monta a arena do `StalkerMenu.BuildDemo` na cena aberta com o inimigo completo (árvore com rugido, finalizador, rádio isca), sem Definição para não aparecer nos seus níveis.
 
 ### Quests — missões, recompensas e memória dos NPCs
 
@@ -88,6 +81,8 @@ Detalhes: [`HorrorFPS-Comercio.md`](HorrorFPS-Comercio.md).
 | `Tools > Horror FPS > Demo > Story Skip > Para a ala das portas` · `Para o porão` · `Para a fuga (com o ursinho)` (em Play) | `Editor/HorrorFPSSetup.Story.cs` |
 
 Detalhes: [`HorrorFPS-Demo-Historia.md`](HorrorFPS-Demo-Historia.md).
+
+Menus que mudaram em 06/12/2026: a área `Levels` (Create Failing Light, Add Light Failure To Selected, Create Shortcut, Create Lever, Create New Level Scene, Create Keypad, Add Inspectable Object To Selected, Add Scene Hotspot To Selected) e `Player > Create Visibility Zone`, `Create Noise Surface` e `Surfaces` saíram do menu (montagem de cena é feita pelo Add Component); `Stalker` virou `Enemy`. Saíram `Items > Create Distraction Items` (use o Item Studio), `Stalker > Add Stalker To Selected Object`, `Create Stalker Definition From Selected`, `Create Stalker Tree (Default)`, `Create Stalker Tree (Example: Roar On Spot)`, `Create Stalker Profile Graph (From Selected / Default Monster)`, `Create Stalker Test Scene` e `Create Stalker Test Arena In Open Scene`: tudo isso agora é feito por `Enemy > New Enemy` e `Enemy > Create Example Enemy`.
 
 ## De onde veio cada menu (número antigo → caminho novo)
 
@@ -139,5 +134,5 @@ Os docs e o histórico do Git antigos citam os menus pelo número. A tabela trad
 | Antigo | O que aconteceu |
 |---|---|
 | 27. Create Showcase Scene (Everything) | **Removido** junto com a cena `Level_Showcase`, os materiais `Showcase*` e o código gerador (`HorrorFPSSetup.Showcase*`, `DemoProps`, `PropsDemoBuilder*`). Está no histórico do Git (commit anterior a "Remove a cena Showcase"). |
-| 2. Create Demo Scene · 6. Create Demo Props In Open Scene · 13. Create Dialogue Demo Props · 17. Create Props Demo · 18. Create Stalker Demo | Já não estavam no repositório (repetiam o que a cena completa montava). A bancada do perseguidor (18) voltou como `Stalker > Create Stalker Test Scene` e `Stalker > Create Stalker Test Arena In Open Scene`. |
+| 2. Create Demo Scene · 6. Create Demo Props In Open Scene · 13. Create Dialogue Demo Props · 17. Create Props Demo · 18. Create Stalker Demo | Já não estavam no repositório (repetiam o que a cena completa montava). A bancada do perseguidor (18) voltou como `Stalker > Create Stalker Test Scene` e `Stalker > Create Stalker Test Arena In Open Scene`, e hoje é `Enemy > Create Example Enemy`. |
 | 28 a 30, 33 a 35 | Números que nunca chegaram a este repositório. Docs antigos de IK das mãos (maçaneta, válvula) citam menus 34/36/37 que não existem aqui; no repositório, 36 e 37 eram as rotas do perseguidor. |

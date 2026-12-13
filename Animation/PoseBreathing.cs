@@ -6,7 +6,7 @@ namespace HorrorFPS
     /// Respiração visível no corpo: o peito sobe e desce (offset do corpo) e a cabeça acompanha de leve. Mais rápida e funda
     /// com o esforço; quase parada ao segurar a respiração. Para os outros jogadores é o "sinal de vida" do personagem parado.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Animation/Pose Breathing")]
+    [AddComponentMenu("Huggable Horrors/Animation/Pose Breathing")]
     public class PoseBreathing : MonoBehaviour, IPoseModifier
     {
         [Tooltip("Respirações por minuto em repouso / no máximo esforço.")]

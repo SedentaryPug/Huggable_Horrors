@@ -8,6 +8,7 @@ namespace HorrorFPS
     /// Objeto invisível criado automaticamente (não precisa estar em cena). Serve de "host" para as corrotinas dos sistemas
     /// estáticos (SceneDirector, SaveSystem), conta o tempo de jogo e reaplica o estado salvo a cada cena carregada.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Core/Game Runtime")]
     public class GameRuntime : MonoBehaviour
     {
         static GameRuntime instance;

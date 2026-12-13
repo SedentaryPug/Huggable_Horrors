@@ -108,6 +108,12 @@ namespace HorrorFPS
         public bool canInspect = true;
         [Tooltip("Na PRIMEIRA vez que o grupo pega este item no cenário, abre uma tela de inspeção (girar o modelo) com as opções Pegar ou Deixar. Só vale se 'Can Inspect' estiver ligado.")]
         public bool inspectOnFirstPickup = true;
+        [Tooltip("No chão dá para AGARRAR (botão de arrastar) e arremessar, além de pegar com Interagir. Bom para cadeira, extintor, tábua.")]
+        public bool worldDraggable;
+        [Tooltip("Massa (kg) no chão. 0 = automática (pelo tamanho na grade). Define o peso para arrastar e o dano ao arremessar.")]
+        [Min(0f)] public float worldMass;
+        [Tooltip("No chão é um tanque sob pressão (PressureTank): estoura se bater forte ou levar golpes/tiros (extintor).")]
+        public bool worldPressureTank;
 
         [Header("Carregar na mão (item temporário)")]
         [Tooltip("Nenhum: item normal (vai para a mochila). Uma mão / Duas mãos: o item NÃO entra no inventário; ao pegar ele vai direto para a mão (com Uma mão o jogador escolhe qual). Funciona com o Equipamento abaixo: uma tábua carregada pode ser arma branca, um galão pode não ter tipo e só ser carregado.")]

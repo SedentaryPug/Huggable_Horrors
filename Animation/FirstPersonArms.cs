@@ -25,7 +25,7 @@ namespace HorrorFPS
     /// </summary>
     [DefaultExecutionOrder(300)]
     [DisallowMultipleComponent]
-    [AddComponentMenu("HorrorFPS/Animation/First Person Arms")]
+    [AddComponentMenu("Huggable Horrors/Animation/First Person Arms")]
     public class FirstPersonArms : MonoBehaviour
     {
         [Header("Modelo")]
@@ -129,6 +129,11 @@ namespace HorrorFPS
 
         readonly Arm rightArm = new Arm { right = true };
         readonly Arm leftArm = new Arm { right = false };
+
+        // cópia SÓ VISUAL para outra câmera (a mochila 3D): sem jogador, item, corpo nem Animator. Ver CreateDetachedCopy.
+        bool detached;
+        class Offer { public float weight, curl; public Vector3 palm; public Quaternion rot = Quaternion.identity; }
+        readonly Offer rightOffer = new Offer(), leftOffer = new Offer();
         Camera cam;
         Transform camT;
         EquipmentController equipment;
@@ -180,7 +185,7 @@ namespace HorrorFPS
             cam = GetComponentInParent<Camera>();
             if (cam == null) cam = PlayerRef.CameraOf(this);
             camT = cam != null ? cam.transform : transform.parent;
-            player = PlayerRef.ContextOf(this);
+            player = detached ? null : PlayerRef.ContextOf(this);
             if (cam == null || !transform.IsChildOf(cam.transform))
                 Debug.LogWarning("[Anim] Os braços de primeira pessoa '" + name + "' não são filhos da câmera do jogador: eles não vão acompanhar o olhar. Arraste-os para dentro da câmera.", this);
 
@@ -197,7 +202,7 @@ namespace HorrorFPS
             Lookup();
             ready = true;
             Hook();
-            CheckAvatar();
+            if (!detached) CheckAvatar();
 
             float reach = ArmLength(okR ? rightArm : leftArm);
             if (reach < 0.3f || reach > 1.2f)
@@ -217,7 +222,7 @@ namespace HorrorFPS
 
         void Hook()
         {
-            if (hooked) return;
+            if (hooked || detached) return;
             if (driver == null) driver = PlayerRef.Find<PlayerAnimDriver>(this);
             if (bodyRig == null) bodyRig = PlayerRef.Find<PlayerBodyRig>(this);
             if (followBodyAnimator && bodyRig != null && animator != null) bodyRig.AddFollower(animator);
@@ -238,6 +243,7 @@ namespace HorrorFPS
 
         void Lookup()
         {
+            if (detached) { nextLookup = float.PositiveInfinity; return; }
             if (equipment == null) equipment = PlayerRef.Find<EquipmentController>(this);
             if (poke == null && player != null) poke = player.GetComponentInChildren<PokeHandIK>(true);
             if (ready && (driver == null || bodyRig == null)) { Unhook(); Hook(); }     // corpo/driver criados depois
@@ -423,7 +429,7 @@ namespace HorrorFPS
         /// </summary>
         bool Animated
         {
-            get { return humanOk && animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null; }
+            get { return !detached && humanOk && animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null; }
         }
 
         bool humanOk;      // "rig ok": avatar válido (Humanoid ou Generic)
@@ -723,12 +729,25 @@ namespace HorrorFPS
                 palmLocal = rp + restRot * Vector3.forward * (a.palmLength * 0.5f);
                 rotLocal = restRot;
             }
+            // cópia desligada: quem a criou pode pedir uma pose (palma e giro no espaço da câmera, dedos abertos), misturada por peso
+            Offer offer = a.right ? rightOffer : leftOffer;
+            float offerW = detached ? Mathf.SmoothStep(0f, 1f, offer.weight) : 0f;
+            if (offerW > 0.001f)
+            {
+                palmLocal = Vector3.Lerp(palmLocal, offer.palm, offerW);
+                rotLocal = Quaternion.Slerp(rotLocal, offer.rot, offerW);
+            }
             Vector3 fingersW = camT.rotation * (rotLocal * Vector3.forward);
             Vector3 backW = camT.rotation * (rotLocal * (a.right ? Vector3.right : Vector3.left));
             Vector3 palmW = camT.TransformPoint(palmLocal);
             Vector3 wrist = palmW - fingersW * (a.palmLength * 0.5f) + backW * palmDepth;
             float curl = Mathf.Lerp(restCurl, gripCurl, k);
             float thumbCurl = Mathf.Lerp(restCurl * 0.5f, thumbGripCurl, k);
+            if (offerW > 0.001f)
+            {
+                curl = Mathf.Lerp(curl, offer.curl, offerW);
+                thumbCurl = Mathf.Lerp(thumbCurl, offer.curl * 0.4f, offerW);
+            }
             bool pointing = false;
 
             // 2. toque com o dedo (teclado numérico): mistura por cima
@@ -812,6 +831,95 @@ namespace HorrorFPS
             pc = c.position;
             Vector3 end = pa + dir * d;
             b.rotation = Quaternion.FromToRotation(pc - pb, end - pb) * b.rotation;
+        }
+
+        // ------------------------------------------------------------------ cópia desligada do jogador (mochila 3D)
+        /// <summary>
+        /// Uma cópia só visual destes braços, presa a OUTRA câmera (<paramref name="parent"/>): sem jogador, item, corpo nem Animator.
+        /// Os ajustes (posição dos ombros, giro das mãos, dedos...) vêm iguais. Ela aponta o dedo pelo <see cref="PokeHandIK"/> devolvido
+        /// (<c>Aim</c>/<c>Release</c>, em coordenadas do mundo da outra câmera) e pode oferecer a mão aberta com <see cref="SetOffer"/>.
+        /// Mão sem pedido nenhum fica fora da tela, embaixo. Nulo se estes braços ainda não estão prontos.
+        /// </summary>
+        public FirstPersonArms CreateDetachedCopy(Transform parent, out PokeHandIK pointer)
+        {
+            pointer = null;
+            if (!ready || parent == null) return null;
+
+            GameObject holder = new GameObject("[Cópia dos braços]");
+            holder.SetActive(false);            // nada acorda até estar tudo pronto
+            GameObject copy = Instantiate(gameObject, holder.transform, false);
+            copy.name = name + " (cópia)";
+            FirstPersonArms c = copy.GetComponent<FirstPersonArms>();
+            c.detached = true;
+
+            // só o visual: sem Animator e sem os outros scripts que viessem junto (corpo, itens...)
+            Animator[] anims = copy.GetComponentsInChildren<Animator>(true);
+            for (int i = 0; i < anims.Length; i++) anims[i].enabled = false;
+            MonoBehaviour[] scripts = copy.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int i = 0; i < scripts.Length; i++)
+            {
+                MonoBehaviour mb = scripts[i];
+                if (mb == null || mb == c || mb is BodyPart) continue;
+                if (mb is PokeHandIK) { DestroyImmediate(mb); continue; }
+                DestroyImmediate(mb);
+            }
+            pointer = copy.AddComponent<PokeHandIK>();
+            c.SetPoke(pointer);
+
+            // os ossos daqui estão no meio de um IK: a cópia precisa começar na pose de referência (a de quando os braços ligaram)
+            CopyReferencePose(rightArm, c);
+            CopyReferencePose(leftArm, c);
+
+            copy.transform.SetParent(parent, false);        // mantém a posição local dentro da câmera
+            Destroy(holder);
+            return c;
+        }
+
+        /// <summary>
+        /// (só em cópia desligada) Pede uma pose da mão: palma e giro no espaço da câmera (a mão segue o 'aperto de mão' desta classe:
+        /// dedos para +Z, costas da mão para +X na direita e -X na esquerda), dobra dos dedos e peso 0..1 (0 = mão livre, fora da tela).
+        /// </summary>
+        public void SetOffer(bool right, Vector3 palmCameraLocal, Quaternion rotCameraLocal, float curl, float weight)
+        {
+            Offer o = right ? rightOffer : leftOffer;
+            o.palm = palmCameraLocal;
+            o.rot = rotCameraLocal;
+            o.curl = curl;
+            o.weight = Mathf.Clamp01(weight);
+        }
+
+        void CopyReferencePose(Arm a, FirstPersonArms to)
+        {
+            if (a.upper == null) return;
+            SetMirrored(a.upper, a.upperBase, to);
+            SetMirrored(a.lower, a.lowerBase, to);
+            SetMirrored(a.hand, a.handBase, to);
+            CopyFingerPose(a.thumb, to);
+            if (a.fingers != null) for (int i = 0; i < a.fingers.Length; i++) CopyFingerPose(a.fingers[i], to);
+        }
+
+        void CopyFingerPose(Finger f, FirstPersonArms to)
+        {
+            if (f == null) return;
+            for (int i = 0; i < f.bones.Length; i++) SetMirrored(f.bones[i], f.bases[i], to);
+        }
+
+        /// <summary>Acha em 'to' o osso que tem o mesmo caminho (índices dos filhos) que 'bone' tem aqui e dá a ele a rotação local.</summary>
+        void SetMirrored(Transform bone, Quaternion localRotation, FirstPersonArms to)
+        {
+            if (bone == null) return;
+            Stack<int> path = new Stack<int>();
+            Transform t = bone;
+            while (t != null && t != transform) { path.Push(t.GetSiblingIndex()); t = t.parent; }
+            if (t != transform) return;
+            Transform r = to.transform;
+            while (path.Count > 0)
+            {
+                int i = path.Pop();
+                if (i >= r.childCount) return;
+                r = r.GetChild(i);
+            }
+            r.localRotation = localRotation;
         }
 
         void OnDrawGizmosSelected()

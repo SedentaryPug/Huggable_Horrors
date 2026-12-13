@@ -11,7 +11,7 @@ namespace HorrorFPS
     ///    viagens em vão e passa a ignorá-la.
     /// Se o objeto também tiver um StalkerNoiseTag, vale o do perseguidor.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Noise Source Tag")]
+    [AddComponentMenu("Huggable Horrors/Body/Noise Source Tag")]
     public class NoiseSourceTag : MonoBehaviour
     {
         [Tooltip("Nome da fonte no aprendizado de iscas. Vazio = nome do objeto + tipo do barulho.")]

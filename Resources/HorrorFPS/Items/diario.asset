@@ -1,0 +1,221 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cdc02f4b8a65ec4bbf3c49acc896d86, type: 3}
+  m_Name: diario
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.ItemData
+  id: diario
+  displayName:
+    text: "Di\xE1rio"
+    variants: []
+    glitchAtLowSanity: 0
+  description:
+    text: "Um di\xE1rio encharcado. A letra \xE9 apertada, mas leg\xEDvel."
+    variants:
+    - text: "Aberto na \xFAltima p\xE1gina. Algu\xE9m escreveu a mesma frase at\xE9
+        o fim da folha."
+      priority: 5
+      conditions:
+      - kind: 5
+        key: aberto
+        value: 0.5
+    - text: "Parte das p\xE1ginas tem a SUA letra. Voc\xEA n\xE3o lembra de ter escrito."
+      priority: 10
+      conditions:
+      - kind: 0
+        key: 
+        value: 0.5
+    - text: "Todas as p\xE1ginas t\xEAm a sua letra. A \xFAltima data \xE9 amanh\xE3."
+      priority: 20
+      conditions:
+      - kind: 0
+        key: 
+        value: 0.25
+    glitchAtLowSanity: 1
+  category: 16
+  icon: {fileID: 21300000, guid: 8d1b902874ce3894a8b443226d795d00, type: 3}
+  iconShot:
+    modelSource: 0
+    yaw: 177
+    pitch: 7.5
+    roll: 0
+    zoom: 1
+    pan: {x: 0, y: 0}
+    orthographic: 0
+    fov: 30
+    lightYaw: -40
+    lightPitch: 35
+    padding: 0.08
+    pixelsPerCell: 128
+    brightness: 1
+    outline: 0
+    outlineColor: {r: 1, g: 0.92, b: 0.75, a: 0.8}
+  color: {r: 0.46, g: 0.3, b: 0.24, a: 1}
+  shape:
+    pattern: '##
+
+      ##'
+  allowRotation: 1
+  listSlots: 1
+  stackable: 0
+  maxStack: 10
+  tabRule: 0
+  hotbarOnPickup: 0
+  duplicates: 0
+  readText:
+    text: "12 de mar\xE7o\nChegamos hoje. A casa \xE9 maior por dentro do que parece
+      por fora, e o corredor do segundo andar n\xE3o termina onde deveria.\n\n14
+      de mar\xE7o\nO barulho vem do por\xE3o toda noite, sempre depois das tr\xEAs.
+      Fechei a porta com a corrente. De manh\xE3 a corrente estava do lado de dentro.\n\n15
+      de mar\xE7o\nN\xE3o durmo desde ontem. Escrevo isto para lembrar que ainda
+      sou eu."
+    variants:
+    - text: "12 de mar\xE7o\nChegamos hoje.\n\n14 de mar\xE7o\nO barulho vem do por\xE3o
+        toda noite.\n\n15 de mar\xE7o\nEu escrevi isto. Eu escrevi isto. Eu escrevi
+        isto. Quem est\xE1 lendo agora?"
+      priority: 10
+      conditions:
+      - kind: 0
+        key: 
+        value: 0.4
+    glitchAtLowSanity: 1
+  map:
+    image: {fileID: 0}
+    worldMin: {x: -50, y: -50}
+    worldMax: {x: 50, y: 50}
+    showPlayers: 1
+  worldPrefab: {fileID: 0}
+  inspectPrefab: {fileID: 919132149155446097, guid: 049fc045bc0befe4b8282102fdd02606, type: 3}
+  canDrop: 1
+  canInspect: 1
+  inspectOnFirstPickup: 1
+  worldDraggable: 0
+  worldMass: 0
+  worldPressureTank: 0
+  carry: 0
+  carrySpeed: 1
+  equip:
+    kind: 0
+    grip: 0
+    blocksGrab: 1
+    heldPrefab: {fileID: 0}
+    heldPosition: {x: 0.22, y: -0.2, z: 0.45}
+    heldEuler: {x: 0, y: 0, z: 0}
+    heldScale: 1
+    handGripPosition: {x: 0, y: 0, z: 0}
+    handGripEuler: {x: 0, y: 0, z: 0}
+    supportGripPosition: {x: -0.02, y: -0.05, z: 0.14}
+    supportGripEuler: {x: 0, y: 0, z: 70}
+    bodyHeldPosition: {x: 0, y: 0, z: 0}
+    bodyHeldEuler: {x: 0, y: 0, z: 0}
+    damage: 25
+    range: 2
+    noise: 10
+    useSound: {fileID: 0}
+    lightRange: 22
+    lightAngle: 60
+    lightIntensity: 2.6
+    lightColor: {r: 1, g: 0.93, b: 0.76, a: 1}
+    batterySeconds: 360
+    swingSeconds: 0.55
+    hitRadius: 0.35
+    durability: 0
+    heavyAttack: 1
+    heavyHoldSeconds: 0.3
+    heavyDamageMultiplier: 1.8
+    heavySwingMultiplier: 1.5
+    heavyNoiseMultiplier: 1.4
+    heavyDurabilityCost: 2
+    shotsPerSecond: 3
+    automatic: 0
+    pellets: 1
+    spread: 0.6
+    magazineSize: 9
+    ammoItem: {fileID: 0}
+    reloadSeconds: 1.6
+    recoil: 0.7
+    emptySound: {fileID: 0}
+    reloadSound: {fileID: 0}
+    aimFov: 50
+    aimPosition: {x: 0, y: -0.14, z: 0.42}
+    aimSpreadMultiplier: 0.3
+    aimSeconds: 0.15
+    bloomPerShot: 0.5
+    bloomMax: 3
+    bloomRecover: 4
+    moveSpread: 1.2
+    oneHandSpreadMultiplier: 2
+    oneHandRecoilMultiplier: 2
+    oneHandDropChance: 0.2
+    throwEffect: 0
+    throwPrefab: {fileID: 0}
+    throwSpeed: 13
+    throwChargeSeconds: 0.55
+    throwMinPower: 0.35
+    throwArc: 0.22
+    throwNoise: 28
+    throwImpactSound: {fileID: 0}
+    lureSeconds: 0
+    lureNoise: 20
+    lureInterval: 2.5
+    lureSound: {fileID: 0}
+    lureAlwaysInvestigate: 0
+    lureKey: 
+    flareColor: {r: 1, g: 0.28, b: 0.16, a: 1}
+    flareRange: 15
+    flareIntensity: 3.2
+    throwDamage: 0
+    breakSelfDamage: 0
+    bleedChance: 0
+    bleedDamagePerSecond: 2
+    bleedSeconds: 5
+    chopsWood: 0
+    woodDamageMultiplier: 3
+    sprayRange: 4.5
+    sprayAngle: 22
+    spraySeconds: 8
+    sprayStunSeconds: 3
+    sprayNoise: 12
+    sprayColor: {r: 0.92, g: 0.94, b: 0.96, a: 1}
+    flame: 0
+    flamePoint: {x: 0, y: 0.04, z: 0}
+    lidChild: Tampa
+    lidOpenEuler: {x: 0, y: 0, z: 105}
+    ignites: 1
+    baseStyleLabel: Normal
+    styles: []
+    styleSwitchSeconds: 0.7
+  equipSlot: 
+  actions:
+  - id: ler
+    label: Ler
+    consume: 0
+    requires:
+    - kind: 6
+      key: aberto
+      value: 0.5
+    blockedReason: "Voc\xEA j\xE1 leu at\xE9 a \xFAltima p\xE1gina."
+    effects:
+    - kind: 8
+      stat: 0
+      op: 0
+      amount: 0
+      seconds: 1
+      key: aberto
+      flag: 1
+    - kind: 4
+      stat: 0
+      op: 0
+      amount: -3
+      seconds: 1
+      key: 
+      flag: 1
+    sound: {fileID: 0}

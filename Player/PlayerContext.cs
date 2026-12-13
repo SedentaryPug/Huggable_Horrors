@@ -10,6 +10,7 @@ namespace HorrorFPS
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-90)]
+    [AddComponentMenu("Huggable Horrors/Player/Player Context")]
     public class PlayerContext : MonoBehaviour
     {
         public static readonly List<PlayerContext> All = new List<PlayerContext>();
@@ -30,6 +31,16 @@ namespace HorrorFPS
         public Camera Camera { get { return playerCamera; } }
         public int PlayerIndex { get { return Input != null ? Input.PlayerIndex : 0; } }
         public bool IsDead { get; private set; }
+
+        /// <summary>
+        /// Jogador de mentira (AiTestDummy) para testar a IA: o inimigo o enxerga como um jogador, mas ele não entra em All nem
+        /// dispara PlayerSpawned/PlayerRemoved, então game over, split-screen, AudioListener, pausa e save o ignoram.
+        /// </summary>
+        public bool IsAiTestDummy { get { return isAiDummy; } }
+        bool isAiDummy;
+
+        /// <summary>Só para o AiTestDummy: marca morto/vivo sem passar pelo StatsComponent (não dispara Died, então não abre o game over).</summary>
+        public void SetDummyDead(bool dead) { if (isAiDummy) IsDead = dead; }
 
         public event Action<PlayerContext> Died;
 
@@ -96,6 +107,7 @@ namespace HorrorFPS
 
         void Awake()
         {
+            isAiDummy = GetComponent<AiTestDummy>() != null;
             Input = GetComponent<PlayerInputHandler>();
             Controller = GetComponent<FirstPersonController>();
             Climber = GetComponent<PlayerClimber>();
@@ -110,6 +122,7 @@ namespace HorrorFPS
 
         void OnEnable()
         {
+            if (isAiDummy) return;
             if (!All.Contains(this)) All.Add(this);
             RefreshAudioListeners();
         }
@@ -117,11 +130,12 @@ namespace HorrorFPS
         void Start()
         {
             if (Stats != null) Stats.Died += HandleDied;
-            if (PlayerSpawned != null) PlayerSpawned(this);
+            if (!isAiDummy && PlayerSpawned != null) PlayerSpawned(this);
         }
 
         void OnDisable()
         {
+            if (isAiDummy) return;
             All.Remove(this);
             RefreshAudioListeners();
             if (PlayerRemoved != null) PlayerRemoved(this);

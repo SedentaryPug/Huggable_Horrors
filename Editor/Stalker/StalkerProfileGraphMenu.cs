@@ -15,7 +15,6 @@ namespace HorrorFPS
         const string Folder = "Assets/Resources/HorrorFPS/StalkerProfileGraphs";
 
         // ------------------------------------------------------------------ criar o grafo
-        [MenuItem(HorrorFPSMenu.Stalker + "Create Stalker Profile Graph (From Selected)", false, HorrorFPSMenu.StalkerOrder + 12)]
         public static void CreateFromSelected()
         {
             StalkerProfile source;
@@ -26,14 +25,13 @@ namespace HorrorFPS
                 EditorUtility.DisplayDialog("Perfil em grafo",
                     "Selecione um Stalker Profile (asset), uma Stalker Definition ou o perseguidor na cena (Stalker Brain).\n\n"
                     + "O grafo nasce com visão, audição, locomoção, astúcia e um golpe, com os MESMOS números do que foi selecionado: o monstro se comporta igual ao de antes.\n\n"
-                    + "Para começar com os números padrão, use \"Create Stalker Profile Graph (Default Monster)\".",
+                    + "Para começar com os números padrão, use Enemy > New Enemy (cria o grafo com os números padrão).",
                     "OK");
                 return;
             }
             Create(source, linkTarget, origin);
         }
 
-        [MenuItem(HorrorFPSMenu.Stalker + "Create Stalker Profile Graph (Default Monster)", false, HorrorFPSMenu.StalkerOrder + 13)]
         public static void CreateDefault()
         {
             Create(StalkerProfile.Default, FindLinkTarget(), "os números padrão");

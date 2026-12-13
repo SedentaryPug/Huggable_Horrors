@@ -13,7 +13,7 @@ namespace HorrorFPS
     /// mouse, analógico direito ou setas; aproximar: roda do mouse, R / Q ou RB / LB.
     /// De código: ItemPickupInspector.Ask(jogador, item, aceitou =&gt; ...). Falso = o jogador não tem a tela (a pergunta não foi feita).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Item Pickup Inspector")]
+    [AddComponentMenu("Huggable Horrors/UI/Inspect/Item Pickup Inspector")]
     [PlayerModule("Interface", 7)]
     [RequireComponent(typeof(PlayerOverlay))]
     public class ItemPickupInspector : InspectModule

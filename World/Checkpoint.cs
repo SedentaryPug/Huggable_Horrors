@@ -6,7 +6,7 @@ namespace HorrorFPS
     /// Volume (Collider em Trigger) que salva automaticamente quando um jogador entra e, opcionalmente, troca o ponto
     /// onde os jogadores reaparecem. Coloque num corredor entre duas salas importantes.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Save/Checkpoint")]
+    [AddComponentMenu("Huggable Horrors/World/Checkpoint")]
     public class Checkpoint : MonoBehaviour
     {
         [Tooltip("Dispara só na primeira vez que alguém entra (nesta passagem pela cena).")]

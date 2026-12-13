@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Move a câmera da cutscene até um ponto (Transform vazio na cena). Duração 0 = corte seco.
     /// Só funciona em sequências que usam a câmera da cutscene.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Camera Move")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Camera Move Step")]
     public class CameraMoveStep : CutsceneStep
     {
         [Header("Câmera")]

@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Cada jogador enxerga o seu: um corredor que só existe para quem está surtando, um retrato que "sangra" só para o jogador 2.
     /// Só a imagem muda — colisão, física e IA continuam iguais para todos.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Sanity/Sanity Visibility")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Visibility")]
     public class SanityVisibility : PerViewerEffect
     {
         public enum Mode

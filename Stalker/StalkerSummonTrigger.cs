@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Dispara quando um jogador entra no volume (Collider marcado como Trigger neste objeto) e/ou por Fire(), que serve para
     /// UnityEvents (EventStep de cutscene, porta, diálogo, interruptor).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Summon Trigger")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Summon Trigger")]
     public class StalkerSummonTrigger : MonoBehaviour
     {
         public enum Kind

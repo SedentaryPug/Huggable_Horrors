@@ -19,7 +19,7 @@ namespace HorrorFPS
     /// O passo é espacializado por padrão; Local2D força som sem posição e Auto alterna conforme a quantidade de jogadores.
     /// No split-screen existe um AudioListener só: em Auto, com 2+ jogadores os passos viram sons do mundo (ouve-se o parceiro de longe/de perto).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Footstep Audio")]
+    [AddComponentMenu("Huggable Horrors/Body/Footstep Audio")]
     [PlayerModule("Corpo", 6)]
     public class FootstepAudio : MonoBehaviour
     {

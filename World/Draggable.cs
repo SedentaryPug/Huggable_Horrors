@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// O botão é o "Grab" (por padrão: botão esquerdo do mouse / gatilho direito).
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    [AddComponentMenu("HorrorFPS/Draggable")]
+    [AddComponentMenu("Huggable Horrors/World/Draggable")]
     public class Draggable : Interactable
     {
         public enum DragMode

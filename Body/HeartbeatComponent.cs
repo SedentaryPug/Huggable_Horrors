@@ -12,7 +12,7 @@ namespace HorrorFPS
     ///   • mãos tremem (tremor de câmera) e o fôlego pesa (velocidade cai um pouco) quando está disparado;
     ///   • o barulho do coração é ouvido por inimigos próximos (NoiseSystem), então se esconder assustado denuncia a posição.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Heartbeat")]
+    [AddComponentMenu("Huggable Horrors/Body/Heartbeat Component")]
     [PlayerModule("Corpo", 1)]
     public class HeartbeatComponent : MonoBehaviour
     {

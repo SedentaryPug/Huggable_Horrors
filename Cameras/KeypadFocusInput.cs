@@ -12,7 +12,7 @@ namespace HorrorFPS
     /// Voltar (Backspace / B), Tab ou I saem. Enquanto digita, atalhos, mãos e inventário ficam desligados.
     /// Sem Cinemachine, Begin devolve falso e o teclado funciona como antes (mirar com a câmera livre).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Camera/Keypad Focus Input")]
+    [AddComponentMenu("Huggable Horrors/Cameras/Keypad Focus Input")]
     [PlayerModule("Câmera", 2)]
     [DefaultExecutionOrder(600)]    // depois do InventoryScreen: no quadro em que Tab sai do teclado a mochila não abre junto
     public class KeypadFocusInput : MonoBehaviour

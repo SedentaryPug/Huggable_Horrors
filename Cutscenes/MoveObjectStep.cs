@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Move (e gira) um objeto até outro ponto da cena: monstro andando, porta deslizando, objeto caindo.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Move Object")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Move Object Step")]
     public class MoveObjectStep : CutsceneStep
     {
         [Header("Mover")]

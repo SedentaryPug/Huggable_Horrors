@@ -6,7 +6,7 @@ namespace HorrorFPS
     /// Ponto de salvamento no mundo (máquina de escrever, gravador, altar...). Interagir abre o menu de slots
     /// ou salva direto no salvamento automático.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Save/Save Point")]
+    [AddComponentMenu("Huggable Horrors/World/Save Point")]
     public class SavePoint : Interactable
     {
         [Header("Salvar")]

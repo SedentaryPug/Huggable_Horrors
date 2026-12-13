@@ -15,7 +15,6 @@ namespace HorrorFPS
         public const string Crouch = "Crouch";
         public const string Interact = "Interact";
         public const string Grab = "Grab";
-        public const string GrabDistance = "GrabDistance";
         public const string Pause = "Pause";
 
         public const string SchemeKeyboardMouse = "Keyboard&Mouse";
@@ -24,7 +23,7 @@ namespace HorrorFPS
         /// <summary>Actions exibidas na tela de remapeamento, na ordem em que aparecem.</summary>
         public static readonly string[] Rebindable =
         {
-            Move, Jump, Sprint, Crouch, Interact, Grab, Pause
+            Move, Jump, Sprint, Crouch, Interact, Pause
         };
     }
 }

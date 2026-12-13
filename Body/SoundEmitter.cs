@@ -11,7 +11,7 @@ namespace HorrorFPS
     /// "Repeat Seconds". Por código, sem componente: SoundEmitter.PlayAt(clip, posição, raio).
     /// Sem clip, só faz o barulho (silencioso para o jogador, audível para a IA).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Sound Emitter")]
+    [AddComponentMenu("Huggable Horrors/Body/Sound Emitter")]
     public class SoundEmitter : MonoBehaviour
     {
         [Header("Som")]

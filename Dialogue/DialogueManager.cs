@@ -14,6 +14,7 @@ namespace HorrorFPS
     ///   DialogueManager.Play(grafo, jogador, new DialogueOptions { ... });
     ///   DialogueManager.Stop(sessao);  DialogueManager.StopAll();
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Dialogue/Dialogue Manager")]
     public sealed class DialogueManager : MonoBehaviour
     {
         public static event Action<DialogueSession> Started;

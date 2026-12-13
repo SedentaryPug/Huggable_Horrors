@@ -16,6 +16,7 @@ namespace HorrorFPS
     /// com efeito de digitação, lista de escolhas (teclado, controle e mouse), barra de tempo e aviso curto.
     /// Criada pelo DialogueManager; não precisa de prefab.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Dialogue/Dialogue View")]
     public sealed class DialogueView : MonoBehaviour
     {
         public const int MaxChoices = 8;

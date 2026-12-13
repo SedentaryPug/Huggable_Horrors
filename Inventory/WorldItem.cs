@@ -10,7 +10,7 @@ namespace HorrorFPS
     ///  2) criado quando o jogador joga um item fora (WorldItem.Spawn): o DropRegistry guarda no save e recria ao voltar ao nível.
     /// O prefab 'worldPrefab' do ItemData NÃO deve ter SaveableEntity.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Inventory/World Item")]
+    [AddComponentMenu("Huggable Horrors/Inventory/World Item")]
     public class WorldItem : Interactable
     {
         [SerializeField] ItemData data;
@@ -307,11 +307,29 @@ namespace HorrorFPS
             Rigidbody rb = go.GetComponent<Rigidbody>();
             if (rb == null) rb = go.AddComponent<Rigidbody>();
             rb.mass = Mathf.Clamp(0.25f * inst.data.shape.CellCount, 0.25f, 5f);
+            ApplyWorldExtras(go, inst.data);
 
             // lanterna no chão: se foi largada acesa, continua acesa (luz própria, gastando a bateria)
             if (inst.data.equip != null && inst.data.equip.kind == EquipKind.Flashlight)
                 go.AddComponent<WorldItemLight>().Init(inst);
             return w;
+        }
+
+        /// <summary>Peso, "dá para agarrar e arremessar" e "estoura" (ItemData, seção No mundo). Vale para item criado e item colocado no cenário.</summary>
+        static void ApplyWorldExtras(GameObject go, ItemData d)
+        {
+            if (go == null || d == null) return;
+            bool needsBody = d.worldMass > 0f || d.worldDraggable || d.worldPressureTank;
+            Rigidbody rb = go.GetComponent<Rigidbody>();
+            if (rb == null && needsBody) rb = go.AddComponent<Rigidbody>();
+            if (rb != null && d.worldMass > 0f) rb.mass = d.worldMass;
+            if (d.worldDraggable && go.GetComponent<Draggable>() == null) go.AddComponent<Draggable>();
+            if (d.worldPressureTank && go.GetComponent<PressureTank>() == null) go.AddComponent<PressureTank>();
+        }
+
+        void Start()
+        {
+            if (!runtimeDropped && data != null) ApplyWorldExtras(gameObject, data);     // item colocado à mão no cenário
         }
 
         static void SetVelocity(Rigidbody rb, Vector3 velocity)

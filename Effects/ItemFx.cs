@@ -127,6 +127,57 @@ namespace HorrorFPS
             return g;
         }
 
+        /// <summary>Jato de fumaça em cone (extintor), preso à mão. Fica em laço: ligue com Play() e desligue com Stop().</summary>
+        public static ParticleSystem SprayJet(Transform parent, Color color, float range, float angle)
+        {
+            if (parent == null || !Ready()) return null;
+            float speed = Mathf.Max(2f, range * 2.2f);
+            ParticleSystem s = Emitter(parent, "SprayJet", 1f, 90f, -0.05f, new Vector2(0.35f, 0.55f), new Vector2(speed * 0.8f, speed),
+                                       new Vector2(0.06f, 0.12f), new Color(color.r, color.g, color.b, 0.55f), 9f);
+            ParticleSystem.MainModule main = s.main;
+            main.loop = true;
+            ParticleSystem.ShapeModule shape = s.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = Mathf.Clamp(angle * 0.5f, 2f, 40f);
+            shape.radius = 0.02f;
+            ParticleSystem.LimitVelocityOverLifetimeModule limit = s.limitVelocityOverLifetime;
+            limit.enabled = true;
+            limit.limit = speed * 0.25f;
+            limit.dampen = 0.35f;
+            return s;
+        }
+
+        /// <summary>Nuvem de fumaça parada (extintor estourado, jato que ficou no ar). Some sozinha em 'seconds'.</summary>
+        public static void SmokeCloud(Vector3 center, Color color, float radius, float seconds)
+        {
+            if (seconds <= 0f || !Ready()) return;
+            GameObject go = new GameObject("SmokeCloudFx");
+            go.transform.position = center;
+            ParticleSystem s = Emitter(go.transform, "Smoke", Mathf.Max(0.3f, seconds * 0.6f), 40f, -0.02f, new Vector2(2.2f, 3.5f), new Vector2(0.2f, 0.9f),
+                                       new Vector2(radius * 0.35f, radius * 0.6f), new Color(color.r, color.g, color.b, 0.5f), 2.2f);
+            ParticleSystem.ShapeModule shape = s.shape;
+            shape.radius = Mathf.Max(0.1f, radius * 0.5f);
+            ParticleSystem.MainModule main = s.main;
+            main.maxParticles = 220;
+            s.Emit(30);
+            s.Play();
+            Object.Destroy(go, seconds + 4f);
+        }
+
+        /// <summary>Chama pequena (isqueiro, vela): partículas alaranjadas subindo, em laço. Ligue com Play() e desligue com Stop().</summary>
+        public static ParticleSystem Flame(Transform parent, float scale)
+        {
+            if (parent == null || !Ready()) return null;
+            ParticleSystem f = Emitter(parent, "Flame", 1f, 38f, -0.25f, new Vector2(0.12f, 0.22f), new Vector2(0.05f, 0.18f),
+                                       new Vector2(0.012f, 0.022f) * Mathf.Max(0.1f, scale), new Color(1f, 0.62f, 0.22f, 0.9f), 0.25f);
+            ParticleSystem.MainModule main = f.main;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            ParticleSystem.ShapeModule shape = f.shape;
+            shape.radius = 0.003f * Mathf.Max(0.1f, scale);
+            return f;
+        }
+
         // ------------------------------------------------------------------ montagem
         /// <summary>Material transparente compartilhado (Sprites/Default funciona no URP e respeita a transparência).</summary>
         public static Material SharedMaterial()

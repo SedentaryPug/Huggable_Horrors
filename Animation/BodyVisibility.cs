@@ -27,7 +27,7 @@ namespace HorrorFPS
     /// Fica no objeto raiz do jogador; os BodyPart podem estar em qualquer filho.
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("HorrorFPS/Animation/Body Visibility")]
+    [AddComponentMenu("Huggable Horrors/Animation/Body Visibility")]
     public class BodyVisibility : MonoBehaviour
     {
         /// <summary>Qual visão aplicar aos BodyPart (BodyViewHook escolhe por câmera).</summary>

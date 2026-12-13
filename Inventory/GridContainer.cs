@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// Coordenadas: x = coluna, y = fileira (0 = topo). Cada item guarda sua posição (gridPos) e rotação (0..3, 90° horário).
     /// 'blockedPattern' permite uma grade de formato irregular: '#' = célula inutilizável.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Inventory/Grid Container")]
+    [AddComponentMenu("Huggable Horrors/Inventory/Grid Container")]
     public class GridContainer : ItemContainer
     {
         [SerializeField, Min(1)] int width = 8;

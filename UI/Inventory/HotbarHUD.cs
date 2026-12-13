@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// segundos quando o jogador EQUIPA ou guarda um item (ou usa/troca um atalho); pegar, largar ou reorganizar o inventário não a
     /// mostra. Some sozinha para não poluir uma tela de terror.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Hotbar HUD")]
+    [AddComponentMenu("Huggable Horrors/UI/Inventory/Hotbar HUD")]
     [PlayerModule("Interface", 2)]
     [RequireComponent(typeof(Hotbar), typeof(PlayerOverlay))]
     public class HotbarHUD : MonoBehaviour

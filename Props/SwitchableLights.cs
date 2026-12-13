@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// Quem aciona é outro componente (LightSwitch, um quadro de fusíveis, um monstro, um UnityEvent...).
     /// Pode depender de uma variável de energia da partida (ex.: "energia_ligada"). Ponha SaveableEntity no mesmo objeto para salvar.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Switchable Lights")]
+    [AddComponentMenu("Huggable Horrors/Props/Switchable Lights")]
     public class SwitchableLights : MonoBehaviour, ISaveable
     {
         [SerializeField] Light[] lights;
@@ -116,7 +116,7 @@ namespace HorrorFPS
             on = value;
             if (flicker != null) StopCoroutine(flicker);
             flicker = null;
-            if (instant || !isActiveAndEnabled || !flickerOnToggle || !on)
+            if (instant || !isActiveAndEnabled || !flickerOnToggle || GameSettings.Photosensitive || !on)
             {
                 Apply(IsLit ? 1f : 0f);
             }

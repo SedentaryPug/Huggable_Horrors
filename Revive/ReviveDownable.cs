@@ -284,7 +284,7 @@ namespace HorrorFPS
             }
 
             state = DownState.Downed;
-            bleedTotal = prof.bleedOutSeconds;
+            bleedTotal = prof.bleedOutSeconds * Dificuldade.Sangramento;      // dificuldade central
             bleedLeft = bleedTotal;
             killRequested = false;
             pinTimer = 0.5f;

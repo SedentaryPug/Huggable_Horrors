@@ -62,7 +62,7 @@ namespace HorrorFPS
     /// </para>
     /// </summary>
     [RequireComponent(typeof(Door))]
-    [AddComponentMenu("HorrorFPS/Door Motion")]
+    [AddComponentMenu("Huggable Horrors/World/Door Motion")]
     public class DoorMotion : MonoBehaviour
     {
         [Header("Folhas")]

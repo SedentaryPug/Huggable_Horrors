@@ -1,0 +1,196 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec6206046937f7245848fa35a5ce68e4, type: 3}
+  m_Name: Demo_Vendedora
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.DialogueGraph
+  id: demo_vendedora
+  title: "Vendedora (demo da hist\xF3ria)"
+  presentation: 0
+  startNodeId: 7cef1f
+  nodes:
+  - id: 7cef1f
+    label: "In\xEDcio"
+    kind: 0
+    editorPos: {x: 0, y: 0}
+    speakerId: 
+    speakerName: 
+    text: "Aceito moedas, bot\xF5es... e outras coisas."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices:
+    - id: 04f13f
+      text: "Quero ver o que voc\xEA tem."
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions:
+      - kind: 28
+        key: 
+        text: 
+        number: 1
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 11400000, guid: b9880f2480444dd4699c69b18714def4, type: 2}
+        actorId: 
+        conditions: []
+      next: 95045d
+    - id: a8a8df
+      text: "Tem alguma coisa para quem est\xE1 come\xE7ando?"
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 1
+      actions:
+      - kind: 25
+        key: 
+        text: 
+        number: 30
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      next: 30d1c5
+    - id: 1a0d95
+      text: "O que voc\xEA sabe do por\xE3o?"
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions: []
+      next: 173aec
+    - id: c626c4
+      text: Nada, obrigado.
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions: []
+      next: 95045d
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 95045d
+  - id: 30d1c5
+    label: Presente
+    kind: 0
+    editorPos: {x: 310, y: 0}
+    speakerId: 
+    speakerName: 
+    text: "Trinta moedas. N\xE3o contem para o Catador."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 7cef1f
+  - id: 173aec
+    label: Dica
+    kind: 0
+    editorPos: {x: 310, y: 108}
+    speakerId: 
+    speakerName: 
+    text: "No por\xE3o, ele escuta antes de enxergar. Joguem uma garrafa para longe
+      e corram para o outro lado."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 7cef1f
+  - id: 95045d
+    label: Fim
+    kind: 5
+    editorPos: {x: 310, y: 216}
+    speakerId: 
+    speakerName: 
+    text: 
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 

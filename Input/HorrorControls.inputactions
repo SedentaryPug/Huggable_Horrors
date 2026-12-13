@@ -76,15 +76,6 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
-                },
-                {
-                    "name": "GrabDistance",
-                    "type": "Value",
-                    "id": "dafb4123-99eb-4227-93e8-13da2dfedb91",
-                    "expectedControlType": "Axis",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": true
                 }
             ],
             "bindings": [
@@ -266,28 +257,6 @@
                 },
                 {
                     "name": "",
-                    "id": "e59b50a7-c6b0-4431-ae3d-e008be660680",
-                    "path": "<Mouse>/leftButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "Grab",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "6b25433e-0628-4c1b-b03b-fa5c7077f934",
-                    "path": "<Gamepad>/rightTrigger",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Gamepad",
-                    "action": "Grab",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "aa94b277-45c5-4dae-8776-5c8e383a1fd3",
                     "path": "<Keyboard>/escape",
                     "interactions": "",
@@ -310,47 +279,47 @@
                 },
                 {
                     "name": "",
-                    "id": "995ea586-5482-4623-975a-f450887ea524",
-                    "path": "<Mouse>/scroll/y",
+                    "id": "d89c8c15-7cfa-4b7b-957f-742e604d0a31",
+                    "path": "<Mouse>/leftButton",
                     "interactions": "",
-                    "processors": "Clamp(min=-1,max=1)",
+                    "processors": "",
                     "groups": "Keyboard&Mouse",
-                    "action": "GrabDistance",
+                    "action": "Grab",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
-                    "name": "Dpad",
-                    "id": "4fe7fc12-1a46-4a2d-9107-30828d5b8022",
-                    "path": "1DAxis",
+                    "name": "",
+                    "id": "291a747f-c5c8-4dc4-b775-4982651d9c42",
+                    "path": "<Mouse>/rightButton",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
-                    "action": "GrabDistance",
-                    "isComposite": true,
+                    "groups": "Keyboard&Mouse",
+                    "action": "Grab",
+                    "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
-                    "name": "negative",
-                    "id": "793d30a4-f55f-43bf-9046-154e9b778e60",
-                    "path": "<Gamepad>/dpad/down",
+                    "name": "",
+                    "id": "ecfe6781-f246-45c5-a67c-8cb8cc9dcc12",
+                    "path": "<Gamepad>/leftTrigger",
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "GrabDistance",
+                    "action": "Grab",
                     "isComposite": false,
-                    "isPartOfComposite": true
+                    "isPartOfComposite": false
                 },
                 {
-                    "name": "positive",
-                    "id": "900acd6c-bf25-43ba-ada0-ce96979674d5",
-                    "path": "<Gamepad>/dpad/up",
+                    "name": "",
+                    "id": "0182ff0b-3fa9-40f7-a674-e0c37a9ce075",
+                    "path": "<Gamepad>/rightTrigger",
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "GrabDistance",
+                    "action": "Grab",
                     "isComposite": false,
-                    "isPartOfComposite": true
+                    "isPartOfComposite": false
                 }
             ]
         }

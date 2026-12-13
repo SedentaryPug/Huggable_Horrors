@@ -6,7 +6,7 @@ namespace HorrorFPS
     /// Torna um CameraImpulseSource "apertável": o jogador interage e a força dispara (barril de teste, alavanca que faz o
     /// prédio tremer, porta que bate). Quem estiver no alcance sente na cabeça, no coração e (se configurado) na sanidade.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Camera Impulse Interactable")]
+    [AddComponentMenu("Huggable Horrors/Body/Camera Impulse Interactable")]
     [RequireComponent(typeof(CameraImpulseSource))]
     public class CameraImpulseInteractable : Interactable
     {

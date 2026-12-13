@@ -46,7 +46,6 @@ namespace HorrorFPS
             {
                 case InputNames.Move: return pad ? UIText.KeyMovePad : UIText.KeyMoveKeyboard;
                 case InputNames.Look: return pad ? UIText.KeyLookPad : UIText.KeyLookKeyboard;
-                case InputNames.GrabDistance: return pad ? UIText.KeyDpadUpDown : UIText.KeyScroll;
                 case "Hotbar":
                     {
                         Hotbar hotbar = player != null ? PlayerRef.Find<Hotbar>(player) : null;

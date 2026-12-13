@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Toca um som: um AudioSource da cena (3D, no lugar dele) ou um clipe solto na posição da câmera.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Audio")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Audio Step")]
     public class AudioStep : CutsceneStep
     {
         [Header("Áudio")]

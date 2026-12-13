@@ -10,7 +10,7 @@ namespace HorrorFPS
     ///   Content = área "lógica" de 720 de altura (largura conforme a proporção), escalada para o viewport (HUD, janelas)
     /// Fica ABAIXO do HUD do framework base só se o sortingOrder do canvas dele for maior; ajuste 'sortingOrderBase' se precisar.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Player Overlay")]
+    [AddComponentMenu("Huggable Horrors/UI/Inventory/Player Overlay")]
     [PlayerModule("Interface", 1)]
     public class PlayerOverlay : MonoBehaviour
     {

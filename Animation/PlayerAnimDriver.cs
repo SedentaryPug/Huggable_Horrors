@@ -13,7 +13,7 @@ namespace HorrorFPS
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(100)]
-    [AddComponentMenu("HorrorFPS/Animation/Player Anim Driver")]
+    [AddComponentMenu("Huggable Horrors/Animation/Player Anim Driver")]
     public class PlayerAnimDriver : MonoBehaviour
     {
         [Header("Referências (vazio = acha sozinho)")]

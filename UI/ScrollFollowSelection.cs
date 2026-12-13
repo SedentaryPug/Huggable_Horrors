@@ -6,6 +6,7 @@ namespace HorrorFPS
 {
     /// <summary>Mantém o item selecionado (teclado/controle) visível dentro de um ScrollRect.</summary>
     [RequireComponent(typeof(ScrollRect))]
+    [AddComponentMenu("Huggable Horrors/UI/Scroll Follow Selection")]
     public class ScrollFollowSelection : MonoBehaviour
     {
         ScrollRect scroll;

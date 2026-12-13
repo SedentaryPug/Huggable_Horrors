@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Alvo de treino simples: perde vida, pisca, cai ao morrer e (opcional) levanta de novo. Mostra o dano na tela de quem bateu.
     /// Serve para testar as armas; para inimigos de verdade use StatsComponent (preset Monstro) ou implemente IItemHittable.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Equipment/Hit Target")]
+    [AddComponentMenu("Huggable Horrors/Equipment/Hit Target")]
     public class HitTarget : MonoBehaviour, IItemHittable
     {
         [SerializeField] float maxHealth = 100f;

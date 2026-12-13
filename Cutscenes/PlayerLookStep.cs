@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Vira a visão de todos os jogadores para um alvo (o monstro no fim do corredor). Para sequências sem câmera de cutscene.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Player Look")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Player Look Step")]
     public class PlayerLookStep : CutsceneStep
     {
         [Header("Olhar")]

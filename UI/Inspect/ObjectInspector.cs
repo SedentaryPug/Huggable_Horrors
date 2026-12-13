@@ -13,7 +13,7 @@ namespace HorrorFPS
     /// Fecha com Voltar (Backspace / B), Tab, I, botão direito / X, ao levar dano, ao morrer ou ao começar uma cutscene.
     /// De código: ObjectInspector.OpenFor(jogador, objeto).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Object Inspector")]
+    [AddComponentMenu("Huggable Horrors/UI/Inspect/Object Inspector")]
     [PlayerModule("Interface", 8)]
     [RequireComponent(typeof(PlayerOverlay))]
     public class ObjectInspector : InspectModule

@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// Valores de referência: 1 = não abafa (grade, vidro aberto) • 0,7 = porta fina, divisória • 0,5 = parede de tijolo • 0,3 = laje de
     /// concreto • 0,15 = porão enterrado. O alcance do barulho é multiplicado por esta fração para cada obstáculo no caminho.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Sound Damper")]
+    [AddComponentMenu("Huggable Horrors/Body/Sound Damper")]
     public class SoundDamper : MonoBehaviour
     {
         [Tooltip("Fração do alcance do barulho que atravessa este obstáculo (1 = nada abafa, 0,2 = quase tudo). Vários obstáculos se multiplicam.")]

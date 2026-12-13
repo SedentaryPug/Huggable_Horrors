@@ -6,7 +6,7 @@ namespace HorrorFPS
     /// Troca o personagem por evento, sem código: ligue os métodos públicos a um UnityEvent
     /// (gatilho, cutscene, interagível, fim de fala...). Coloque a troca durante um fade/tela preta para não ficar abrupta.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Characters/Character Switcher")]
+    [AddComponentMenu("Huggable Horrors/Characters/Character Switcher")]
     public class CharacterSwitcher : MonoBehaviour
     {
         [Tooltip("Para qual personagem trocar.")]

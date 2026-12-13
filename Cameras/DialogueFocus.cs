@@ -9,6 +9,7 @@ namespace HorrorFPS
     /// Orador longe demais ou atrás de uma parede (rádio, voz de outra sala) não puxa a câmera. Quem leva dano volta para a
     /// primeira pessoa e fica assim até o fim da conversa. Criado e encerrado pelo DialogueManager.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Cameras/Dialogue Focus")]
     public sealed class DialogueFocus : MonoBehaviour
     {
         const float MaxSpeakerDistance = 6f;

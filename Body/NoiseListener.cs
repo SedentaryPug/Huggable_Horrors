@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// "Orelhas" de um inimigo (ou de qualquer sistema). Escuta os barulhos do NoiseSystem que chegam até ele e guarda o último.
     /// Sua IA pode consultar LastPosition/LastAge/HasRecentNoise (polling) ou reagir ao evento Heard / UnityEvent onHeard.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Noise Listener")]
+    [AddComponentMenu("Huggable Horrors/Body/Noise Listener")]
     public class NoiseListener : MonoBehaviour, INoiseHearer
     {
         [Serializable] public class PositionEvent : UnityEvent<Vector3> { }

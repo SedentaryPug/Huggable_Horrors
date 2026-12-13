@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// Use com "Use Cutscene Camera" desligado (cada um mantém a sua metade de tela, onde a legenda aparece).
     /// Espera o tempo da linha mais longa entre os jogadores e segue para a próxima.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Cutscenes/Sanity Dialogue Step")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Dialogue Step")]
     public class SanityDialogueStep : CutsceneStep
     {
         [SerializeField] SanityLine[] dialogueLines;

@@ -18,7 +18,7 @@ namespace HorrorFPS
     /// jogador) para receber os esbarrões em paredes (OnControllerColliderHit) e os Triggers.
     /// Botas antiderrapantes, um item, um nível: SetSlipModifier(chave, multiplicador) (0 = nunca escorrega).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Player Surface Reactor")]
+    [AddComponentMenu("Huggable Horrors/Body/Player Surface Reactor")]
     [PlayerModule("Corpo", 7)]
     public class PlayerSurfaceReactor : MonoBehaviour, ICameraModifier
     {

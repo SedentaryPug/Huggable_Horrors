@@ -34,7 +34,7 @@ namespace HorrorFPS
     /// movimento e a câmera em primeira pessoa continuam exatamente como antes. No split-screen cada jogador usa um canal próprio.
     /// Sem o pacote Cinemachine (símbolo HORRORFPS_CINEMACHINE) tudo aqui vira "não faz nada" e Focus devolve falso.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Camera/Player Focus Camera")]
+    [AddComponentMenu("Huggable Horrors/Cameras/Player Focus Camera")]
     [PlayerModule("Câmera", 1)]
     public class PlayerFocusCamera : MonoBehaviour
     {

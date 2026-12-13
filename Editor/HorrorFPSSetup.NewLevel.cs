@@ -12,7 +12,6 @@ namespace HorrorFPS.EditorTools
     /// </summary>
     public static partial class HorrorFPSSetup
     {
-        [MenuItem(HorrorFPSMenu.Levels + "Create New Level Scene...", false, HorrorFPSMenu.LevelsOrder + 4)]
         public static void CreateNewLevelMenu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

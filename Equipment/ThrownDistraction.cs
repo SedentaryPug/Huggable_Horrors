@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ namespace HorrorFPS
     /// 'lureKey'): o monstro APRENDE que aquela fonte é isca depois de algumas viagens em vão (a menos que 'lureAlwaysInvestigate').
     /// Nada aqui é salvo: os objetos jogados são temporários (no máximo MaxAlive ao mesmo tempo; o mais antigo some).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Equipment/Thrown Distraction")]
+    [AddComponentMenu("Huggable Horrors/Equipment/Thrown Distraction")]
     public class ThrownDistraction : MonoBehaviour
     {
         /// <summary>Os objetos jogados que ainda existem (o mais antigo primeiro).</summary>
@@ -51,7 +52,7 @@ namespace HorrorFPS
         float glowSeed;
         Collider[] ownerColliders = new Collider[0];
         float born, lureEnd, nextCall, lastImpact = -99f;
-        bool lureOn, lureDone, shattered;
+        bool lureOn, lureDone, shattered, planted;
 
         public ItemData Item { get { return item; } }
         public string Key { get { return key; } }
@@ -83,6 +84,7 @@ namespace HorrorFPS
             t.spec = eq;
             t.key = string.IsNullOrEmpty(eq.lureKey) ? data.Id : eq.lureKey;
             t.born = Time.time;
+            t.owner = ownerRoot;
             t.glowSeed = UnityEngine.Random.value * 50f;
 
             NoiseSourceTag tag = go.AddComponent<NoiseSourceTag>();
@@ -151,7 +153,8 @@ namespace HorrorFPS
                 bool radio = eq.throwEffect == ThrowEffect.Radio;
                 model = GameObject.CreatePrimitive(radio ? PrimitiveType.Cube : PrimitiveType.Cylinder);
                 model.transform.localScale = radio ? new Vector3(0.11f, 0.17f, 0.05f)
-                                           : (eq.throwEffect == ThrowEffect.Flare ? new Vector3(0.035f, 0.12f, 0.035f) : new Vector3(0.075f, 0.11f, 0.075f));
+                                           : (eq.throwEffect == ThrowEffect.Flare ? new Vector3(0.035f, 0.12f, 0.035f)
+                                           : (eq.throwEffect == ThrowEffect.Trap ? new Vector3(0.3f, 0.03f, 0.3f) : new Vector3(0.075f, 0.11f, 0.075f)));
                 Strip(model);
                 Renderer r = model.GetComponent<Renderer>();
                 if (r != null) r.material.color = eq.throwEffect == ThrowEffect.Flare ? eq.flareColor : data.color;
@@ -296,11 +299,33 @@ namespace HorrorFPS
         }
 
         // ------------------------------------------------------------------ batidas
+        Transform owner;
+        bool dealtDamage;
+
+        /// <summary>Primeira batida forte em alguém/algo que leva dano: aplica o 'Throw Damage' do item (caco de vidro, faca...).</summary>
+        void TryThrowDamage(Collision c, float speed, Vector3 point)
+        {
+            if (dealtDamage || spec.throwDamage <= 0f || speed < 3f || c.collider == null) return;
+            if (owner != null && c.collider.transform.IsChildOf(owner)) return;
+            float dmg = spec.throwDamage * Mathf.Lerp(0.5f, 1f, Mathf.InverseLerp(3f, 9f, speed));
+            InventoryOwner attacker = owner != null ? PlayerRef.Find<InventoryOwner>(owner) : null;
+            Vector3 dir = c.relativeVelocity.sqrMagnitude > 0.0001f ? -c.relativeVelocity.normalized : transform.forward;
+            if (ItemHitUtil.Apply(c.collider, dmg, point, dir, attacker, null, owner != null ? owner.gameObject : gameObject, false))
+                dealtDamage = true;     // só fere uma vez (quicando depois não fere ninguém)
+        }
+
         void OnCollisionEnter(Collision c)
         {
             if (spec == null || shattered) return;
+            if (spec.throwEffect == ThrowEffect.Trap)
+            {
+                if (!planted && Time.time - born > 0.05f)
+                    Plant(c.contactCount > 0 ? c.GetContact(0).point : transform.position);
+                return;
+            }
             float speed = c.relativeVelocity.magnitude;
             if (speed < 1.2f) return;
+            TryThrowDamage(c, speed, c.contactCount > 0 ? c.GetContact(0).point : transform.position);
             float now = Time.time;
             if (now - lastImpact < 0.35f) return;           // quicando no chão: não vira uma metralhadora de barulhos
             lastImpact = now;
@@ -321,6 +346,38 @@ namespace HorrorFPS
                     BeginLure();
                     break;
             }
+        }
+
+        /// <summary>
+        /// Armadilha: o objeto fica parado onde caiu, endireita, e depois de alguns segundos vira uma BearTrap armada. O barulho de
+        /// plantar usa o 'throwNoise' do item. Não conta mais no limite de objetos jogados (fica até o jogo fechar ou alguém desarmar).
+        /// </summary>
+        void Plant(Vector3 point)
+        {
+            planted = true;
+            Alive.Remove(this);
+            if (body != null)
+            {
+                SetVelocity(body, Vector3.zero);
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = true;
+            }
+            transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            Clink(point, 0.4f, 0.7f);
+
+            SphereCollider volume = gameObject.AddComponent<SphereCollider>();
+            volume.isTrigger = true;
+            volume.radius = 0.45f;
+
+            BearTrap trap = gameObject.AddComponent<BearTrap>();
+            trap.enabled = false;
+            StartCoroutine(ArmarDepois(trap, 1.5f));
+        }
+
+        IEnumerator ArmarDepois(BearTrap trap, float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            if (trap != null) trap.enabled = true;
         }
 
         /// <summary>Batida sem quebrar: barulho proporcional à força e um tum no ponto.</summary>

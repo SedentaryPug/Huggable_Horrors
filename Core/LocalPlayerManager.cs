@@ -13,6 +13,7 @@ namespace HorrorFPS
     /// sobrevivem às trocas de nível. O SceneDirector os posiciona nos SpawnPoints.
     /// </summary>
     [RequireComponent(typeof(PlayerInputManager))]
+    [AddComponentMenu("Huggable Horrors/Core/Local Player Manager")]
     public class LocalPlayerManager : MonoBehaviour
     {
         [Tooltip("Prefab do jogador (precisa ter PlayerInput). O wizard Tools > Horror FPS cria um pronto.")]

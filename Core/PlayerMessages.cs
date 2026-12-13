@@ -9,6 +9,7 @@ namespace HorrorFPS
     /// num diálogo; senão na mensagem do HUD dele (com o inventário aberto, por cima da janela); sem jogador, no canto da tela
     /// (Toast). Com uma loja aberta a fila espera a tela fechar, para não apagar a mensagem da própria loja.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Core/Player Messages")]
     public class PlayerMessages : MonoBehaviour
     {
         const float Seconds = 2.8f;

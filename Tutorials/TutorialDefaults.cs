@@ -27,7 +27,7 @@ namespace HorrorFPS
             // ---- mundo
             list.Add(Make("interact", "Interagir", "Olhe para portas, itens e objetos e aperte {Interact} para interagir.",
                 TutorialWhen.PromptShown, "Interact", 0.5f, 8f, "Interact"));
-            list.Add(Make("grab", "Arrastar objetos", "Segure {Grab} para agarrar um objeto e arrastá-lo; solte para largar. Use {GrabDistance} para aproximar ou afastar.",
+            list.Add(Make("grab", "Arrastar objetos", "Com uma mão vazia, segure o botão dessa mão ({HandLeft} ou {HandRight}) para agarrar um objeto e arrastá-lo; solte para largar. Segurando um objeto, a ação secundária da outra mão carrega o arremesso.",
                 TutorialWhen.PromptShown, "Grab", 0.5f, 10f, "Grab"));
             list.Add(Make("ladder", "Escadas", "Olhe para a escada e aperte {Interact} para subir.",
                 TutorialWhen.Manual, "", 0f, 8f, ""));
@@ -37,7 +37,7 @@ namespace HorrorFPS
             // ---- itens
             list.Add(Make("inventory", "Mochila", "Abra a mochila com {Inventory}. Lá você organiza, usa e inspeciona os itens que carrega.",
                 TutorialWhen.ItemPicked, "", 1.5f, 9f, ""));
-            list.Add(Make("hotbar", "Atalhos rápidos", "Use {Hotbar} para usar rapidamente os itens da faixa de atalhos.",
+            list.Add(Make("hotbar", "Atalhos rápidos", "Use {Hotbar} para usar rapidamente os itens da faixa de atalhos. No controle: SEGURE o D-pad esquerda ou direita para a roda de itens daquela mão (toque guarda o item e equipa de novo) e aperte D-pad cima para o Switch mode (uma ou duas mãos, estilo de uso, largar).",
                 TutorialWhen.ItemPicked, "", 16f, 8f, ""));
             list.Add(Make("flashlight", "Lanterna", "A lanterna é um item de mão: equipe-a numa mão e use o botão dessa mão ({HandLeft} ou {HandRight}) para ligar e desligar. A bateria acaba: guarde pilhas. A luz ajuda você a ver, mas também deixa você mais fácil de ser visto, e alguns monstros enxergam o feixe de longe.",
                 TutorialWhen.ItemEquipped, "Flashlight", 1f, 9f, ""));
@@ -49,7 +49,7 @@ namespace HorrorFPS
                 TutorialWhen.ItemEquipped, "Throwable", 1f, 11f, ""));
 
             // ---- jogo
-            list.Add(Make("objectives", "Objetivos", "Aperte {Objectives} para abrir seus registros (notas, diários e gravações). Os objetivos ficam na aba Objetivos do inventário.",
+            list.Add(Make("objectives", "Objetivos", "Abra a mochila com {Inventory} e vá na aba Registros para ler notas, diários e gravações. Os objetivos ficam na aba Objetivos.",
                 TutorialWhen.ObjectiveStarted, "", 5f, 9f, ""));
             list.Add(Make("journal", "Diário", "Notas, diários e gravações que você acha ficam guardados. Abra a mochila com {Inventory} e vá na aba Registros para reler quando quiser.",
                 TutorialWhen.JournalUnlocked, "", 4f, 10f, ""));

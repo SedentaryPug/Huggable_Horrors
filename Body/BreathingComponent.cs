@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// (tecla H / clique do analógico direito, ou SetHoldingBreath por script — esconderijos): fica em silêncio e de mão firme,
     /// mas o coração sobe, e sem ar o fôlego estoura num suspiro alto que denuncia onde ele está.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Breathing")]
+    [AddComponentMenu("Huggable Horrors/Body/Breathing Component")]
     [PlayerModule("Corpo", 2)]
     public class BreathingComponent : MonoBehaviour
     {

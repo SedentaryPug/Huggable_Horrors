@@ -18,7 +18,7 @@ namespace HorrorFPS
     ///   - Roteiro: Play("id") toca uma fala (liga o rádio sozinho, se estiver desligado: o clássico "o rádio ligou sozinho").
     /// Ponha SaveableEntity no mesmo objeto para salvar (ligado e falas ouvidas).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Audio/Radio Set")]
+    [AddComponentMenu("Huggable Horrors/Audio/Radio Set")]
     public class RadioSet : Interactable, ISaveable
     {
         [Header("Falas")]

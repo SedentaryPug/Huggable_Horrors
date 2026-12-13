@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// Aparece enquanto o jogador está agachado ou escondido, e por alguns segundos sempre que o nível muda (acendeu a lanterna,
     /// entrou numa sombra). Liga e desliga junto com o medidor de ruído (Opções > Indicadores de furtividade). Lê tudo do PlayerVisibility.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Visibility HUD")]
+    [AddComponentMenu("Huggable Horrors/UI/Visibility HUD")]
     [PlayerModule("Interface", 7)]
     [RequireComponent(typeof(PlayerOverlay))]
     public class VisibilityHUD : MonoBehaviour

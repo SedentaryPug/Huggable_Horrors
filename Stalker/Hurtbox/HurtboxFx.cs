@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// (sangue, faíscas, lodo) e quais sons tocam. Exemplo: entrada 1 = cabeça (jato forte + grito), entrada 2 = braços e pernas
     /// (respingo pequeno), entrada 3 = blindado (faísca + clangue).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Hurtbox/Hurtbox Fx")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Hurtbox/Hurtbox Fx")]
     public class HurtboxFx : HurtboxEffect
     {
         [System.Serializable]

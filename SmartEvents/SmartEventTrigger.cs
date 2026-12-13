@@ -8,7 +8,7 @@ namespace SmartEvents
     /// e configure limite, condições, save e UnityEvents direto no Inspector.
     /// Para ativar por código ou por outro UnityEvent, chame Trigger() / Trigger(GameObject).
     /// </summary>
-    [AddComponentMenu("Smart Events/Smart Event Trigger")]
+    [AddComponentMenu("Huggable Horrors/Smart Events/Smart Event Trigger")]
     public class SmartEventTrigger : MonoBehaviour
     {
         [Flags]

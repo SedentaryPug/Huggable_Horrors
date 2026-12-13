@@ -6,6 +6,7 @@ namespace HorrorFPS
     /// Mantém as missões andando (criado sozinho ao iniciar o jogo): reconfere quatro vezes por segundo e a cada variável que
     /// muda, e conta o tempo de limite e de sobrevivência (parado com o jogo pausado ou sem jogadores em cena).
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Quests/Quest Runner")]
     public class QuestRunner : MonoBehaviour
     {
         const float Interval = 0.25f;

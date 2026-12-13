@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Troca de nível no fim da cutscene (fade, carregamento e posicionamento são feitos pelo SceneDirector).
     /// Coloque como ÚLTIMO passo: depois dele a cena atual é descarregada.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Go To Level")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Go To Level Step")]
     public class GoToLevelStep : CutsceneStep
     {
         [Header("Destino")]

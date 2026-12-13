@@ -101,7 +101,8 @@ namespace HorrorFPS
         /// <summary>Pai dos elementos da janela (origem no canto superior esquerdo).</summary>
         internal RectTransform ModeRoot { get { return Host; } }
         internal ItemInput ModeInput { get { return input; } }
-        internal Vector2 CursorPoint { get { return cursor; } }
+        /// <summary>Posição do cursor (virtual ou do mouse), em pixels de tela.</summary>
+        public Vector2 CursorPoint { get { return cursor; } }
 
         internal T AddView<T>(T view) where T : ContainerView
         {
@@ -149,6 +150,7 @@ namespace HorrorFPS
         {
             if (item.data.canInspect) entries.Add(new ItemMenu.Entry("Inspecionar", () => OpenInspect(item)));
             if (item.stack > 1) entries.Add(new ItemMenu.Entry("Dividir pilha", () => SplitStack(item)));
+            if (item.container != null && item.container.Owner == owner) CombinarItens.AddEntries(entries, owner, item, AoCombinar);
             if (item.data.canDrop) entries.Add(new ItemMenu.Entry("Jogar fora", () => DropToWorld(item)));
         }
     }

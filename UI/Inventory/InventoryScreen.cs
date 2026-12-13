@@ -12,10 +12,10 @@ namespace HorrorFPS
     ///
     /// Teclado/mouse: Tab/I abre e fecha • toque rápido no botão de pegar (clique/Enter/A) abre o menu do item; segurar (ou mover com ele apertado) arrasta, e aí aparecem a lixeira e as mãos • R gira (Q anti-horário) • botão direito (ou E) = menu • F inspeciona • G joga fora • O organiza.
     /// Com o menu do item aberto: setas movem o foco e E / Enter / Espaço escolhem a opção em foco (o clique escolhe a linha sob o ponteiro).
-    /// Sem mouse: setas/WASD movem o cursor célula a célula (como o D-pad do controle). Controle: Y abre • A pega/solta • D-pad move •
-    /// RB gira (LB anti-horário, com o item na mão) • X = menu • LB inspeciona • L3 organiza • B volta. Fora do inventário, o botão de "usar equipado" aciona o item equipado.
+    /// Sem mouse: setas/WASD movem o cursor célula a célula (como o D-pad do controle). Controle: Back abre • A pega/solta • D-pad move •
+    /// RT gira (LT anti-horário, com o item na mão) • X = menu • Y inspeciona • L3 organiza • B volta. Fora do inventário, o botão de "usar equipado" aciona o item equipado.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Inventory Screen")]
+    [AddComponentMenu("Huggable Horrors/UI/Inventory/Inventory Screen")]
     [DefaultExecutionOrder(500)]    // depois dos outros: o estado do cursor do mouse (liberado enquanto a mochila está aberta) é decidido por último a cada quadro
     [PlayerModule("Inventário", 2)]
     [RequireComponent(typeof(PlayerOverlay), typeof(ItemInput))]
@@ -83,7 +83,7 @@ namespace HorrorFPS
             {
                 return input != null && input.UsesMouse
                     ? "Arraste ou setas: girar  •  Roda: aproximar  •  Clique nos destaques: interagir  •  Botão direito / Tab: fechar"
-                    : "Analógico dir. ou D-pad: girar  •  RB/LB: zoom  •  A: interagir  •  B: fechar";
+                    : "Analógico dir. ou D-pad: girar  •  RT/LT: zoom  •  A: interagir  •  B: fechar";
             }
         }
 
@@ -262,7 +262,7 @@ namespace HorrorFPS
             if (KeypadFocusInput.IsTyping(player)) return;      // digitando: números e D-pad são do teclado do cenário
             if (ItemInput.Pressed(input.Toggle)) { owner.CancelHandPick(); Open(); return; }                 // Tab / Y: na última aba usada
             if (ItemInput.Pressed(input.ToggleBag)) { owner.CancelHandPick(); OpenTab(InventoryTab.Bag); return; }   // I: na mochila
-            if (ItemInput.Pressed(input.Objectives) && !HidingSpot.IsHidden(player))       // J: abre direto nos Registros (escondido, o botão segura o fôlego)
+            if ((ItemInput.Pressed(input.Objectives) || ItemInput.Pressed(input.OpenDiary)) && !HidingSpot.IsHidden(player))       // J / D-pad baixo: abre direto nos Registros (o diário)
             {
                 owner.CancelHandPick();
                 OpenTab(InventoryTab.Records);
@@ -357,6 +357,10 @@ namespace HorrorFPS
             UpdateCursorVisual();
             TickFx(dt);
 
+            if (HubMode) { HandleHubInput(); return; }          // mochila 3D: só escolhe objetos, a janela ainda não está à vista (InventoryScreen.Hub.cs)
+
+            if (CapturingText) { TickMapEditor(); return; }     // digitando (anotação de ponto do mapa ou da escrivaninha): nenhum atalho (Tab, I, J, M, Q, R...) vale
+
             if (inspect.IsOpen) { inspect.Tick(input, cursor, dt); return; }
 
             bool select = ItemInput.Pressed(input.Select);
@@ -380,14 +384,15 @@ namespace HorrorFPS
             if (ItemInput.Pressed(input.Toggle) || ItemInput.Pressed(input.ToggleBag) || ItemInput.Pressed(input.Cancel))
             {
                 if (held != null) ReturnHeld();
+                else if (BackIntercept != null && BackIntercept()) return;      // mochila 3D: dentro de uma seção, toque volta ao centro e segurar fecha
                 else if (mode == null || !ItemInput.Pressed(input.Cancel) || !mode.Back()) Close();
                 return;
             }
 
             if (dirty) { dirty = false; RefreshAll(); }
 
-            // abas: Z/X (ou LT/RT) trocam, e o clique numa aba também
-            if (tabList.Count > 1)
+            // abas: Z/X (ou LB/RB) trocam, e o clique numa aba também
+            if (tabList.Count > 1 && TabNavigation)
             {
                 int step = ItemInput.Pressed(input.TabPrev) ? -1 : (ItemInput.Pressed(input.TabNext) ? 1 : 0);
                 if (step != 0) { StepTab(step); return; }
@@ -407,6 +412,11 @@ namespace HorrorFPS
                     Vector2 to;
                     if (records.Navigate(nav, cursor, out to)) cursor = overlay.ClampToViewport(to);
                 }
+                else if (objectivesView != null)
+                {
+                    Vector2 to;
+                    if (objectivesView.Navigate(nav, cursor, out to)) cursor = overlay.ClampToViewport(to);
+                }
                 else Navigate(nav);
                 UpdateCursorVisual();
             }
@@ -415,7 +425,7 @@ namespace HorrorFPS
 
             // o que está sob o cursor
             ContainerView hv = null;
-            for (int i = 0; i < views.Count; i++) if (views[i].Contains(cursor)) hv = views[i];
+            for (int i = 0; i < views.Count; i++) if (!ViewsBlocked && views[i].Contains(cursor)) hv = views[i];
             int slot = SlotIndexAt(cursor);
             hoverItem = hv != null ? hv.PickAt(cursor) : (slot >= 0 && hotbar != null ? hotbar.GetItem(slot) : null);
             for (int i = 0; i < views.Count; i++)
@@ -441,7 +451,7 @@ namespace HorrorFPS
             if (hv != null && Mathf.Abs(sy) > 0.01f) hv.Scroll(sy);
             TickTabs(hv == null ? sy : 0f);       // leitor de registros e mapa (roda/analógico direito e arrastar)
 
-            // girar: só com o item na mão (R / RB = horário • Q / LB = anti-horário)
+            // girar: só com o item na mão (R / RT = horário • Q / LT = anti-horário)
             if (held != null && held.data.allowRotation)
             {
                 if (ItemInput.Pressed(input.RotateBack)) RotateHeld(-1);
@@ -579,7 +589,7 @@ namespace HorrorFPS
                 if (score < bestScore) { bestScore = score; best = views[i]; }
             }
             if (best != null) cursor = overlay.ClampToViewport(best.EntryPoint(cursor));
-            else if (dir.x < 0 && hotbar != null && slotRects[0] != null)
+            else if (dir.x < 0 && hotbar != null && slotRects[0] != null && !Slots3D)
             {
                 // passou da borda esquerda: vai para a coluna de atalhos (o slot mais perto na altura)
                 int near = 0; float bestD = float.MaxValue;
@@ -813,6 +823,7 @@ namespace HorrorFPS
                 Play(InvSound.DropWorld);
                 return;
             }
+            if (OverProjector(cursor)) { DropOnProjector(it); return; }       // mochila 3D: soltar no projetor inspeciona o item
             if (hv == null) return;       // clicou fora: continua com o item na mão
             if (!ModeAllowsDrop(hv)) return;
 

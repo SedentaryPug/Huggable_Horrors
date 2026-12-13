@@ -12,7 +12,7 @@ namespace HorrorFPS
     ///     mostra de novo na hora; com 'Always Visible' fica sempre na tela.
     /// Some enquanto o inventário está aberto. A lista completa (feitos e falhos também) fica em Pausa > Objetivos.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Objectives/Objectives HUD")]
+    [AddComponentMenu("Huggable Horrors/Objectives/Objectives HUD")]
     [PlayerModule("Interface", 3)]
     [RequireComponent(typeof(PlayerOverlay))]
     public class ObjectivesHUD : MonoBehaviour

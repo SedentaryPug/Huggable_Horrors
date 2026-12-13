@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// Coloque 2 ou mais botões em lugares diferentes e ligue todos no mesmo CoopLock.
     /// Lâmpadas: vermelha = parado, amarela = apertado (esperando os outros), verde = o grupo deu certo.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Coop Button")]
+    [AddComponentMenu("Huggable Horrors/Props/Coop Button")]
     public class CoopButton : Interactable
     {
         [Tooltip("Opcional: se vazio, o CoopLock que listar este botão (ou for pai dele) se liga sozinho.")]

@@ -62,6 +62,7 @@ namespace HorrorFPS
             Ensure<BreathingComponent>(player);
             Ensure<HeartbeatComponent>(player);
             Ensure<HeartbeatHUD>(player);
+            Ensure<OrganHud>(player);                 // coração, pulmão e cérebro em 3D (desenho <-> realista pela sanidade); esconde o HeartbeatHUD
             Ensure<DynamicHeadBob>(player);
             Ensure<DamageReaction>(player);
 

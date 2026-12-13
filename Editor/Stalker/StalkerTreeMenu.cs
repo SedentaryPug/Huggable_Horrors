@@ -7,7 +7,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>
-    /// Menus da árvore (abrir a janela da árvore, criar a árvore padrão, criar o exemplo do rugido), "Assets > Create > HorrorFPS"
+    /// Menus da árvore (abrir a janela da árvore; a árvore padrão e o exemplo do rugido nascem em Enemy > New Enemy e Create Example Enemy), "Assets > Create > HorrorFPS"
     /// para criar o script de um nó SEU (ação ou condição) já com o esqueleto pronto, e duplo clique num StalkerTreeAsset abre a janela.
     /// </summary>
     public static class StalkerTreeMenu
@@ -26,28 +26,6 @@ namespace HorrorFPS
                 if (b != null) a = b.Tree;
             }
             StalkerTreeWindow.Open(a);
-        }
-
-        // ------------------------------------------------------------------ 25. árvore padrão
-        [MenuItem(HorrorFPSMenu.Stalker + "Create Stalker Tree (Default)", false, HorrorFPSMenu.StalkerOrder + 3)]
-        public static void CreateDefault()
-        {
-            StalkerTreeAsset a = Create(StalkerTreeTemplates.Default(), "StalkerTree_Padrao", true);
-            Report(a, "Árvore padrão criada: é exatamente o que o perseguidor já faz hoje (atacar, perseguir, revistar esconderijo, investigar, procurar, ronda).");
-        }
-
-        // ------------------------------------------------------------------ 26. exemplo
-        [MenuItem(HorrorFPSMenu.Stalker + "Create Stalker Tree (Example: Roar On Spot)", false, HorrorFPSMenu.StalkerOrder + 4)]
-        public static void CreateRoar()
-        {
-            StalkerTreeAsset a = Create(StalkerTreeTemplates.RoarOnSpot(), "StalkerTree_Rugido", true);
-            Report(a, "Exemplo criado: a árvore padrão com um rugido ao avistar o jogador (uma vez por perseguição). Ele manda a mensagem 'OnRoar' para o monstro: ponha um componente com um método OnRoar() para tocar o som e a animação.");
-        }
-
-        static void Report(StalkerTreeAsset a, string text)
-        {
-            if (a == null) return;
-            Debug.Log("[Stalker] " + text + "\n" + AssetDatabase.GetAssetPath(a), a);
         }
 
         // ------------------------------------------------------------------ criar o asset

@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// Só existe no Editor e em Development Build. Nasce sozinho na cena (um para todos os monstros).
     /// F8 liga/desliga tudo, F9 visão, F10 audição, F11 textos.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Debug/Perception View")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Debug View")]
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(1000)]
     public class StalkerDebugView : MonoBehaviour

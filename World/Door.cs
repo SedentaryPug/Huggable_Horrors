@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// Porta simples de dobradiça: abre/fecha girando em Y, pode ser trancada (e destrancada por uma variável do jogo, como "tem_chave").
     /// Exemplo de Interactable com estado salvo: com um SaveableEntity no mesmo objeto, aberta/fechada/trancada entra no save.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Door")]
+    [AddComponentMenu("Huggable Horrors/World/Door")]
     public class Door : Interactable, ISaveable
     {
         [Header("Porta")]

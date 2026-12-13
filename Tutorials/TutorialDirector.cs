@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// andar, primeira dica de interação, pegar/equipar item, dano, status baixo, esconderijo, objetivo novo, barulho alto, registro novo no diário. Só PEDE a dica
     /// (Tutorials.Show); quem decide se ela aparece é a regra "uma vez por jogador" e o TutorialHUD.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Tutorials/Tutorial Director")]
+    [AddComponentMenu("Huggable Horrors/Tutorials/Tutorial Director")]
     [PlayerModule("Interface", 5)]
     public class TutorialDirector : MonoBehaviour
     {

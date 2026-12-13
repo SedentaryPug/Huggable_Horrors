@@ -13,7 +13,7 @@ namespace HorrorFPS
     /// 'Inspect Model' (um prefab só visual: então os SceneHotspot precisam estar NELE, e os eventos só alcançam o que o prefab contém,
     /// por isso o padrão é copiar o próprio objeto).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/World/Inspectable Object")]
+    [AddComponentMenu("Huggable Horrors/World/Inspectable Object")]
     public class InspectableObject : Interactable
     {
         [Header("Inspeção")]

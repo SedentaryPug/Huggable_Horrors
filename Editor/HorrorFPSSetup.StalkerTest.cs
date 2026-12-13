@@ -15,10 +15,9 @@ namespace HorrorFPS.EditorTools
     {
         static string StalkerTestScenePath { get { return Root + "/Scenes/Test_Stalker.unity"; } }
 
-        // itens que vão para a mesa de armas (ids dos itens de exemplo: Demo > Create Sample Items; as iscas: Items > Create Distraction Items)
+        // itens que vão para a mesa de armas (ids dos itens de exemplo: Demo > Create Sample Items; as iscas: Item Studio)
         static readonly string[] ArsenalIds = { "espingarda", "cartuchos", "pistola", "municao", "faca", "taco", "pe_de_cabra", "kit_medico", "lanterna", "pilhas", "garrafa", "sinalizador", "radio_portatil" };
 
-        [MenuItem(HorrorFPSMenu.Stalker + "Create Stalker Test Scene", false, HorrorFPSMenu.StalkerOrder + 10)]
         public static void CreateStalkerTestSceneMenu()
         {
             GameObject prefab = EnsurePlayerPrefab(false);
@@ -65,7 +64,6 @@ namespace HorrorFPS.EditorTools
         }
 
         /// <summary>Monta a arena do perseguidor (a mesma da cena de teste) na cena aberta, à frente da vista do Editor. Não cria jogadores nem salva.</summary>
-        [MenuItem(HorrorFPSMenu.Stalker + "Create Stalker Test Arena In Open Scene", false, HorrorFPSMenu.StalkerOrder + 11)]
         public static void CreateStalkerArenaInOpenScene()
         {
             Vector3 origin = Vector3.zero;
@@ -79,7 +77,7 @@ namespace HorrorFPS.EditorTools
             Selection.activeGameObject = demo.root;
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             Debug.Log("[Stalker] Arena criada em " + origin + ". " + (demo.baked ? "NavMesh gerado." : "Sem NavMesh: Window > AI > Navigation > Bake.") + " " + demo.finisherNote
-                + " Para jogar, a cena precisa de um SpawnPoint (id 'start') e do Core nos Build Settings; ou use Stalker > Create Stalker Test Scene.", demo.root);
+                + " Para jogar, a cena precisa de um SpawnPoint (id 'start') e do Core nos Build Settings; ou use Enemy > Create Example Enemy.", demo.root);
         }
 
         /// <summary>Uma mesa com um de cada item de arma/munição dos itens de exemplo (cria os que faltarem). Devolve uma nota para o diálogo final.</summary>

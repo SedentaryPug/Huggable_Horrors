@@ -13,7 +13,7 @@ namespace HorrorFPS
     /// chame driver.Raise(PlayerAnimEvent.Reload) de onde a recarga começa.
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("HorrorFPS/Animation/Player Anim Item Adapter")]
+    [AddComponentMenu("Huggable Horrors/Animation/Player Anim Item Adapter")]
     [RequireComponent(typeof(PlayerAnimDriver))]
     public class PlayerAnimItemAdapter : MonoBehaviour
     {

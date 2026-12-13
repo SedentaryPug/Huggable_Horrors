@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// controla o Animator (animações das falas e da ação "Animation"), a voz, e faz o NPC olhar para o jogador.
     /// Para o NPC poder ser "falado" com a tecla de interação, adicione também <see cref="DialogueInteractable"/>.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Dialogue/Dialogue Actor")]
+    [AddComponentMenu("Huggable Horrors/Dialogue/Dialogue Actor")]
     public class DialogueActor : MonoBehaviour
     {
         [Header("Identidade")]

@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// que acalma. Precisa de um Collider marcado como Trigger. Negativo drena, positivo cura (pontos por segundo).
     /// </summary>
     [RequireComponent(typeof(Collider))]
-    [AddComponentMenu("HorrorFPS/Sanity/Sanity Zone")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Zone")]
     public class SanityZone : MonoBehaviour
     {
         [Tooltip("Pontos de sanidade por segundo: negativo drena, positivo cura.")]

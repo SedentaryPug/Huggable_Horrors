@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Leva os jogadores para os SpawnPoints de um grupo (ex.: acordar na cama depois do fade para preto).</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Place Players")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Place Players Step")]
     public class PlacePlayersStep : CutsceneStep
     {
         [Header("Destino")]

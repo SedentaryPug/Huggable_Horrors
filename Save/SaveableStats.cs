@@ -6,7 +6,7 @@ namespace HorrorFPS
 {
     /// <summary>Salva vida, stamina e efeitos de um StatsComponent (NPC, monstro, objeto destrutível).</summary>
     [RequireComponent(typeof(StatsComponent))]
-    [AddComponentMenu("HorrorFPS/Save/Saveable Stats")]
+    [AddComponentMenu("Huggable Horrors/Save/Saveable Stats")]
     public class SaveableStats : MonoBehaviour, ISaveable
     {
         [Serializable]

@@ -16,7 +16,7 @@ namespace HorrorFPS
     /// Quem decide a área? O primeiro jogador vivo (o AudioListener do jogo fica nele no split-screen). Música e ambiente são sons de
     /// tela (2D): todos ouvem o mesmo. Fora de qualquer zona, e sem zona global, fica em silêncio.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Audio/Audio Zone")]
+    [AddComponentMenu("Huggable Horrors/Audio/Audio Zone")]
     public class AudioZone : MonoBehaviour
     {
         public static readonly List<AudioZone> All = new List<AudioZone>();

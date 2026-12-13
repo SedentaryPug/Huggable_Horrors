@@ -8,6 +8,7 @@ namespace HorrorFPS
     /// Tela preta por cima de tudo: fade entre cenas, barra de progresso e dica de loading.
     /// Criada sozinha na primeira vez que alguém usa; usa tempo não escalado, então funciona com o jogo pausado.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Flow/Loading Screen")]
     public class LoadingScreen : MonoBehaviour
     {
         static LoadingScreen instance;

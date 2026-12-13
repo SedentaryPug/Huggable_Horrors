@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// ModifyTuning (mudar os números do nível de atenção) e BrainTick (relógio próprio). Para criar um monstro com poder
     /// próprio: um componente que herda de StalkerModule, no mesmo prefab do StalkerBrain; nada no cérebro precisa mudar.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Traits/Sprint Burst")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Trait Sprint")]
     public class StalkerTraitSprint : StalkerModule
     {
         [Tooltip("Multiplicador da velocidade de perseguição durante a arrancada.")]

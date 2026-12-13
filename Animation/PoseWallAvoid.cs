@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Funciona em qualquer pipeline (não precisa de câmera extra de "viewmodel"). O IK das mãos e o corpo de teste
     /// respeitam o resultado; só age quando há item na mão ou lanterna.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Animation/Pose Wall Avoid")]
+    [AddComponentMenu("Huggable Horrors/Animation/Pose Wall Avoid")]
     public class PoseWallAvoid : MonoBehaviour, IPoseModifier
     {
         [Tooltip("Distância (m) a partir da câmera em que a parede começa a empurrar as mãos para trás.")]

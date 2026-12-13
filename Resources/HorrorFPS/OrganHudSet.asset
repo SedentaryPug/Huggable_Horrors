@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9d719b8558bd8d4a9a706ee55e1a0d0, type: 3}
+  m_Name: OrganHudSet
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.OrganHudSet
+  heart: {fileID: 919132149155446097, guid: 899c559f0eb860941ba2665334e14caa, type: 3}
+  lung: {fileID: 919132149155446097, guid: 83ce4a277c470ee41b7cfefb30014631, type: 3}
+  brain: {fileID: 919132149155446097, guid: ad7182075b1e6224296ee9fe60eeb824, type: 3}
+  shader: {fileID: 4800000, guid: b4866dbb4d8b35448a9553ef9eaaf51e, type: 3}
+  heartTextures:
+    albedo: {fileID: 2800000, guid: a2447bdb823e56c44b7f4263e43010ca, type: 3}
+    normal: {fileID: 2800000, guid: 858dec0d1a12f104db15fa9e186d35c2, type: 3}
+    mask: {fileID: 2800000, guid: c07c2db4c19b5304c8a3e3a667d51b31, type: 3}
+  lungTextures:
+    albedo: {fileID: 2800000, guid: 6b316ecf548359140928ffbae1390339, type: 3}
+    normal: {fileID: 2800000, guid: 478e982260ca61945b85fa31e42a0ef8, type: 3}
+    mask: {fileID: 2800000, guid: 0f99712513d0dca43a5b8602605a407b, type: 3}
+  brainTextures:
+    albedo: {fileID: 2800000, guid: 7362b51018524b949a23a76233792540, type: 3}
+    normal: {fileID: 2800000, guid: fcf0014ea8326a8408f886662bcceb27, type: 3}
+    mask: {fileID: 2800000, guid: caa28155bcd25de45a511fbfb288ba26, type: 3}

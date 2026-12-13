@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Só vale para luzes em tempo real (luz "baked" já está gravada na textura). Só a imagem muda, não a luz do jogo.
     /// </summary>
     [RequireComponent(typeof(Light))]
-    [AddComponentMenu("HorrorFPS/Sanity/Sanity Light")]
+    [AddComponentMenu("Huggable Horrors/Sanity/Sanity Light")]
     public class SanityLight : PerViewerEffect
     {
         [Tooltip("O efeito começa quando a sanidade de quem vê cai abaixo disto.")]
@@ -42,7 +42,8 @@ namespace HorrorFPS
             savedColor = lt.color;
             float n = Mathf.PerlinNoise(Time.time * flickerSpeed, seed);
             float failure = Mathf.Clamp01((n - 0.35f) / 0.65f);                 // falha só nos picos baixos do ruído
-            float mult = Mathf.Lerp(1f, intensityAtZero, t) * (1f - flicker * t * failure);
+            float piscar = GameSettings.Photosensitive ? 0f : flicker;          // modo fotossensível: sem pisca-pisca
+            float mult = Mathf.Lerp(1f, intensityAtZero, t) * (1f - piscar * t * failure);
             lt.intensity = savedIntensity * mult;
             lt.color = Color.Lerp(savedColor, tint, tintAmount * t);
             applied = true;

@@ -9,6 +9,7 @@ namespace HorrorFPS
     /// Executa a troca de personagem (corrotina) e mantém o PlayerInputManager com o prefab certo para o próximo jogador.
     /// Criado sozinho pelo CharacterManager; não precisa estar em cena.
     /// </summary>
+    [AddComponentMenu("Huggable Horrors/Characters/Character Runner")]
     public class CharacterRunner : MonoBehaviour
     {
         static CharacterRunner instance;

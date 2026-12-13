@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// Para qualquer voz virar rádio (uma fala de cutscene, um walkie-talkie de NPC): RadioFx.Apply(audioSource, qualidade).
     /// Quem controla o volume da fonte deve usar a propriedade Volume daqui (o RadioFx mexe em AudioSource.volume para as quedas de sinal).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Audio/Radio Fx")]
+    [AddComponentMenu("Huggable Horrors/Audio/Radio Fx")]
     [RequireComponent(typeof(AudioSource))]
     public class RadioFx : MonoBehaviour
     {

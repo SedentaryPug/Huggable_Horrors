@@ -1,57 +1,26 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
 namespace HorrorFPS.ItemsEditor
 {
     /// <summary>
-    /// Campo "equip" do ItemData: escolhe o tipo (lanterna, arma branca, arma de fogo, arremessável), mostra só os campos daquele tipo e
-    /// tem botões de modelo (Lanterna, Pistola, Garrafa, Sinalizador...) que preenchem tudo, inclusive o slot de equipar.
+    /// Campo "equip" do ItemData: escolhe o tipo (o "script" do item: lanterna, arma branca, arma de fogo, arremessável, jato), mostra só os
+    /// campos daquele tipo (a lista de campos vem do <see cref="ItemScriptCatalog"/>) e tem botões de modelo (Lanterna, Pistola, Garrafa,
+    /// Sinalizador...) que preenchem tudo, inclusive o slot de equipar.
     /// </summary>
     [CustomPropertyDrawer(typeof(ItemEquip))]
     public class ItemEquipDrawer : PropertyDrawer
     {
         const float Pad = 2f;
 
-        static readonly string[] Held = { "heldPrefab", "heldPosition", "heldEuler", "heldScale" };
-        static readonly string[] Lamp = { "lightRange", "lightAngle", "lightIntensity", "lightColor", "batterySeconds", "useSound" };
-        static readonly string[] Melee = { "grip", "damage", "range", "noise", "swingSeconds", "hitRadius", "durability",
-        "heavyAttack", "heavyHoldSeconds", "heavyDamageMultiplier", "heavySwingMultiplier", "heavyNoiseMultiplier", "heavyDurabilityCost", "useSound" };
-        static readonly string[] Gun =
-        {
-            "grip", "damage", "range", "noise", "shotsPerSecond", "automatic", "pellets", "spread", "magazineSize",
-            "ammoItem", "reloadSeconds", "recoil", "useSound", "emptySound", "reloadSound"
-        };
-
-        static readonly string[] Throwable =
-        {
-            "throwEffect", "throwPrefab", "throwSpeed", "throwChargeSeconds", "throwMinPower", "throwArc",
-            "throwNoise", "throwImpactSound", "lureSeconds", "lureNoise", "lureInterval", "lureSound",
-            "lureAlwaysInvestigate", "lureKey", "flareColor", "flareRange", "flareIntensity"
-        };
-
-        // Fase 3: só arma de fogo (segunda seção)
-        static readonly string[] GunPrecision =
-        {
-            "aimSpreadMultiplier", "bloomPerShot", "bloomMax", "bloomRecover", "moveSpread",
-            "oneHandSpreadMultiplier", "oneHandRecoilMultiplier", "oneHandDropChance"
-        };
-
         // estilos de uso (tecla V): arma branca e arma de fogo
         static readonly string[] Styles = { "baseStyleLabel", "styleSwitchSeconds", "styles" };
 
-        static bool HasStyleSection(EquipKind k) { return k == EquipKind.Melee || k == EquipKind.Firearm; }
+        // blocos recolhidos / abertos (por item e por bloco)
+        static readonly Dictionary<string, bool> Open = new Dictionary<string, bool>();
 
-        static string[] FieldsOf(EquipKind k)
-        {
-            switch (k)
-            {
-                case EquipKind.Flashlight: return Lamp;
-                case EquipKind.Melee: return Melee;
-                case EquipKind.Firearm: return Gun;
-                case EquipKind.Throwable: return Throwable;
-            }
-            return new string[0];
-        }
+        static bool HasStyleSection(EquipKind k) { return k == EquipKind.Melee || k == EquipKind.Firearm; }
 
         /// <summary>O ItemData dono deste campo é um item carregado (ItemData.carry diferente de Nenhum)?</summary>
         static bool IsCarried(SerializedProperty p)
@@ -66,26 +35,53 @@ namespace HorrorFPS.ItemsEditor
             return k == null ? EquipKind.None : (EquipKind)k.enumValueIndex;
         }
 
+        /// <summary>Os tipos dos estilos de uso (para mostrar também os campos de arremesso e jato que eles usam).</summary>
+        static List<EquipKind> StyleKinds(SerializedProperty p)
+        {
+            List<EquipKind> list = new List<EquipKind>();
+            SerializedProperty s = p.FindPropertyRelative("styles");
+            if (s == null || !s.isArray) return list;
+            for (int i = 0; i < s.arraySize; i++)
+            {
+                SerializedProperty k = s.GetArrayElementAtIndex(i).FindPropertyRelative("kind");
+                if (k != null) list.Add((EquipKind)k.enumValueIndex);
+            }
+            return list;
+        }
+
+        static string KeyOf(SerializedProperty p, ItemScriptGroup g)
+        {
+            return p.serializedObject.targetObject.GetInstanceID() + "/" + g.title;
+        }
+
+        static bool IsOpen(SerializedProperty p, ItemScriptGroup g)
+        {
+            if (!g.collapsible) return true;
+            bool v;
+            return Open.TryGetValue(KeyOf(p, g), out v) ? v : g.openByDefault;
+        }
+
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             float line = EditorGUIUtility.singleLineHeight + Pad;
             float h = line * 2f;                                   // tipo + botões de modelo
             EquipKind kind = KindOf(property);
+            h += line * 1.6f;                                      // resumo do script escolhido (ou a dica do tipo Nenhum)
             if (kind == EquipKind.None)
             {
-                h += line * 1.6f;                                  // dica
-                if (IsCarried(property)) h += line + Heights(property, Held);      // item carregado sem tipo: ainda aparece na mão
+                if (IsCarried(property))
+                {
+                    h += line + Heights(property, ItemScriptCatalog.InHand.fields);      // item carregado sem tipo: ainda aparece na mão
+                    h += line + (IsOpen(property, ItemScriptCatalog.Arms) ? Heights(property, ItemScriptCatalog.Arms.fields) : 0f);
+                }
                 return h;
             }
 
-            h += line;                                             // subtítulo "Na mão"
-            h += Heights(property, Held);
-            h += line;                                             // subtítulo do tipo
-            h += Heights(property, FieldsOf(kind));
-            if (kind == EquipKind.Firearm)
+            List<ItemScriptGroup> groups = ItemScriptCatalog.GroupsFor(kind, StyleKinds(property));
+            for (int i = 0; i < groups.Count; i++)
             {
-                h += line;                                         // subtítulo "Precisão e arma pesada"
-                h += Heights(property, GunPrecision);
+                h += line;                                         // título do bloco
+                if (IsOpen(property, groups[i])) h += Heights(property, groups[i].fields);
             }
             if (HasStyleSection(kind))
             {
@@ -114,39 +110,39 @@ namespace HorrorFPS.ItemsEditor
             Rect r = new Rect(position.x, position.y, position.width, line);
 
             SerializedProperty kindProp = property.FindPropertyRelative("kind");
-            EditorGUI.PropertyField(r, kindProp, new GUIContent("Tipo", "O que este item faz quando equipado."));
+            EditorGUI.PropertyField(r, kindProp, new GUIContent("Tipo (script)", "O que este item faz quando equipado. É o mesmo que a lista \"Script do item\" do Item Studio."));
             r.y += line + Pad;
 
             DrawPresets(r, property);
             r.y += line + Pad;
 
             EquipKind kind = KindOf(property);
+            ItemScriptInfo info = ItemScriptCatalog.Of(kind);
+            bool carriedItem = IsCarried(property);
+            Rect help = new Rect(r.x, r.y, r.width, line * 1.6f);
             if (kind == EquipKind.None)
-            {
-                Rect help = new Rect(r.x, r.y, r.width, line * 1.6f);
-                bool carriedItem = IsCarried(property);
                 EditorGUI.HelpBox(help, carriedItem
                     ? "Item carregado sem tipo: só fica na mão (o botão da mão usa a ação principal, se houver). Ajuste a pose abaixo."
                     : "Sem comportamento próprio: vale a ação principal do item. Escolha um modelo acima ou mude o Tipo.", MessageType.None);
-                r.y += line * 1.6f + Pad;
+            else
+                EditorGUI.HelpBox(help, info.summary, MessageType.None);
+            r.y += line * 1.6f + Pad;
+
+            if (kind == EquipKind.None)
+            {
                 if (carriedItem)
                 {
                     r = Section(r, "Na mão");
-                    Fields(r, property, Held);
+                    r = Fields(r, property, ItemScriptCatalog.InHand.fields);
+                    r = Group(r, property, ItemScriptCatalog.Arms);
                 }
                 EditorGUI.EndProperty();
                 return;
             }
 
-            r = Section(r, "Na mão");
-            r = Fields(r, property, Held);
-            r = Section(r, kind == EquipKind.Flashlight ? "Lanterna" : kind == EquipKind.Melee ? "Arma branca" : kind == EquipKind.Throwable ? "Arremessável (isca)" : "Arma de fogo");
-            r = Fields(r, property, FieldsOf(kind));
-            if (kind == EquipKind.Firearm)
-            {
-                r = Section(r, "Precisão e arma pesada (uma mão só)");
-                r = Fields(r, property, GunPrecision);
-            }
+            List<ItemScriptGroup> groups = ItemScriptCatalog.GroupsFor(kind, StyleKinds(property));
+            for (int i = 0; i < groups.Count; i++) r = Group(r, property, groups[i]);
+
             if (HasStyleSection(kind))
             {
                 r = Section(r, "Estilos de uso (V / segurar R): ex. espingarda vira coronhada");
@@ -159,6 +155,23 @@ namespace HorrorFPS.ItemsEditor
                 r = Fields(r, property, Styles);
             }
             EditorGUI.EndProperty();
+        }
+
+        /// <summary>Um bloco de campos: título (com seta se puder recolher) e, aberto, os campos.</summary>
+        static Rect Group(Rect r, SerializedProperty p, ItemScriptGroup g)
+        {
+            float line = EditorGUIUtility.singleLineHeight;
+            Rect title = new Rect(r.x, r.y, r.width, line);
+            if (g.collapsible)
+            {
+                bool was = IsOpen(p, g);
+                bool now = EditorGUI.Foldout(title, was, g.title, true);
+                if (now != was) Open[KeyOf(p, g)] = now;
+            }
+            else EditorGUI.LabelField(title, g.title, EditorStyles.boldLabel);
+            r.y += line + Pad;
+            if (IsOpen(p, g)) r = Fields(r, p, g.fields);
+            return r;
         }
 
         /// <summary>Arma de fogo ainda sem nenhum estilo: dá para criar a coronhada com um clique.</summary>

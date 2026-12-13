@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// (você também pode colocá-la no prefab, preenchendo o id). O inventário usa isso para dar uma mochila a cada personagem.
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("HorrorFPS/Characters/Character Identity")]
+    [AddComponentMenu("Huggable Horrors/Characters/Character Identity")]
     [PlayerModule("Personagens", 0)]
     public class CharacterIdentity : MonoBehaviour
     {

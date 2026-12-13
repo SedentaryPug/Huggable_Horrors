@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// correndo ou em piso barulhento = três vermelhas. Cada passo dá uma piscada. Só aparece enquanto há o que mostrar (andando ou
     /// agachado) e some sozinho depois; dá para desligar em Opções > Indicador de ruído. Lê tudo do PlayerMotionProbe.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Noise Meter HUD")]
+    [AddComponentMenu("Huggable Horrors/UI/Noise Meter HUD")]
     [PlayerModule("Interface", 4)]
     [RequireComponent(typeof(PlayerOverlay))]
     public class NoiseMeterHUD : MonoBehaviour

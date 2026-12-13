@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// Com audience = AllPlayers todos leem a fala na própria metade de tela (cada um pela própria sanidade).
     /// Pular a cutscene (segurar Interagir) encerra o diálogo.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Cutscenes/Dialogue Step")]
+    [AddComponentMenu("Huggable Horrors/Dialogue/Dialogue Step")]
     public class DialogueStep : CutsceneStep
     {
         public DialogueGraph graph;

@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// falhas (apaga por instantes) e vultos que só existem no espelho (MirrorPhantom), que ainda drenam sanidade enquanto você os encara.
     /// A frente do espelho é o +Z do objeto (veja o gizmo azul). Mantenha a escala em (1,1,1) e defina o tamanho em "Size".
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Mirror Surface")]
+    [AddComponentMenu("Huggable Horrors/Props/Mirror Surface")]
     public class MirrorSurface : MonoBehaviour
     {
         [Header("Superfície (a frente é o +Z do objeto)")]

@@ -98,6 +98,15 @@ namespace HorrorFPS
         public const string SettingsTitle = "OPÇÕES";
         public const string MouseSensitivity = "Sensibilidade do mouse";
         public const string GamepadSensitivity = "Sensibilidade do controle";
+        public const string AutosaveEvery = "Autosave a cada";
+        public const string AutosaveOff = "Desligado";
+        public const string AutosaveMinutes = " min";
+        public const string ProfileOf = "Perfil do jogador";
+        public const string ProfilePlayer = "Jogador ";
+        public const string ProfileSens = "  Sensibilidade (x)";
+        public const string ProfileInvertY = "  Inverter Y";
+        public const string ProfileInvertGlobal = "Como as Opções";
+        public const string ProfileFov = "  Campo de visão (+/-)";
         public const string InvertY = "Inverter eixo Y";
         public const string PromptStyle = "Dica de interação";
         public const string PromptButton = "Botão + texto";
@@ -121,7 +130,6 @@ namespace HorrorFPS
                 case InputNames.Crouch: return "Agachar";
                 case InputNames.Interact: return "Interagir";
                 case InputNames.Grab: return "Agarrar / Arrastar";
-                case InputNames.GrabDistance: return "Aproximar / Afastar";
                 case InputNames.Pause: return "Pausar";
                 default: return action;
             }
@@ -223,6 +231,12 @@ namespace HorrorFPS
         public const string SoftDamageFx = "Efeitos de dano suaves";
         public const string AudioSection = "Áudio";
         public const string OpenAudio = "Abrir";
+        public const string GameSection = "Jogo e acessibilidade";
+        public const string Difficulty = "Dificuldade";
+        public const string SprintMode = "Correr";
+        public const string AimMode = "Mirar";
+        public const string SoundSubtitles = "Legendas de som";
+        public const string Photosensitive = "Modo fotossensível";
         public const string MasterVolume = "Volume geral";
         public const string MusicVolume = "Música";
         public const string AmbienceVolume = "Ambiente";

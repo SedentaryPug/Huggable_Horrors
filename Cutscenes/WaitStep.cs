@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Espera alguns segundos (tempo de jogo: para junto com a pausa).</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Wait")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Wait Step")]
     public class WaitStep : CutsceneStep
     {
         [Header("Esperar")]

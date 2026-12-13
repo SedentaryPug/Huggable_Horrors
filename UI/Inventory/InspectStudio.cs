@@ -23,6 +23,9 @@ namespace HorrorFPS
         float zoom = 1f;
         float yaw, pitch;
 
+        /// <summary>true: o fundo da textura é transparente (a inspeção "projetada" na parede da mochila 3D mostra só o objeto, sem a caixa escura).</summary>
+        public bool Transparent;
+
         /// <summary>Quanto (m) um ponto pode ficar "enterrado" na superfície do objeto e ainda contar como à mostra / clicável.</summary>
         const float HotspotDepth = 0.03f;
 
@@ -58,7 +61,8 @@ namespace HorrorFPS
             hotspots.Clear();
 
             root = new GameObject("[InspectStudio " + playerIndex + "]");
-            root.transform.position = new Vector3(4000f + playerIndex * 60f, 4000f, 4000f);
+            // longe do mundo E do interior da mochila (que fica em 4000, 4000, 4000): as luzes do estúdio não alcançam nada além do modelo
+            root.transform.position = new Vector3(-7000f - playerIndex * 60f, 7000f, -7000f);
 
             pivot = new GameObject("pivot").transform;
             pivot.SetParent(root.transform, false);
@@ -70,6 +74,7 @@ namespace HorrorFPS
             model.GetComponentsInChildren(true, hotspots);
 
             rt = new RenderTexture(TextureSize, TextureSize, 24, RenderTextureFormat.ARGB32);
+            if (Transparent) rt.antiAliasing = 4;       // borda lisa contra a folha
             rt.name = "InspectRT" + playerIndex;
             rt.Create();
 
@@ -79,7 +84,7 @@ namespace HorrorFPS
             cam.targetTexture = rt;
             cam.cullingMask = 1 << InspectLayer;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.07f, 0.075f, 0.08f, 1f);
+            cam.backgroundColor = Transparent ? new Color(0f, 0f, 0f, 0f) : new Color(0.07f, 0.075f, 0.08f, 1f);
             cam.fieldOfView = 30f;
             cam.nearClipPlane = 0.02f;
             cam.farClipPlane = 20f;
@@ -95,16 +100,24 @@ namespace HorrorFPS
             return true;
         }
 
+        /// <summary>
+        /// Luz do estúdio vinda da direção 'euler' (como uma luz direcional), mas feita com luz de PONTO de alcance curto.
+        /// Luz direcional não serve: no URP a direcional mais forte vira o "sol" da cena inteira (a máscara de camadas não segura a
+        /// luz principal), e a fábrica, que só tem luzes de ponto, ficava toda clara enquanto a inspeção estava aberta.
+        /// </summary>
         void AddLight(Vector3 euler, float intensity, Color color)
         {
             GameObject g = new GameObject("light");
             g.transform.SetParent(root.transform, false);
-            g.transform.rotation = Quaternion.Euler(euler);
+            float d = Mathf.Max(1.2f, radius * 3f);
+            g.transform.position = root.transform.position - Quaternion.Euler(euler) * Vector3.forward * d;
             Light l = g.AddComponent<Light>();
-            l.type = LightType.Directional;
-            l.intensity = intensity;
+            l.type = LightType.Point;
+            l.intensity = intensity * d * d;            // cai com o quadrado da distância: no modelo fica como a direcional antiga
+            l.range = d * 2f + radius;
             l.color = color;
             l.shadows = LightShadows.None;
+            l.renderMode = LightRenderMode.ForcePixel;
             l.cullingMask = 1 << InspectLayer;
             g.layer = InspectLayer;
         }

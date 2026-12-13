@@ -29,6 +29,10 @@ namespace HorrorFPS
         static bool tipsPause = true;
         static bool noiseIndicator = true;
         static bool softDamageFx;
+        static HoldMode sprintMode = HoldMode.Hold;
+        static HoldMode aimMode = HoldMode.Hold;
+        static bool soundSubtitles;
+        static bool photosensitive;
         static float masterVolume = 1f;
         static float musicVolume = 0.8f;
         static float ambienceVolume = 0.8f;
@@ -59,6 +63,10 @@ namespace HorrorFPS
             tipsPause = PlayerPrefs.GetInt(Prefix + "TipsPause", tipsPause ? 1 : 0) == 1;
             noiseIndicator = PlayerPrefs.GetInt(Prefix + "NoiseIndicator", noiseIndicator ? 1 : 0) == 1;
             softDamageFx = PlayerPrefs.GetInt(Prefix + "SoftDamageFx", softDamageFx ? 1 : 0) == 1;
+            sprintMode = (HoldMode)PlayerPrefs.GetInt(Prefix + "SprintMode", (int)sprintMode);
+            aimMode = (HoldMode)PlayerPrefs.GetInt(Prefix + "AimMode", (int)aimMode);
+            soundSubtitles = PlayerPrefs.GetInt(Prefix + "SoundSubtitles", soundSubtitles ? 1 : 0) == 1;
+            photosensitive = PlayerPrefs.GetInt(Prefix + "Photosensitive", photosensitive ? 1 : 0) == 1;
             masterVolume = PlayerPrefs.GetFloat(Prefix + "MasterVolume", masterVolume);
             musicVolume = PlayerPrefs.GetFloat(Prefix + "MusicVolume", musicVolume);
             ambienceVolume = PlayerPrefs.GetFloat(Prefix + "AmbienceVolume", ambienceVolume);
@@ -79,6 +87,10 @@ namespace HorrorFPS
             PlayerPrefs.SetInt(Prefix + "TipsPause", tipsPause ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "NoiseIndicator", noiseIndicator ? 1 : 0);
             PlayerPrefs.SetInt(Prefix + "SoftDamageFx", softDamageFx ? 1 : 0);
+            PlayerPrefs.SetInt(Prefix + "SprintMode", (int)sprintMode);
+            PlayerPrefs.SetInt(Prefix + "AimMode", (int)aimMode);
+            PlayerPrefs.SetInt(Prefix + "SoundSubtitles", soundSubtitles ? 1 : 0);
+            PlayerPrefs.SetInt(Prefix + "Photosensitive", photosensitive ? 1 : 0);
             PlayerPrefs.SetFloat(Prefix + "MasterVolume", masterVolume);
             PlayerPrefs.SetFloat(Prefix + "MusicVolume", musicVolume);
             PlayerPrefs.SetFloat(Prefix + "AmbienceVolume", ambienceVolume);
@@ -157,8 +169,39 @@ namespace HorrorFPS
         /// </summary>
         public static bool SoftDamageFx
         {
-            get { EnsureLoaded(); return softDamageFx; }
+            get { EnsureLoaded(); return softDamageFx || photosensitive; }
             set { EnsureLoaded(); softDamageFx = value; Save(); }
+        }
+
+        /// <summary>Correr: segurar o botão ou apertar uma vez (para de correr quando você para de andar para a frente).</summary>
+        public static HoldMode SprintMode
+        {
+            get { EnsureLoaded(); return sprintMode; }
+            set { EnsureLoaded(); sprintMode = value; Save(); }
+        }
+
+        /// <summary>Mirar a arma: segurar o botão de focar ou apertar uma vez para entrar e outra para sair.</summary>
+        public static HoldMode AimMode
+        {
+            get { EnsureLoaded(); return aimMode; }
+            set { EnsureLoaded(); aimMode = value; Save(); }
+        }
+
+        /// <summary>Legendas de som: escreve na tela o que é ouvido por perto e de que lado (LegendasDeSom).</summary>
+        public static bool SoundSubtitles
+        {
+            get { EnsureLoaded(); return soundSubtitles; }
+            set { EnsureLoaded(); soundSubtitles = value; Save(); }
+        }
+
+        /// <summary>
+        /// Modo fotossensível: liga os efeitos de dano suaves e troca o pisca-pisca das luzes (falhas, sanidade, interruptor) por
+        /// variações lentas e pequenas. Sem clarões repetidos.
+        /// </summary>
+        public static bool Photosensitive
+        {
+            get { EnsureLoaded(); return photosensitive; }
+            set { EnsureLoaded(); photosensitive = value; Save(); }
         }
 
         /// <summary>Volume geral do jogo (0..1). Aplicado no AudioListener pelo AudioDirector.</summary>

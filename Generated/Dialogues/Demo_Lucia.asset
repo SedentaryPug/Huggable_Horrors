@@ -1,0 +1,744 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec6206046937f7245848fa35a5ce68e4, type: 3}
+  m_Name: Demo_Lucia
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.DialogueGraph
+  id: demo_lucia
+  title: "Dona L\xFAcia (demo da hist\xF3ria)"
+  presentation: 0
+  startNodeId: 81c08e
+  nodes:
+  - id: 81c08e
+    label: O que ela lembra?
+    kind: 1
+    editorPos: {x: 0, y: 0}
+    speakerId: 
+    speakerName: 
+    text: 
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes:
+    - conditions:
+      - kind: 13
+        negate: 0
+        key: me_agrediu
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 1
+        byThisPlayer: 0
+      next: 9b5aa9
+    - conditions:
+      - kind: 10
+        negate: 0
+        key: demo_curativos
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 2
+        byThisPlayer: 0
+      next: e3830d
+    - conditions:
+      - kind: 10
+        negate: 0
+        key: demo_curativos
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 3
+        byThisPlayer: 0
+      next: 2dcf7f
+    - conditions:
+      - kind: 10
+        negate: 0
+        key: demo_curativos
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 1
+        byThisPlayer: 0
+      next: bcc9eb
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 44574e
+  - id: 9b5aa9
+    label: Agredida
+    kind: 0
+    editorPos: {x: 310, y: 0}
+    speakerId: 
+    speakerName: 
+    text: "Fica longe de mim! Depois do que voc\xEA fez?"
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices:
+    - id: 040872
+      text: "Desculpa. N\xE3o vai se repetir."
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions:
+      - kind: 27
+        key: me_agrediu
+        text: 
+        number: 1
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      - kind: 26
+        key: pediu_desculpa
+        text: 
+        number: 1
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      next: 11e69e
+    - id: e39834
+      text: Ir embora.
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions: []
+      next: 2421c5
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 2421c5
+  - id: 11e69e
+    label: Desculpou
+    kind: 0
+    editorPos: {x: 620, y: 0}
+    speakerId: 
+    speakerName: 
+    text: "...Est\xE1 bem. Mas eu n\xE3o esque\xE7o f\xE1cil."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 81c08e
+  - id: 44574e
+    label: Pedido
+    kind: 0
+    editorPos: {x: 310, y: 144}
+    speakerId: 
+    speakerName: 
+    text: "Voc\xEAs ouviram o r\xE1dio... Meu bra\xE7o n\xE3o para de sangrar. Tragam
+      duas bandagens e eu dou a chave da ala das portas."
+    variants:
+    - priority: 3
+      text: "Voltaram? Da \xFAltima vez voc\xEAs me deixaram na m\xE3o. Ainda preciso
+        de duas bandagens."
+      conditions:
+      - kind: 13
+        negate: 0
+        key: abandonou_enfermeira
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 1
+        byThisPlayer: 0
+    - priority: 2
+      text: "Eu vi voc\xEAs no meu arm\xE1rio. Mesmo assim... preciso de duas bandagens."
+      conditions:
+      - kind: 13
+        negate: 0
+        key: mexeu_no_armario
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 1
+        byThisPlayer: 0
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices:
+    - id: 0c5137
+      text: Vamos buscar.
+      conditions:
+      - kind: 11
+        negate: 0
+        key: demo_curativos
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 1
+        byThisPlayer: 0
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions:
+      - kind: 19
+        key: demo_curativos
+        text: 
+        number: 1
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      - kind: 0
+        key: demo_falou_lucia
+        text: 
+        number: 1
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      next: 2be7ce
+    - id: 750edf
+      text: O que aconteceu aqui?
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 1
+      actions: []
+      next: 842dee
+    - id: 2088ff
+      text: "Agora n\xE3o."
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions: []
+      next: c76134
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: c76134
+  - id: 842dee
+    label: "Hist\xF3ria"
+    kind: 0
+    editorPos: {x: 620, y: 108}
+    speakerId: 
+    speakerName: 
+    text: "A f\xE1brica fechou quando o primeiro ursinho come\xE7ou a abra\xE7ar
+      de volta. Ningu\xE9m voltou para buscar ele."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 44574e
+  - id: 2be7ce
+    label: Aceitou
+    kind: 0
+    editorPos: {x: 620, y: 216}
+    speakerId: 
+    speakerName: 
+    text: Tem uma na gaveta da guarita e outra aqui, na maca. Se faltar, a Vendedora
+      do mercado tem.
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 2421c5
+  - id: bcc9eb
+    label: Em andamento
+    kind: 0
+    editorPos: {x: 310, y: 306}
+    speakerId: 
+    speakerName: 
+    text: "Conseguiram? Voc\xEAs t\xEAm {count:bandagem} bandagem(ns)."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices:
+    - id: 83542a
+      text: "Aqui est\xE3o."
+      conditions:
+      - kind: 12
+        negate: 0
+        key: demo_curativos
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 1
+        byThisPlayer: 0
+      whenLocked: 1
+      lockedHint: "voc\xEAs n\xE3o t\xEAm bandagens"
+      once: 0
+      actions:
+      - kind: 20
+        key: demo_curativos
+        text: 
+        number: 1
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      next: 81c08e
+    - id: f4a558
+      text: "Qual \xE9 o c\xF3digo do dep\xF3sito?"
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions: []
+      next: c9b6fb
+    - id: fc2889
+      text: Desistimos.
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions:
+      - kind: 23
+        key: demo_curativos
+        text: 
+        number: 1
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      next: 1187ed
+    - id: cfced9
+      text: "Ainda n\xE3o."
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions: []
+      next: c76134
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: c76134
+  - id: c9b6fb
+    label: Dica
+    kind: 0
+    editorPos: {x: 620, y: 324}
+    speakerId: 
+    speakerName: 
+    text: "O c\xF3digo do dep\xF3sito? Est\xE1 gravado no fundo da minha caixinha
+      de m\xFAsica. Virem ela."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 2421c5
+  - id: 1187ed
+    label: Desistiu
+    kind: 0
+    editorPos: {x: 620, y: 432}
+    speakerId: 
+    speakerName: 
+    text: ...Entendi. Eu me viro.
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 2421c5
+  - id: e3830d
+    label: Recompensa
+    kind: 0
+    editorPos: {x: 310, y: 486}
+    speakerId: 
+    speakerName: 
+    text: "Obrigada. A ala das portas est\xE1 destrancada. E peguem mais uma coisa:
+      o que preferem?"
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices:
+    - id: f9e670
+      text: "O kit m\xE9dico."
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions:
+      - kind: 21
+        key: demo_curativos
+        text: 
+        number: 1
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      next: 40a34a
+    - id: a90fb7
+      text: As pilhas.
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions:
+      - kind: 21
+        key: demo_curativos
+        text: 
+        number: 2
+        flag: 1
+        clip: {fileID: 0}
+        audioCategory: 0
+        animation:
+          actorId: 
+          kind: 0
+          parameter: 
+          boolValue: 1
+          floatValue: 0
+          intValue: 0
+          fade: 0.15
+          layer: 0
+        graph: {fileID: 0}
+        shop: {fileID: 0}
+        actorId: 
+        conditions: []
+      next: 40a34a
+    - id: 326932
+      text: Depois a gente escolhe.
+      conditions: []
+      whenLocked: 0
+      lockedHint: 
+      once: 0
+      actions: []
+      next: c76134
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: c76134
+  - id: 40a34a
+    label: "Entregou o pr\xEAmio"
+    kind: 0
+    editorPos: {x: 620, y: 540}
+    speakerId: 
+    speakerName: 
+    text: "O dep\xF3sito tem senha. Olhem a caixinha de m\xFAsica antes de ir."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 2421c5
+  - id: 2dcf7f
+    label: "Conclu\xEDda"
+    kind: 0
+    editorPos: {x: 310, y: 648}
+    speakerId: 
+    speakerName: 
+    text: "O primeiro ursinho ficou no por\xE3o. Enquanto ele estiver l\xE1, o Abra\xE7ador
+      n\xE3o vai embora."
+    variants:
+    - priority: 1
+      text: "Obrigada pela ajuda. Mas n\xE3o pensem que esqueci do arm\xE1rio."
+      conditions:
+      - kind: 13
+        negate: 0
+        key: mexeu_no_armario
+        compare: 3
+        number: 1
+        text: 
+        expected: 1
+        questState: 1
+        byThisPlayer: 0
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 2421c5
+  - id: c76134
+    label: Despedida
+    kind: 0
+    editorPos: {x: 620, y: 648}
+    speakerId: 
+    speakerName: 
+    text: "Falem baixo l\xE1 dentro."
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 2
+    autoAdvance: 1
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 2421c5
+  - id: 2421c5
+    label: Fim
+    kind: 5
+    editorPos: {x: 620, y: 756}
+    speakerId: 
+    speakerName: 
+    text: 
+    variants: []
+    glitchAtLowSanity: 0
+    portrait: {fileID: 0}
+    voice: {fileID: 0}
+    duration: 0
+    autoAdvance: 0
+    charsPerSecond: 0
+    animations: []
+    onStart: []
+    onEnd: []
+    choices: []
+    choiceTimeLimit: 0
+    timeoutChoice: -1
+    routes: []
+    options: []
+    actions: []
+    jumpGraph: {fileID: 0}
+    jumpNode: 
+    next: 

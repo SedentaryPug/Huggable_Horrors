@@ -67,6 +67,11 @@ namespace HorrorFPS
             Text tl = InvUI.Label(dropZone, "t", "JOGAR\nFORA", 11, TextAnchor.MiddleLeft, TrashIcon);
             InvUI.TopLeft(tl.rectTransform, 48f, 0f, 46f, BarH);
 
+            // área de soltar do projetor da mochila 3D (sem desenho; só existe com Zones3D, ver InventoryScreen.Hub.cs)
+            projectorZone = InvUI.Rect(zoneBar, "projector");
+            InvUI.TopLeft(projectorZone, 0f, 0f, 1f, 1f);
+            projectorZone.gameObject.SetActive(false);
+
             // mão esquerda • duas mãos • mão direita, no meio
             float total = 3f * HandTileW + 2f * HandTileGap;
             float x0 = (winW - total) * 0.5f;
@@ -157,7 +162,7 @@ namespace HorrorFPS
         {
             if (slotColumn != null) Destroy(slotColumn.gameObject);
             slotColumn = null; slotColumnGroup = null;
-            zoneBar = null; zoneBarGroup = null; trashBack = null; trashGroup = null;
+            zoneBar = null; zoneBarGroup = null; trashBack = null; trashGroup = null; projectorZone = null;
             for (int i = 0; i < handRects.Length; i++)
             {
                 handRects[i] = null; handBacks[i] = null; handDrawings[i] = null; handSwatches[i] = null;
@@ -170,13 +175,15 @@ namespace HorrorFPS
         {
             if (zoneBarGroup == null) return;
             if (!zoneBar.gameObject.activeSelf) zoneBar.gameObject.SetActive(true);
-            zoneBarGroup.alpha = 1f;
+            if (slotColumnGroup != null) slotColumnGroup.alpha = Slots3D ? 0f : 1f;     // Slots3D: os atalhos são chaveiros 3D (InventoryScreen.Hub.cs)
+            zoneBarGroup.alpha = Zones3D ? 0f : 1f;         // Zones3D: as zonas são só áreas de acerto sobre objetos 3D (mãos e papel amassado)
 
             // a lixeira só aparece com um item sendo arrastado
             if (trashGroup != null)
             {
                 bool want = held != null;
                 float a = Mathf.MoveTowards(trashGroup.alpha, want ? 1f : 0f, dt * 9f);
+                if (Zones3D) a = 0f;
                 trashGroup.alpha = a;
                 // ativo = existe na tela (InvUI.Hit exige o objeto ativo); some de vez quando o fade termina
                 bool active = want || a > 0.001f;

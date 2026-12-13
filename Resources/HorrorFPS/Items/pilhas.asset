@@ -1,0 +1,186 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cdc02f4b8a65ec4bbf3c49acc896d86, type: 3}
+  m_Name: pilhas
+  m_EditorClassIdentifier: Assembly-CSharp::HorrorFPS.ItemData
+  id: pilhas
+  displayName:
+    text: Pilhas
+    variants: []
+    glitchAtLowSanity: 0
+  description:
+    text: Pilhas AA. Restam {stack}.
+    variants:
+    - text: "Pilhas AA. Restam {stack}. Est\xE3o mais leves do que deveriam."
+      priority: 10
+      conditions:
+      - kind: 0
+        key: 
+        value: 0.3
+    glitchAtLowSanity: 0
+  category: 32
+  icon: {fileID: 21300000, guid: 47f8a2855dc2ab94b8db88f0eba9534c, type: 3}
+  iconShot:
+    modelSource: 0
+    yaw: -173.5
+    pitch: 11
+    roll: 0
+    zoom: 1
+    pan: {x: 0, y: 0}
+    orthographic: 0
+    fov: 30
+    lightYaw: -40
+    lightPitch: 35
+    padding: 0.08
+    pixelsPerCell: 128
+    brightness: 1
+    outline: 0
+    outlineColor: {r: 1, g: 0.92, b: 0.75, a: 0.8}
+  color: {r: 0.62, g: 0.64, b: 0.7, a: 1}
+  shape:
+    pattern: '#'
+  allowRotation: 1
+  listSlots: 1
+  stackable: 1
+  maxStack: 8
+  tabRule: 0
+  hotbarOnPickup: 0
+  duplicates: 0
+  readText:
+    text: 
+    variants: []
+    glitchAtLowSanity: 0
+  map:
+    image: {fileID: 0}
+    worldMin: {x: -50, y: -50}
+    worldMax: {x: 50, y: 50}
+    showPlayers: 1
+  worldPrefab: {fileID: 0}
+  inspectPrefab: {fileID: 919132149155446097, guid: f7e96575ceed26b44ae83bf8ac0f167a, type: 3}
+  canDrop: 1
+  canInspect: 1
+  inspectOnFirstPickup: 1
+  worldDraggable: 0
+  worldMass: 0
+  worldPressureTank: 0
+  carry: 0
+  carrySpeed: 1
+  equip:
+    kind: 0
+    grip: 0
+    blocksGrab: 1
+    heldPrefab: {fileID: 0}
+    heldPosition: {x: 0.22, y: -0.2, z: 0.45}
+    heldEuler: {x: 0, y: 0, z: 0}
+    heldScale: 1
+    handGripPosition: {x: 0, y: 0, z: 0}
+    handGripEuler: {x: 0, y: 0, z: 0}
+    supportGripPosition: {x: -0.02, y: -0.05, z: 0.14}
+    supportGripEuler: {x: 0, y: 0, z: 70}
+    bodyHeldPosition: {x: 0, y: 0, z: 0}
+    bodyHeldEuler: {x: 0, y: 0, z: 0}
+    damage: 25
+    range: 2
+    noise: 10
+    useSound: {fileID: 0}
+    lightRange: 22
+    lightAngle: 60
+    lightIntensity: 2.6
+    lightColor: {r: 1, g: 0.93, b: 0.76, a: 1}
+    batterySeconds: 360
+    swingSeconds: 0.55
+    hitRadius: 0.35
+    durability: 0
+    heavyAttack: 1
+    heavyHoldSeconds: 0.3
+    heavyDamageMultiplier: 1.8
+    heavySwingMultiplier: 1.5
+    heavyNoiseMultiplier: 1.4
+    heavyDurabilityCost: 2
+    shotsPerSecond: 3
+    automatic: 0
+    pellets: 1
+    spread: 0.6
+    magazineSize: 9
+    ammoItem: {fileID: 0}
+    reloadSeconds: 1.6
+    recoil: 0.7
+    emptySound: {fileID: 0}
+    reloadSound: {fileID: 0}
+    aimFov: 50
+    aimPosition: {x: 0, y: -0.14, z: 0.42}
+    aimSpreadMultiplier: 0.3
+    aimSeconds: 0.15
+    bloomPerShot: 0.5
+    bloomMax: 3
+    bloomRecover: 4
+    moveSpread: 1.2
+    oneHandSpreadMultiplier: 2
+    oneHandRecoilMultiplier: 2
+    oneHandDropChance: 0.2
+    throwEffect: 0
+    throwPrefab: {fileID: 0}
+    throwSpeed: 13
+    throwChargeSeconds: 0.55
+    throwMinPower: 0.35
+    throwArc: 0.22
+    throwNoise: 28
+    throwImpactSound: {fileID: 0}
+    lureSeconds: 0
+    lureNoise: 20
+    lureInterval: 2.5
+    lureSound: {fileID: 0}
+    lureAlwaysInvestigate: 0
+    lureKey: 
+    flareColor: {r: 1, g: 0.28, b: 0.16, a: 1}
+    flareRange: 15
+    flareIntensity: 3.2
+    throwDamage: 0
+    breakSelfDamage: 0
+    bleedChance: 0
+    bleedDamagePerSecond: 2
+    bleedSeconds: 5
+    chopsWood: 0
+    woodDamageMultiplier: 3
+    sprayRange: 4.5
+    sprayAngle: 22
+    spraySeconds: 8
+    sprayStunSeconds: 3
+    sprayNoise: 12
+    sprayColor: {r: 0.92, g: 0.94, b: 0.96, a: 1}
+    flame: 0
+    flamePoint: {x: 0, y: 0.04, z: 0}
+    lidChild: Tampa
+    lidOpenEuler: {x: 0, y: 0, z: 105}
+    ignites: 1
+    baseStyleLabel: Normal
+    styles: []
+    styleSwitchSeconds: 0.7
+  equipSlot: 
+  actions:
+  - id: recarregar
+    label: Trocar na lanterna
+    consume: 1
+    requires:
+    - kind: 9
+      key: lanterna
+      value: 1
+    blockedReason: "Voc\xEA n\xE3o tem uma lanterna."
+    effects:
+    - kind: 9
+      stat: 0
+      op: 0
+      amount: 0
+      seconds: 1
+      key: flashlight_recharge
+      flag: 1
+    sound: {fileID: 0}

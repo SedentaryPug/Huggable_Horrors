@@ -11,7 +11,7 @@ namespace HorrorFPS
     /// Coloque este componente num objeto da cena MainMenu (o wizard Tools > Horror FPS já faz isso); a interface
     /// é criada por código. A cena também precisa de uma câmera.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Main Menu")]
+    [AddComponentMenu("Huggable Horrors/UI/Main Menu")]
     public class MainMenu : MonoBehaviour
     {
         enum Page { Main, Options, Controls, Load, Confirm }

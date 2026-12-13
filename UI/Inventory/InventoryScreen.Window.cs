@@ -60,7 +60,8 @@ namespace HorrorFPS
 
         void BuildWindow()
         {
-            if (mode != null) { BuildModeWindow(); return; }
+            if (mode != null) { InvUI.TextScale = 1f; BuildModeWindow(); return; }
+            InvUI.TextScale = TabNavigation ? 1f : Mathf.Max(1f, TextScale);        // mochila 3D: a janela é encolhida na parede, as letras crescem
             CreateDim();
 
             bool solo = other == null;
@@ -176,6 +177,7 @@ namespace HorrorFPS
 
         void DestroyWindow()
         {
+            InvUI.TextScale = 1f;
             DestroyContent();
             tabRects.Clear(); tabBacks.Clear(); tabTexts.Clear();
             DestroyGhost();
@@ -301,6 +303,23 @@ namespace HorrorFPS
             if (held == null) { DestroyGhost(); return; }
             if (ghost == null || ghostItem != held || ghostRot != heldRot || !Mathf.Approximately(WantedGhostCell(), ghostCell)) RebuildGhost();
             else PositionGhost();
+            ApplyGhost3D();
+        }
+
+        /// <summary>Com o modelo 3D do item na mão (<see cref="HeldModel3D"/>) o ícone 2D só aparece sobre as grades, onde o encaixe por célula importa.</summary>
+        void ApplyGhost3D()
+        {
+            if (ghost == null) return;
+            CanvasGroup cg = ghost.GetComponent<CanvasGroup>();
+            bool hide = HeldModel3D && !CursorOverGrid;
+            if (cg == null)
+            {
+                if (!hide) return;
+                cg = ghost.gameObject.AddComponent<CanvasGroup>();
+                cg.blocksRaycasts = false;
+                cg.interactable = false;
+            }
+            cg.alpha = Mathf.MoveTowards(cg.alpha, hide ? 0f : 1f, Time.unscaledDeltaTime * 9f);
         }
 
         /// <summary>Coloca a peça na mão sob o cursor, com o "pulo" de início de arrasto e o giro suave de 90°.</summary>
@@ -449,6 +468,7 @@ namespace HorrorFPS
                 AddMoveEntries(e, item, owner);
                 AddMoveEntries(e, item, other);
             }
+            if (mine) CombinarItens.AddEntries(e, owner, item, AoCombinar);
             if (item.data.canDrop) e.Add(new ItemMenu.Entry("Jogar fora", () => DropToWorld(item)));
             ShowMenu(item.GetName(this), e);
         }
@@ -482,6 +502,14 @@ namespace HorrorFPS
             TransferResult r = ItemTransfer.Move(item, target);
             if (!ItemTransfer.Ok(r)) { Notify("Não cabe."); Play(InvSound.DropReject); }
             else Play(r == TransferResult.Merged ? InvSound.DropMerge : InvSound.DropFit);
+            dirty = true;
+        }
+
+        /// <summary>Resultado de "Combinar com...": aviso, som e redesenho.</summary>
+        void AoCombinar(bool ok, string mensagem)
+        {
+            if (!string.IsNullOrEmpty(mensagem)) Notify(mensagem);
+            Play(ok ? InvSound.DropMerge : InvSound.DropReject);
             dirty = true;
         }
 

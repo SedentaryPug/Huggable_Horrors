@@ -12,7 +12,7 @@ namespace HorrorFPS
     /// Opções > Efeitos de dano suaves tira o clarão e o pulsar e deixa tudo mais fraco. O clarão em tela cheia que já existia fica
     /// no PlayerHUD.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/UI/Damage HUD")]
+    [AddComponentMenu("Huggable Horrors/UI/Damage HUD")]
     [PlayerModule("Interface", 5)]
     [RequireComponent(typeof(PlayerOverlay), typeof(DeathSequence))]
     public class DamageHUD : MonoBehaviour
@@ -236,8 +236,9 @@ namespace HorrorFPS
             }
 
             float t = death.Elapsed;
-            SetAlpha(deathVig, HorrorUtil.Smooth01(0.05f, 1.1f, t) * w);
-            SetAlpha(deathDim, 0.9f * HorrorUtil.Smooth01(0.45f, 2.3f, t) * w);
+            float spec = Mathf.Clamp01(death.SpectatorBlend);         // assistindo um colega: a tela escura abre e sobra uma vinheta leve
+            SetAlpha(deathVig, HorrorUtil.Smooth01(0.05f, 1.1f, t) * w * (1f - 0.5f * spec));
+            SetAlpha(deathDim, 0.9f * HorrorUtil.Smooth01(0.45f, 2.3f, t) * w * (1f - 0.92f * spec));
             SetAlpha(deathFlash, soft ? 0f : 0.5f * Mathf.Clamp01(1f - t / 0.22f) * w);
 
             float textA = HorrorUtil.Smooth01(1.4f, 2.5f, t) * w;
@@ -251,10 +252,10 @@ namespace HorrorFPS
             if (!visible) return;
 
             if (causeText.text != death.Cause) causeText.text = death.Cause;
-            string hint = OthersAlive() ? "Os outros ainda estão de pé." : string.Empty;
+            string hint = !string.IsNullOrEmpty(death.SpectatorHint) ? death.SpectatorHint : (OthersAlive() ? "Os outros ainda estão de pé." : string.Empty);
             if (hintText.text != hint) hintText.text = hint;
-            SetAlpha(title, textA);
-            SetAlpha(causeText, textA * 0.95f);
+            SetAlpha(title, textA * (1f - 0.85f * spec));
+            SetAlpha(causeText, textA * 0.95f * (1f - 0.85f * spec));
             SetAlpha(hintText, textA * 0.8f);
             float scale = Mathf.Lerp(1.08f, 1f, HorrorUtil.Smooth01(1.4f, 3.2f, t));          // o título assenta devagar
             title.rectTransform.localScale = new Vector3(scale, scale, 1f);

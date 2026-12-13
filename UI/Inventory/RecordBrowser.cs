@@ -57,7 +57,11 @@ namespace HorrorFPS
         readonly Image thumb;
         readonly float trackH;
         readonly Row[] rows;
-        readonly RecordReader reader;
+        RecordReader reader;
+        readonly RectTransform parentRt;
+        readonly float areaX, areaY, areaW, areaH;
+        bool external;                      // a lista fica escondida: quem escolhe categorias e registros é a mochila 3D (gaveteiro)
+        int revision;                       // sobe a cada vez que o modelo é refeito (a mochila 3D atualiza as gavetas e fichas)
         readonly List<Item> model = new List<Item>();
         readonly List<Item>[] groupItems = NewGroups();
         readonly List<JournalEntry> scratch = new List<JournalEntry>();
@@ -81,6 +85,8 @@ namespace HorrorFPS
             this.screen = screen;
             this.owner = owner;
             listW = listWidth;
+            parentRt = parent;
+            areaX = x; areaY = y; areaW = w; areaH = h;
 
             root = InvUI.Rect(parent, "RecordBrowser");
             InvUI.TopLeft(root, x, y, listW, h);
@@ -345,6 +351,7 @@ namespace HorrorFPS
         void Rebuild()
         {
             dirty = false;
+            revision++;
             artGroup = -1;                  // o leitor vai ser redesenhado: a imagem da categoria volta no próximo Tick se o cursor ainda está nela
             lastItemCount = RecordItemCount();
             BuildModel();
@@ -478,6 +485,110 @@ namespace HorrorFPS
             shownReset = false;
         }
 
+        // ------------------------------------------------------------------ gaveteiro 3D (mochila): categorias = gavetas, registros = fichas
+
+        /// <summary>Uma categoria não vazia (uma gaveta do gaveteiro).</summary>
+        public struct GroupInfo
+        {
+            public int id;
+            public string name;
+            public int count, unread;
+        }
+
+        /// <summary>Um registro de uma categoria (uma ficha).</summary>
+        public struct RecordInfo
+        {
+            public string title, sub;
+            public bool read;
+        }
+
+        /// <summary>Sobe sempre que a lista de categorias/registros foi refeita (algo novo, algo lido).</summary>
+        public int Revision { get { return revision; } }
+
+        public bool External { get { return external; } }
+
+        /// <summary>Um registro está aberto no leitor (as setas passam as páginas em vez de mexer na lista).</summary>
+        public bool Reading { get; set; }
+
+        /// <summary>Categoria aberta (-1 = nenhuma).</summary>
+        public int OpenedGroup { get { return openGroup; } }
+
+        /// <summary>
+        /// Liga/desliga o modo gaveteiro: a lista some e o leitor ocupa a área toda (as categorias e os registros são escolhidos
+        /// na mochila 3D por <see cref="ExternalOpen"/>, <see cref="ExternalSelect"/> etc.).
+        /// </summary>
+        public void SetExternal(bool on)
+        {
+            if (on == external) return;
+            external = on;
+            root.gameObject.SetActive(!on);
+            if (reader != null) reader.Destroy();
+            reader = on ? new RecordReader(parentRt, areaX, areaY, areaW, areaH)
+                        : new RecordReader(parentRt, areaX + listW + 12f, areaY, areaW - listW - 12f, areaH);
+            keysPad = -1;
+            shownReset = true;
+            artGroup = -1;
+            ShowSelected();
+        }
+
+        /// <summary>As categorias que têm algo (inclui "Como jogar"), na ordem da lista.</summary>
+        public void CollectGroups(List<GroupInfo> into)
+        {
+            into.Clear();
+            for (int g = 0; g < groupItems.Length; g++)
+            {
+                int n = groupItems[g].Count;
+                if (n == 0) continue;
+                GroupInfo info = new GroupInfo();
+                info.id = g;
+                info.name = GroupName(g);
+                info.count = n;
+                for (int i = 0; i < n; i++) if (!IsRead(groupItems[g][i])) info.unread++;
+                into.Add(info);
+            }
+        }
+
+        public void CollectRecords(int group, List<RecordInfo> into)
+        {
+            into.Clear();
+            if (group < 0 || group >= groupItems.Length) return;
+            for (int i = 0; i < groupItems[group].Count; i++)
+            {
+                Item it = groupItems[group][i];
+                RecordInfo info = new RecordInfo();
+                info.title = TitleOf(it);
+                info.sub = SubOf(it);
+                info.read = IsRead(it);
+                into.Add(info);
+            }
+        }
+
+        public void ExternalOpen(int group)
+        {
+            if (group < 0 || group >= groupItems.Length || groupItems[group].Count == 0) return;
+            OpenGroup(group);
+        }
+
+        public void ExternalClose()
+        {
+            if (openGroup >= 0) GoBack();
+        }
+
+        /// <summary>Mostra no leitor o registro de índice <paramref name="index"/> da categoria aberta (e o marca como lido).</summary>
+        public void ExternalSelect(int index)
+        {
+            if (openGroup < 0) return;
+            Select(index + 1);              // o modelo tem a linha "Voltar" na frente
+        }
+
+        public void ExternalDeselect()
+        {
+            selectedKey = null;
+            shownReset = true;
+            DrawRows();
+            ShowSelected();
+        }
+
         // ------------------------------------------------------------------ escolher e rolar
 
         /// <summary>Escolher a linha: abre a categoria, volta, ou mostra o registro no leitor.</summary>
@@ -513,7 +624,7 @@ namespace HorrorFPS
         /// <summary>Voltar/Backspace/B: sai da categoria aberta para a lista de categorias. Devolve false se já está nela (o inventário fecha).</summary>
         public bool Back()
         {
-            if (openGroup < 0) return false;
+            if (external || openGroup < 0) return false;
             GoBack();
             return true;
         }
@@ -563,6 +674,15 @@ namespace HorrorFPS
         public bool Navigate(Vector2Int dir, Vector2 cursor, out Vector2 to)
         {
             to = cursor;
+            if (external)
+            {
+                // gaveteiro 3D: só o leitor usa as setas (e só enquanto um registro está sendo lido)
+                if (!Reading) return false;
+                if (dir.x > 0) reader.NextPage();
+                else if (dir.x < 0) reader.PrevPage();
+                else if (dir.y != 0) reader.Scroll(dir.y < 0 ? 1f : -1f);
+                return false;
+            }
             int sel = IndexOfKey(selectedKey);
 
             bool inReader = reader.Contains(cursor);
@@ -635,7 +755,7 @@ namespace HorrorFPS
             if (pageStep > 0) reader.NextPage();
             else if (pageStep < 0) reader.PrevPage();
 
-            bool inList = ContainsList(cursor);
+            bool inList = !external && ContainsList(cursor);
             int hoverIdx = inList ? RowAt(cursor) : -1;
             if (hoverIdx != hover) { hover = hoverIdx; DrawRows(); }
 

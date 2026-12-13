@@ -17,7 +17,6 @@ namespace HorrorFPS
 
         // ------------------------------------------------------------------ luz que falha
 
-        [MenuItem(HorrorFPSMenu.Levels + "Create Failing Light", false, HorrorFPSMenu.LevelsOrder + 0)]
         static void CreateFailingLight()
         {
             GameObject go = new GameObject("Failing Light");
@@ -36,7 +35,6 @@ namespace HorrorFPS
                 + "quando a luz apaga. Ponha SaveableEntity no mesmo objeto para salvar o interruptor.", go);
         }
 
-        [MenuItem(HorrorFPSMenu.Levels + "Add Light Failure To Selected", false, HorrorFPSMenu.LevelsOrder + 1)]
         static void AddFailureToSelected()
         {
             GameObject[] selected = Selection.gameObjects;
@@ -75,7 +73,6 @@ namespace HorrorFPS
 
         // ------------------------------------------------------------------ atalho e alavanca
 
-        [MenuItem(HorrorFPSMenu.Levels + "Create Shortcut", false, HorrorFPSMenu.LevelsOrder + 2)]
         static void CreateShortcut()
         {
             GameObject root = new GameObject("Shortcut");
@@ -107,7 +104,6 @@ namespace HorrorFPS
                 + "para o lado (X). Para o perseguidor: gere o NavMesh com o atalho aberto e ponha um NavMeshObstacle (Carve) em 'Blocker'.", root);
         }
 
-        [MenuItem(HorrorFPSMenu.Levels + "Create Lever", false, HorrorFPSMenu.LevelsOrder + 3)]
         static void CreateLever()
         {
             GameObject baseGo = GameObject.CreatePrimitive(PrimitiveType.Cube);

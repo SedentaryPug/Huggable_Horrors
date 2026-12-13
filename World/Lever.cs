@@ -10,7 +10,7 @@ namespace HorrorFPS
     /// O estado vive na variável (que já vai para o save): ao carregar, o cabo volta para onde estava sozinho.
     /// Pode exigir outra variável antes ("Sem energia", "Falta o fusível") e, com 'Can Toggle', ser puxada de volta.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Level/Lever")]
+    [AddComponentMenu("Huggable Horrors/World/Lever")]
     public class Lever : Interactable
     {
         [Header("Alavanca")]

@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// do Animator ("HitHead", "HitLeg"...) e/ou manca (velocidade reduzida por alguns segundos). Cada regra escolhe as zonas.
     /// O monstro que morre não reage. Gatilho que o controller não tem é ignorado.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Hurtbox/Hurtbox Stalker Reaction")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Hurtbox/Hurtbox Stalker Reaction")]
     public class HurtboxStalkerReaction : HurtboxEffect
     {
         [System.Serializable]

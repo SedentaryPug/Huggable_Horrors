@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// e o grunhido faz barulho. Tenta se ligar sozinho ao evento Damaged do StatsComponent do jogador; se a assinatura do evento
     /// não for reconhecida, ligue você mesmo: React(...) pode ser chamado por código ou pelo UnityEvent do StatsComponent.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Damage Reaction")]
+    [AddComponentMenu("Huggable Horrors/Body/Damage Reaction")]
     [PlayerModule("Corpo", 4)]
     public class DamageReaction : MonoBehaviour
     {

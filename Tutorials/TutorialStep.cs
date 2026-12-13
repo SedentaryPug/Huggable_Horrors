@@ -7,7 +7,7 @@ namespace HorrorFPS
     /// Passo de cutscene: pede uma dica de tutorial para todos os jogadores. A dica espera a cutscene terminar para aparecer
     /// (o cartão fica parado durante cutscenes) e só aparece para quem ainda não a viu.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Tutorial Tip")]
+    [AddComponentMenu("Huggable Horrors/Tutorials/Tutorial Step")]
     public class TutorialStep : CutsceneStep
     {
         [Header("Dica")]

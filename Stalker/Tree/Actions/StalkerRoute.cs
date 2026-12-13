@@ -15,7 +15,7 @@ namespace HorrorFPS
     /// Os pontos vão da ENTRADA (primeiro) à SAÍDA (último); a entrada e a saída precisam ficar a até <c>Nav Search</c> m do NavMesh.
     /// Quem executa é o <see cref="StalkerRouteRunner"/> do monstro (sozinho, quando o destino só é alcançável pela rota, ou pelo nó "Usar rota").
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Scenery/Route")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Tree/Stalker Route")]
     public class StalkerRoute : MonoBehaviour
     {
         static readonly List<StalkerRoute> all = new List<StalkerRoute>();

@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// inspeção do item, junto de um Collider. Ao clicar na inspeção ele pode: ligar uma flag do item (muda a descrição via
     /// variantes), somar contador, ligar uma variável da partida, rodar efeitos, tocar som e disparar um UnityEvent.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Items/Inspect Hotspot")]
+    [AddComponentMenu("Huggable Horrors/Items/Inspect Hotspot")]
     public class InspectHotspot : MonoBehaviour
     {
         [Tooltip("Texto que aparece ao passar o cursor (ex.: 'Abrir a tampa').")]

@@ -15,7 +15,7 @@ namespace HorrorFPS
     /// monstro, eixo Z apontando para a vítima. Para um monstro com finalização diferente, herde desta classe e sobrescreva
     /// IsLethal / PickPrefab / OnBegan / OnFinished.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Traits/Finisher")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Finisher")]
     public class StalkerFinisher : StalkerModule
     {
         [Header("Cutscene de finalização")]

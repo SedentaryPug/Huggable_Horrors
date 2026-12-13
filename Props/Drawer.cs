@@ -9,8 +9,8 @@ namespace HorrorFPS
     /// ou por um item-chave, faz barulho ao mexer e guarda itens que vão direto para a mochila de quem abre.
     /// Ponha SaveableEntity no mesmo objeto para salvar (aberta, destrancada, o que ainda sobrou lá dentro).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Props/Drawer")]
-    public class Drawer : Interactable, ISaveable
+    [AddComponentMenu("Huggable Horrors/Props/Drawer")]
+    public class Drawer : Interactable, ISaveable, IPedeItemChave
     {
         [Serializable]
         public class LootEntry
@@ -30,6 +30,9 @@ namespace HorrorFPS
         [SerializeField] string requiredItemId;
         [SerializeField] bool consumeKey;
         [SerializeField] string lockedText = "Trancada";
+        [Tooltip("Com item-chave: a interação abre o seletor de itens-chave e o jogador escolhe qual usar. Desligado = usa sozinho se tiver o item.")]
+        [SerializeField] bool usarSeletor = true;
+        [SerializeField] string dicaDoSeletor = "Usar item";
 
         [Header("Conteúdo (ids de ItemData em Resources)")]
         [SerializeField] List<LootEntry> loot = new List<LootEntry>();
@@ -68,9 +71,34 @@ namespace HorrorFPS
         {
             if (unlocked || !HasLock) return false;
             if (PropsBridge.GetBool(unlockVariable)) return false;
-            if (!string.IsNullOrEmpty(requiredItemId) && PropsBridge.CountItem(p, requiredItemId) > 0) return false;
+            if (!usarSeletor && !string.IsNullOrEmpty(requiredItemId) && PropsBridge.CountItem(p, requiredItemId) > 0) return false;
             return true;
         }
+
+        // ------------------------------------------------------------ IPedeItemChave (seletor de itens-chave)
+
+        public bool PrecisaDeItemChave(PlayerContext p)
+        {
+            return usarSeletor && !string.IsNullOrEmpty(requiredItemId) && IsLockedFor(p) && (Part == null || !Part.IsMoving);
+        }
+
+        public bool AceitaItemChave(ItemData item)
+        {
+            return item != null && string.Equals(item.Id, requiredItemId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public void UsarItemChave(PlayerContext p, ItemInstance item)
+        {
+            if (consumeKey) PropsBridge.RemoveItem(p, requiredItemId, 1);
+            unlocked = true;
+            Interact(p);
+        }
+
+        public void ItemChaveErrado(PlayerContext p, ItemInstance item) { }
+
+        public string DicaDoItemChave(PlayerContext p) { return lockedText + " · " + dicaDoSeletor; }
+
+        public string NomeNoSeletor { get { return gameObject.name; } }
 
         // ------------------------------------------------------------ Interactable
 

@@ -8,7 +8,7 @@ namespace SmartEvents
     /// Configure limite, condições, save e eventos no SmartEventTrigger (deixe "Activate On" em Nothing).
     /// O verbo e o ícone da dica são os do próprio Interactable.
     /// </summary>
-    [AddComponentMenu("Smart Events/Smart Event Interactable")]
+    [AddComponentMenu("Huggable Horrors/Smart Events/Smart Event Interactable")]
     [RequireComponent(typeof(SmartEventTrigger))]
     public class SmartEventInteractable : Interactable
     {

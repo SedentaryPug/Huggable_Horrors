@@ -43,6 +43,7 @@ namespace HorrorFPS
         {
             nextScan = Time.unscaledTime + 0.5f;
             PlayerContext[] all = Object.FindObjectsByType<PlayerContext>(FindObjectsSortMode.None);
+            bool onlyDummies = AiTestDummy.AnyExclusive;     // dummy de teste de IA pedindo ser o único alvo: os jogadores de verdade ficam de fora
             scratch.Clear();
             for (int i = 0; i < all.Length; i++)
             {
@@ -55,6 +56,7 @@ namespace HorrorFPS
                     t.player = p; t.root = p.transform;
                     map[p] = t;
                 }
+                if (onlyDummies && !p.IsAiTestDummy) continue;
                 scratch.Add(t);
             }
             scratch.Sort((a, b) => a.player.GetInstanceID().CompareTo(b.player.GetInstanceID()));
@@ -70,6 +72,17 @@ namespace HorrorFPS
                 for (int i = 0; i < gone.Count; i++) { map.Remove(gone[i]); }
                 cams.Clear();
             }
+        }
+
+        /// <summary>
+        /// true se o transform pertence a um jogador de verdade que o inimigo deve ignorar agora (há um AiTestDummy com Only Target ligado).
+        /// Vale para o barulho dele também.
+        /// </summary>
+        public static bool IsExcludedSource(Transform t)
+        {
+            if (t == null || !AiTestDummy.AnyExclusive) return false;
+            PlayerContext p = t.GetComponentInParent<PlayerContext>();
+            return p != null && !p.IsAiTestDummy;
         }
 
         /// <summary>O jogador a quem pertence este transform (ou null se não for parte de um jogador).</summary>
@@ -152,6 +165,8 @@ namespace HorrorFPS
         public static float VisibilityFactor(StalkerTarget t)
         {
             if (t == null || !t.Valid) return 1f;
+            AiTestDummy dummy = AiTestDummy.Of(t.player);
+            if (dummy != null) return Mathf.Clamp(dummy.VisibilityFactor, 0.1f, 2.5f);
             PlayerVisibility v = PlayerVisibility.Of(t.player);
             return v != null ? Mathf.Clamp(v.Factor, 0.1f, 2.5f) : 1f;
         }
@@ -166,7 +181,7 @@ namespace HorrorFPS
         /// </summary>
         public static bool IsHidden(StalkerTarget t)
         {
-            return t != null && t.Valid && (HidingSpot.IsHidden(t.player) || PlayerCheats.IsInvisible(t.player));
+            return t != null && t.Valid && (HidingSpot.IsHidden(t.player) || PlayerCheats.IsInvisible(t.player) || AiTestDummy.IsHiddenDummy(t.player));
         }
 
         public static Component SpotOf(StalkerTarget t) { return (t != null && t.Valid) ? HidingSpot.SpotOf(t.player) : null; }
@@ -236,6 +251,7 @@ namespace HorrorFPS
         /// <summary>Susto em quem estiver vendo o monstro (primeira vez que ele nota alguém).</summary>
         public static void FrightNear(Vector3 monsterPos, float radius, float level)
         {
+            if (AiTestDummy.AnyExclusive) return;       // teste de IA: o susto não chega no jogador de verdade
             HeartbeatComponent.Alert(monsterPos, radius, level, true);
         }
 

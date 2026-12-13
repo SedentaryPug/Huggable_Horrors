@@ -12,7 +12,7 @@ namespace HorrorFPS
     /// Os UnityEvents podem apontar para objetos da cena (porta, luz, SmartEventTrigger.Trigger...): a inspeção usa uma cópia do objeto, mas os
     /// eventos chamam os originais.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/World/Scene Hotspot")]
+    [AddComponentMenu("Huggable Horrors/World/Scene Hotspot")]
     public class SceneHotspot : MonoBehaviour
     {
         [Tooltip("Texto da dica (ex.: 'Abrir a tampa', 'Apertar o botão').")]

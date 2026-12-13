@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Muda uma variável do jogo (GameSession): liga/desliga uma flag, soma um contador, guarda um texto. Vai para o save.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Set Variable")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Set Variable Step")]
     public class SetVariableStep : CutsceneStep
     {
         public enum Operation

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Salva posição, rotação (e opcionalmente escala) do objeto. Use em caixas, armários, itens soltos e NPCs parados.</summary>
-    [AddComponentMenu("HorrorFPS/Save/Saveable Transform")]
+    [AddComponentMenu("Huggable Horrors/Save/Saveable Transform")]
     public class SaveableTransform : MonoBehaviour, ISaveable
     {
         [SerializeField] bool savePosition = true;

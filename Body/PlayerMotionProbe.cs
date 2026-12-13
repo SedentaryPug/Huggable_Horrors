@@ -26,7 +26,7 @@ namespace HorrorFPS
     /// × modificadores (SetNoiseModifier: botas silenciosas, um nível ventando...). Parado não faz barulho. O resultado fica em
     /// NoiseRadius / Level, que o NoiseMeterHUD mostra na tela.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Body/Player Motion Probe")]
+    [AddComponentMenu("Huggable Horrors/Body/Player Motion Probe")]
     [PlayerModule("Corpo", 0)]
     public class PlayerMotionProbe : MonoBehaviour
     {

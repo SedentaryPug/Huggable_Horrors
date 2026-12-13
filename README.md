@@ -47,7 +47,7 @@ Os menus são agrupados por área, sem números:
 | **Items** | Item Studio (criar itens e fotografar o ícone) |
 | **Dialogue** | editor de diálogos |
 | **Animation** | rig de animação, Animator Controller, modelo humanoide (Mixamo), separar a cabeça |
-| **Stalker** | perseguidor, editor da árvore de comportamento, rotas e emboscadas |
+| **Enemy** | New Enemy (cria o inimigo completo), Create Example Enemy, editor da árvore de comportamento, rotas e emboscadas |
 | **Hurtbox** | zonas de dano nos inimigos |
 | **Revive** | perfil e diagnóstico da reanimação |
 | **Quests** | criar missão e catálogo de memória, componentes para NPCs e objetos, estado no Play |

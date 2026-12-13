@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HorrorFPS
 {
     /// <summary>Mostra uma legenda na parte de baixo da tela.</summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Steps/Subtitle")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Subtitle Step")]
     public class SubtitleStep : CutsceneStep
     {
         [Header("Legenda")]

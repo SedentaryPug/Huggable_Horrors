@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// Também desenha a MIRA na tela quando há arma de fogo na mão: quatro traços cuja abertura é o cone real do próximo tiro
     /// (abre andando e atirando em sequência, fecha com a arma nas duas mãos e mais ainda ao focar) e que acompanham a deriva da mão trêmula.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Equipment/Equipment HUD")]
+    [AddComponentMenu("Huggable Horrors/Equipment/Equipment HUD")]
     [PlayerModule("Equipamento", 1)]
     [RequireComponent(typeof(PlayerOverlay), typeof(EquipmentController))]
     public class EquipmentHUD : MonoBehaviour

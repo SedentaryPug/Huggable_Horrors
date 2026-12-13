@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// Pode ser posto numa cena (para mudar o limite de ativos) ou nascer sozinho quando o primeiro perseguidor aparece.
     /// Também é a porta de entrada dos roteiros: Summon, Dismiss, SetDisabled, SetLevel e a trava de cinemática.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Stalker/Stalker Manager")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Stalker Manager")]
     public class StalkerManager : MonoBehaviour
     {
         [Tooltip("Quantos perseguidores podem estar em cena ao mesmo tempo. Quem seria o próximo espera uma vaga (chamados por roteiro ignoram o limite).")]
@@ -161,6 +161,7 @@ namespace HorrorFPS
             instance = this;
             schedule = new StalkerSchedule(world);
             MaxActive = Mathf.Max(1, maxActive);
+            Dificuldade.AoCriarStalkerManager();                // soma os monstros extras da dificuldade central
             if (transform.parent == null) DontDestroyOnLoad(gameObject);
         }
 

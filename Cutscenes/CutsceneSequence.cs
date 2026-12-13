@@ -9,7 +9,7 @@ namespace HorrorFPS
     /// objetos filhos: eles rodam na ordem da hierarquia. Para tocar: CutsceneTrigger, um UnityEvent chamando Play(),
     /// ou CutsceneDirector.Play(sequence) pelo código. Menu de contexto do componente: "Play (só em Play Mode)".
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Cutscene/Cutscene Sequence")]
+    [AddComponentMenu("Huggable Horrors/Cutscenes/Cutscene Sequence")]
     public class CutsceneSequence : MonoBehaviour
     {
         [Header("Identificação")]

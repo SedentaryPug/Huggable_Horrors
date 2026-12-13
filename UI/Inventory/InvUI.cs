@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +9,8 @@ namespace HorrorFPS
     {
         static Sprite whiteSprite;
         static Font font;
+        static Font paperFont;
+        static Sprite keySprite;
         static Sprite arrowSprite;
         static Sprite heartSprite;
 
@@ -22,8 +25,36 @@ namespace HorrorFPS
         public static readonly Color TextColor = new Color(0.9f, 0.9f, 0.86f, 1f);
         public static readonly Color TextDim = new Color(0.62f, 0.64f, 0.6f, 1f);
 
+        /// <summary>
+        /// Multiplicador do tamanho das letras de todo <see cref="Label"/> criado enquanto vale (a janela da mochila 3D liga 1,3x: ela é
+        /// encolhida para caber na parede, então as letras ficam pequenas na tela). Com valor &gt; 1 o texto também não é cortado na vertical.
+        /// </summary>
+        public static float TextScale = 1f;
+
+        // fontes do sistema, na ordem de preferência (a primeira instalada vale); sem nenhuma, a fonte embutida da Unity
+        static readonly string[] UiFonts = { "Segoe UI", "Calibri", "Helvetica Neue", "Roboto", "Noto Sans", "DejaVu Sans", "Arial" };
+        static readonly string[] PaperFonts = { "Georgia", "Cambria", "Palatino Linotype", "Book Antiqua", "Times New Roman", "Noto Serif", "DejaVu Serif" };
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { whiteSprite = null; font = null; arrowSprite = null; heartSprite = null; }
+        static void ResetStatics() { whiteSprite = null; font = null; paperFont = null; arrowSprite = null; heartSprite = null; keySprite = null; TextScale = 1f; }
+
+        static Font FindOsFont(string[] preferred)
+        {
+            try
+            {
+                string[] have = Font.GetOSInstalledFontNames();
+                if (have != null)
+                    for (int i = 0; i < preferred.Length; i++)
+                        for (int k = 0; k < have.Length; k++)
+                            if (string.Equals(have[k], preferred[i], StringComparison.OrdinalIgnoreCase))
+                            {
+                                Font f = Font.CreateDynamicFontFromOSFont(have[k], 16);
+                                if (f != null) return f;
+                            }
+            }
+            catch (Exception) { }
+            return null;
+        }
 
         public static Sprite White
         {
@@ -119,11 +150,74 @@ namespace HorrorFPS
             {
                 if (font == null)
                 {
-                    font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    font = FindOsFont(UiFonts);
+                    if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                     if (font == null) font = Font.CreateDynamicFontFromOSFont("Arial", 16);
                 }
                 return font;
             }
+        }
+
+        /// <summary>Fonte com serifa para o que está "escrito no papel" (objetivos, anotações, documentos). Sem ela, a fonte normal.</summary>
+        public static Font PaperFont
+        {
+            get
+            {
+                if (paperFont == null)
+                {
+                    paperFont = FindOsFont(PaperFonts);
+                    if (paperFont == null) paperFont = Font;
+                }
+                return paperFont;
+            }
+        }
+
+        /// <summary>Põe a fonte de papel num texto já criado e o devolve.</summary>
+        public static Text Paper(Text t)
+        {
+            if (t != null) t.font = PaperFont;
+            return t;
+        }
+
+        /// <summary>Chave simples (argola, haste e dois dentes) desenhada por código: branca, pinte com Image.color.</summary>
+        public static Sprite Key
+        {
+            get
+            {
+                if (keySprite == null)
+                {
+                    const int n = 64;
+                    Texture2D t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                    Color32[] px = new Color32[n * n];
+                    for (int y = 0; y < n; y++)
+                        for (int x = 0; x < n; x++)
+                        {
+                            float cover = 0f;
+                            for (int sy = 0; sy < 3; sy++)
+                                for (int sx = 0; sx < 3; sx++)
+                                    if (InKey(x + (sx + 0.5f) / 3f, y + (sy + 0.5f) / 3f)) cover += 1f / 9f;
+                            px[y * n + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(cover * 255f));
+                        }
+                    t.SetPixels32(px);
+                    t.Apply();
+                    t.filterMode = FilterMode.Bilinear;
+                    t.hideFlags = HideFlags.HideAndDontSave;
+                    keySprite = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+                    keySprite.hideFlags = HideFlags.HideAndDontSave;
+                }
+                return keySprite;
+            }
+        }
+
+        static bool InKey(float u, float v)
+        {
+            float dx = u - 17f, dy = v - 32f, d = Mathf.Sqrt(dx * dx + dy * dy);
+            if (d <= 14f && d >= 6.5f) return true;                                  // argola
+            if (u >= 29f && u <= 60f && v >= 29f && v <= 35.5f) return true;         // haste
+            if (u >= 29f && u <= 33f && v >= 25f && v <= 39f) return true;           // ombro
+            if (u >= 45f && u <= 50f && v >= 21f && v <= 29f) return true;           // dente 1
+            if (u >= 54f && u <= 60f && v >= 23f && v <= 29f) return true;           // dente 2
+            return false;
         }
 
         // ------------------------------------------------------------------ layout
@@ -181,12 +275,13 @@ namespace HorrorFPS
             RectTransform rt = Rect(parent, name);
             Text t = rt.gameObject.AddComponent<Text>();
             t.font = Font;
-            t.fontSize = size;
+            bool big = TextScale > 1.001f;
+            t.fontSize = big ? Mathf.RoundToInt(size * TextScale) : size;
             t.alignment = anchor;
             t.color = color;
             t.text = text;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.verticalOverflow = big ? VerticalWrapMode.Overflow : VerticalWrapMode.Truncate;
             t.supportRichText = true;
             t.raycastTarget = false;
             return t;

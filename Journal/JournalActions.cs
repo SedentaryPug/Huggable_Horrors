@@ -8,7 +8,7 @@ namespace HorrorFPS
     ///   - métodos sem parâmetro usam o 'Entry Id' configurado aqui (um componente por registro);
     ///   - os métodos "...ById" recebem o id escrito no próprio evento (um componente serve para vários registros).
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Journal/Journal Actions")]
+    [AddComponentMenu("Huggable Horrors/Journal/Journal Actions")]
     public class JournalActions : MonoBehaviour
     {
         [Tooltip("Id do registro (campo 'Id' do JournalCatalog) usado pelos métodos sem parâmetro.")]

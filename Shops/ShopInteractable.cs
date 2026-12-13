@@ -8,7 +8,7 @@ namespace HorrorFPS
     /// pai) tiver um Dialogue Actor, a loja usa a memória daquele NPC. Para vender no meio de uma conversa, use a ação de diálogo
     /// "Open Shop" em vez deste componente.
     /// </summary>
-    [AddComponentMenu("HorrorFPS/Shops/Shop Interactable")]
+    [AddComponentMenu("Huggable Horrors/Shops/Shop Interactable")]
     public class ShopInteractable : Interactable
     {
         [Header("Loja")]

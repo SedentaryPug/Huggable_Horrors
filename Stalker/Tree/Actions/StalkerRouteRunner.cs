@@ -185,7 +185,7 @@ namespace HorrorFPS
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(StalkerBrain))]
-    [AddComponentMenu("HorrorFPS/Stalker/Scenery/Route Runner")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Tree/Stalker Route Runner")]
     public class StalkerRouteRunner : MonoBehaviour
     {
         [Header("Uso automático (reflexo)")]

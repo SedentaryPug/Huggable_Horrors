@@ -14,7 +14,7 @@ namespace HorrorFPS
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("HorrorFPS/Hurtbox/Hurtbox Owner")]
+    [AddComponentMenu("Huggable Horrors/Enemy/Hurtbox/Hurtbox Owner")]
     public class HurtboxOwner : MonoBehaviour
     {
         [Header("Quem perde a vida")]
