@@ -60,6 +60,10 @@ namespace HorrorFPS
         CursorLockMode prevLock;
         bool prevVisible;
         bool keyCursor;                         // o cursor virtual (teclado/analógico) está valendo; o ponteiro do mouse fica onde está (escondido)
+        Vector2 lastViewPoint;                  // último ponto do cursor sobre uma grade/lista: para onde a navegação por teclado/D-pad volta se o cursor se perder em outro elemento
+        bool hasViewPoint;
+        bool menuWasOpen;                       // o menu do item estava aberto no quadro anterior (para devolver o cursor ao item quando ele fechar)
+        Vector2 menuOrigin;                     // onde o cursor estava quando o menu abriu
         float scrollCooldown;
         ItemInstance pressItem;                 // mouse: item sob o botão apertado, ainda sem decidir se é clique ou arrasto
         ContainerView pressView;
@@ -149,6 +153,8 @@ namespace HorrorFPS
             BuildWindow();
             cursor = overlay.ViewportCenter;
             keyCursor = true;                       // começa no centro; o ponteiro real volta quando o mouse se mexer
+            hasViewPoint = false;
+            menuWasOpen = false;
             lastMouse = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
             dirty = true;
             Play(InvSound.Open);
@@ -369,6 +375,13 @@ namespace HorrorFPS
                 HandleMenu(select);
                 return;
             }
+            if (menuWasOpen)
+            {
+                // o menu fechou (escolheu, cancelou ou clicou fora): sem mouse, o cursor virtual estava sobre uma linha do menu, que some e deixa
+                // o cursor em cima de outra coisa. Ele volta para onde estava quando o menu abriu (o item), e a navegação continua dali.
+                menuWasOpen = false;
+                if (!RealPointer) { cursor = overlay.ClampToViewport(menuOrigin); UpdateCursorVisual(); }
+            }
 
             // J: com a janela aberta vai para os Registros; já estando neles, fecha
             if (mode == null && ItemInput.Pressed(input.Objectives) && held == null && !HidingSpot.IsHidden(player))
@@ -426,6 +439,7 @@ namespace HorrorFPS
             // o que está sob o cursor
             ContainerView hv = null;
             for (int i = 0; i < views.Count; i++) if (!ViewsBlocked && views[i].Contains(cursor)) hv = views[i];
+            if (hv != null) { lastViewPoint = cursor; hasViewPoint = true; }
             int slot = SlotIndexAt(cursor);
             hoverItem = hv != null ? hv.PickAt(cursor) : (slot >= 0 && hotbar != null ? hotbar.GetItem(slot) : null);
             for (int i = 0; i < views.Count; i++)
@@ -553,21 +567,54 @@ namespace HorrorFPS
             return InvUI.TopLeftToScreen(rt, new Vector2(rt.rect.width * 0.5f, rt.rect.height * 0.5f));
         }
 
-        void Navigate(Vector2Int dir)
+        /// <summary>O contêiner (grade, lista, bandeja) sob o ponto, ou null. O último da lista vence, igual ao hover; sem nada se as grades estão bloqueadas.</summary>
+        ContainerView ViewAt(Vector2 point)
         {
-            // dentro da coluna de atalhos: cima/baixo trocam de slot, direita volta para a mochila
-            int inSlot = SlotIndexAt(cursor);
-            if (inSlot >= 0 && hotbar != null)
+            if (ViewsBlocked) return null;
+            ContainerView found = null;
+            for (int i = 0; i < views.Count; i++) if (views[i].Contains(point)) found = views[i];
+            return found;
+        }
+
+        /// <summary>
+        /// O cursor está em cima de outra coisa que não uma grade/lista (atalho, mão, lixeira, aba, painel de informações, sobra de menu, espaço vazio):
+        /// qualquer direção apertada o traz de volta. Vai para o último ponto de grade onde ele esteve (se ainda é grade) e, senão, para o
+        /// contêiner mais perto. Assim o teclado/D-pad nunca fica preso fora da grade, aconteça o que acontecer com o cursor.
+        /// </summary>
+        void ReturnToViews()
+        {
+            if (ViewsBlocked || views.Count == 0) return;
+            if (hasViewPoint && ViewAt(lastViewPoint) != null)
             {
-                if (dir.y != 0) cursor = overlay.ClampToViewport(SlotCenter(Mathf.Clamp(inSlot + dir.y, 0, hotbar.Slots - 1)));
-                else if (dir.x > 0 && views.Count > 0) cursor = overlay.ClampToViewport(views[0].EntryPoint(cursor));
+                cursor = overlay.ClampToViewport(lastViewPoint);
                 return;
             }
-            ContainerView cur = null;
-            for (int i = 0; i < views.Count; i++) if (views[i].Contains(cursor)) cur = views[i];
+            ContainerView best = null;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < views.Count; i++)
+            {
+                float d = (views[i].EntryPoint(cursor) - cursor).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = views[i]; }
+            }
+            if (best != null) cursor = overlay.ClampToViewport(best.EntryPoint(cursor));
+        }
+
+        void Navigate(Vector2Int dir)
+        {
+            // as grades têm prioridade sobre as áreas de atalho/zonas (como no hover e no clique): na mochila 3D essas áreas ficam sobre os
+            // chaveiros 3D e podem cair em cima da janela, e com a prioridade invertida o cursor "entrava num atalho" sem sair mais
+            ContainerView cur = ViewAt(cursor);
             if (cur == null)
             {
-                if (views.Count > 0) cursor = overlay.ClampToViewport(views[0].EntryPoint(cursor));
+                // dentro da coluna de atalhos: cima/baixo trocam de slot; qualquer outra direção volta para a grade
+                int inSlot = SlotIndexAt(cursor);
+                if (inSlot >= 0 && hotbar != null && dir.y != 0)
+                {
+                    int n = inSlot + dir.y;
+                    if (n >= 0 && n < hotbar.Slots && n < slotRects.Length && slotRects[n] != null) { cursor = overlay.ClampToViewport(SlotCenter(n)); return; }
+                    if (!Slots3D) return;           // ponta da coluna 2D: fica
+                }
+                ReturnToViews();                    // atalho (outra direção), mão, lixeira, aba, painel...: de volta à grade
                 return;
             }
             Vector2 to;
@@ -589,7 +636,7 @@ namespace HorrorFPS
                 if (score < bestScore) { bestScore = score; best = views[i]; }
             }
             if (best != null) cursor = overlay.ClampToViewport(best.EntryPoint(cursor));
-            else if (dir.x < 0 && hotbar != null && slotRects[0] != null && !Slots3D)
+            else if (dir.x < 0 && hotbar != null && slotRects.Length > 0 && slotRects[0] != null && !Slots3D)
             {
                 // passou da borda esquerda: vai para a coluna de atalhos (o slot mais perto na altura)
                 int near = 0; float bestD = float.MaxValue;

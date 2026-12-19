@@ -176,6 +176,9 @@ namespace HorrorFPS
             if (other == null) soloTab = t;                 // Tab abre de novo nesta aba
             RebuildContent();
             UpdateFocusCamera();
+            menuWasOpen = false;
+            hasViewPoint = false;                           // as grades da aba antiga não existem mais
+            if (!RealPointer && TabNavigation && !HubMode && !ViewsBlocked && views.Count > 0) { cursor = overlay.ClampToViewport(views[0].EntryPoint(cursor)); UpdateCursorVisual(); }     // teclado/controle: o cursor já cai na primeira grade da aba nova
         }
 
         // ------------------------------------------------------------------ conteúdo da aba

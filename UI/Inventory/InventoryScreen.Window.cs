@@ -268,7 +268,7 @@ namespace HorrorFPS
         void UpdateCursorVisual()
         {
             if (cursorRoot == null) return;
-            bool virtualCursor = !RealPointer;          // com mouse, o cursor desenhado some: vale o ponteiro do sistema
+            bool virtualCursor = !RealPointer || keyCursor;     // com mouse, o cursor desenhado some e vale o ponteiro do sistema; mas se o teclado/analógico assumiu, o ponteiro fica escondido e o desenhado aparece
             if (cursorRoot.gameObject.activeSelf != virtualCursor) cursorRoot.gameObject.SetActive(virtualCursor);
             Vector2 local;
             InvUI.ToTopLeftLocal(layer, cursor, out local);
@@ -482,6 +482,7 @@ namespace HorrorFPS
             menu.Animated = animations;
             menu.Speed = animationSpeed;
             menu.Show(popupLayer, cursor, title, entries);
+            if (menu.IsOpen && !menuWasOpen) { menuWasOpen = true; menuOrigin = cursor; }       // onde o cursor volta quando o menu fechar (um submenu aberto por uma opção mantém o primeiro)
             if (!RealPointer && menu.IsOpen) cursor = overlay.ClampToViewport(menu.FocusPoint());
         }
 
